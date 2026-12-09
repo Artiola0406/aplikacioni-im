@@ -26,7 +26,7 @@ export default function CheckoutScreen() {
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const idempotencyRef = useRef(`order-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const idempotencyRef = useRef<string | undefined>(undefined);
 
   const deliveryFeeCents = RESTAURANT.deliveryFeeCents;
   const totalCents = subtotalCents + deliveryFeeCents;
@@ -64,6 +64,10 @@ export default function CheckoutScreen() {
     }
     if (!validateForm()) return;
 
+    const idempotencyKey =
+      idempotencyRef.current ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    idempotencyRef.current = idempotencyKey;
+
     setSubmitting(true);
     const result = await createOrderFromCart({
       items,
@@ -71,7 +75,7 @@ export default function CheckoutScreen() {
       customerPhone: phone,
       deliveryAddress: address,
       deliveryInstructions: notes,
-      idempotencyKey: idempotencyRef.current,
+      idempotencyKey,
     });
     setSubmitting(false);
 
@@ -81,6 +85,7 @@ export default function CheckoutScreen() {
     }
 
     clearCart();
+    idempotencyRef.current = undefined;
     Alert.alert('Porosia u dërgua', 'Porosia juaj është regjistruar me sukses.', [
       {
         text: 'Shiko porositë',
