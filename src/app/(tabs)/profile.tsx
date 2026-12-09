@@ -1,36 +1,83 @@
 import { Link, router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ButoniDil from '@/auth/ButoniDil';
+import GjendjaBosh from '@/components/GjendjaBosh';
 import { useAuth } from '@/context/auth-context';
 import { useProfile } from '@/hooks/use-profile';
 
 export default function ProfileScreen() {
-  const { isAuthenticated, userEmail } = useAuth();
-  const { isAdmin, loading } = useProfile();
+  const { user, userEmail, isAuthenticated, loading: authLoading } = useAuth();
+  const { isAdmin, loading: profileLoading } = useProfile();
+
+  if (authLoading) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.loadingWrap}>
+          <ActivityIndicator size="large" color="#EE6C3A" />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.container}>
+          <Text style={styles.title}>Profili</Text>
+          <GjendjaBosh
+            icon="person-outline"
+            title="Nuk je i kyçur"
+            description="Hyr për të parë llogarinë dhe porositë e tua."
+            buttonText="Hyr"
+            onPress={() => router.push('/login')}
+          />
+          <Link href="/register" style={styles.registerLink}>
+            Nuk ke llogari? Regjistrohu
+          </Link>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const metadata = user?.user_metadata ?? {};
+  const fullName =
+    typeof metadata.full_name === 'string' && metadata.full_name.trim()
+      ? metadata.full_name
+      : typeof metadata.name === 'string' && metadata.name.trim()
+        ? metadata.name
+        : 'Përdorues';
+  const phone =
+    typeof metadata.phone === 'string' && metadata.phone.trim()
+      ? metadata.phone
+      : typeof user?.phone === 'string' && user.phone.trim()
+        ? user.phone
+        : 'Nuk është shtuar';
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
         <Text style={styles.title}>Profili</Text>
-
-        {isAuthenticated ? (
-          <View style={styles.card}>
-            <Text style={styles.label}>Email</Text>
-            <Text style={styles.value}>{userEmail ?? 'Përdorues'}</Text>
-            {!loading && isAdmin ? <Text style={styles.adminBadge}>Administrator restoranti</Text> : null}
+        <View style={styles.card}>
+          <View style={styles.profileRow}>
+            <Ionicons name="person-circle-outline" size={28} color="#111827" />
+            <View style={styles.profileInfo}>
+              <Text style={styles.label}>Emri</Text>
+              <Text style={styles.value}>{fullName}</Text>
+            </View>
           </View>
-        ) : (
-          <View style={styles.card}>
-            <Text style={styles.muted}>Nuk je i kyçur.</Text>
-            <Pressable style={styles.button} onPress={() => router.push('/login')}>
-              <Text style={styles.buttonText}>Hyr / Regjistrohu</Text>
-            </Pressable>
-          </View>
-        )}
+          <Text style={styles.label}>Email</Text>
+          <Text style={styles.value}>{userEmail ?? 'Përdorues'}</Text>
+          <Text style={styles.label}>Telefoni</Text>
+          <Text style={styles.value}>{phone}</Text>
+          {!profileLoading && isAdmin ? (
+            <Text style={styles.adminBadge}>Administrator restoranti</Text>
+          ) : null}
+        </View>
 
-        {isAuthenticated && isAdmin ? (
+        {!profileLoading && isAdmin ? (
           <Pressable style={styles.action} onPress={() => router.push('/(admin)/(panel)')}>
             <Text style={styles.actionText}>Paneli i administratorit</Text>
           </Pressable>
@@ -40,7 +87,9 @@ export default function ProfileScreen() {
           Porositë e mia
         </Link>
 
-        {isAuthenticated ? <ButoniDil /> : null}
+        <View style={styles.logoutWrap}>
+          <ButoniDil confirm style={styles.logoutButton} />
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -48,16 +97,24 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#F4F4F6' },
+  loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, padding: 20, paddingBottom: 110 },
   title: { fontSize: 28, fontWeight: '800', marginBottom: 16 },
-  card: { backgroundColor: '#fff', borderRadius: 20, padding: 20, marginBottom: 16, gap: 8 },
-  label: { color: '#6B7280' },
-  value: { fontSize: 18, fontWeight: '700', color: '#111827' },
-  adminBadge: { color: '#EE6C3A', fontWeight: '800', marginTop: 4 },
-  muted: { color: '#6B7280' },
-  button: { backgroundColor: '#111827', borderRadius: 12, padding: 12, alignItems: 'center', marginTop: 8 },
-  buttonText: { color: '#fff', fontWeight: '700' },
+  registerLink: {
+    marginTop: 16,
+    textAlign: 'center',
+    color: '#EE6C3A',
+    fontWeight: '700',
+  },
+  card: { backgroundColor: '#fff', borderRadius: 20, padding: 20, marginBottom: 16, gap: 6 },
+  profileRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: 10 },
+  profileInfo: { flex: 1 },
+  label: { color: '#6B7280', marginTop: 6 },
+  value: { fontSize: 20, fontWeight: '700', color: '#111827' },
+  adminBadge: { color: '#EE6C3A', fontWeight: '800', marginTop: 8 },
   action: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 12 },
   actionText: { fontSize: 16, fontWeight: '700', color: '#111827' },
   link: { color: '#EE6C3A', fontWeight: '700', marginBottom: 20 },
+  logoutWrap: { marginTop: 'auto' },
+  logoutButton: { marginTop: 0, backgroundColor: '#DC2626' },
 });

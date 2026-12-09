@@ -18,9 +18,9 @@ import MenuItemCard from '@/components/MenuItemCard';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import { formatMoney, PRODUCT_CATEGORIES, RESTAURANT, RESTAURANT_ID } from '@/data/restaurant-config';
 import { useCart } from '@/context/cart-context';
-import { mapProductRowToMenuItem } from '@/lib/products';
 import { supabase } from '@/lib/supabase';
-import type { MenuItem, ProductRow } from '@/types';
+import type { MenuItem } from '@/types';
+import { productRowToMenuItem, type ProductRow } from '@/types/product';
 
 const ALL_CATEGORY = 'Të gjitha';
 
@@ -50,7 +50,7 @@ export default function MenuTabScreen() {
           setError(shpjegoGabiminSupabase(dbError.message));
           setProducts([]);
         } else {
-          setProducts((data as ProductRow[]).map(mapProductRowToMenuItem));
+          setProducts((data as ProductRow[]).map(productRowToMenuItem));
         }
         setLoading(false);
       }

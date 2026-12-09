@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router';
 
-/** Rruga klasike — ridrejtim te menyja Supabase (URBAN BITE). */
-export default function RestaurantMenuScreen() {
-  return <Redirect href="/(tabs)/menu" />;
+/** Rruga legacy — menuja është në tab-in kryesor. */
+export default function RestaurantLegacyRedirect() {
+  return <Redirect href="/(tabs)/home" />;
 }

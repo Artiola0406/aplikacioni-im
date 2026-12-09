@@ -1,4 +1,4 @@
-import { Link, Redirect } from 'expo-router';
+import { Link, Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
@@ -65,9 +65,12 @@ export default function LoginScreen() {
               <Link href="/register" style={styles.highlightText}>Regjistrohu</Link>
             </Text>
 
-            <Link href="/(tabs)/home" style={styles.visitorLink}>
+            <Pressable
+              onPress={() => router.replace('/(tabs)/home')}
+              style={styles.visitorLink}
+            >
               <Text style={styles.linkText}>Shfleto si vizitor →</Text>
-            </Link>
+            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
