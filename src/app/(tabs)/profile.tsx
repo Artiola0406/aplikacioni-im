@@ -1,12 +1,45 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Link, router } from 'expo-router';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ButoniDil from '@/auth/ButoniDil';
+import GjendjaBosh from '@/components/GjendjaBosh';
 import { useAuth } from '@/context/auth-context';
 
 export default function ProfileScreen() {
-  const { user, userEmail } = useAuth();
+  const { user, userEmail, isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.loadingWrap}>
+          <ActivityIndicator size="large" color="#EE6C3A" />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.container}>
+          <Text style={styles.title}>Profili</Text>
+          <GjendjaBosh
+            icon="person-outline"
+            title="Nuk je i kyçur"
+            description="Hyr për të parë llogarinë dhe porositë e tua."
+            buttonText="Hyr"
+            onPress={() => router.push('/login')}
+          />
+          <Link href="/register" style={styles.registerLink}>
+            Nuk ke llogari? Regjistrohu
+          </Link>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   const metadata = user?.user_metadata ?? {};
   const fullName =
     typeof metadata.full_name === 'string' && metadata.full_name.trim()
@@ -39,10 +72,7 @@ export default function ProfileScreen() {
           <Text style={styles.value}>{phone}</Text>
         </View>
 
-        <Pressable
-          style={styles.disabledAction}
-          disabled
-        >
+        <Pressable style={styles.disabledAction} disabled>
           <Text style={styles.disabledActionText}>Ndrysho profilin</Text>
           <Text style={styles.soonText}>Së shpejti</Text>
         </Pressable>
@@ -60,8 +90,15 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#F4F4F6' },
+  loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, padding: 20 },
   title: { fontSize: 28, fontWeight: '800', marginBottom: 16 },
+  registerLink: {
+    marginTop: 16,
+    textAlign: 'center',
+    color: '#EE6C3A',
+    fontWeight: '700',
+  },
   card: { backgroundColor: '#fff', borderRadius: 20, padding: 20, marginBottom: 16, gap: 6 },
   profileRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: 10 },
   profileInfo: { flex: 1 },

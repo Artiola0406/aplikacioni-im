@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { SesioniProvider, useSesioni } from '@/auth/sesioni';
@@ -31,18 +31,16 @@ function RootStack() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
-      <Stack.Protected guard={!session}>
-        <Stack.Screen name="login" />
-        <Stack.Screen name="register" />
-      </Stack.Protected>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="restaurant/[id]" />
+      <Stack.Screen name="meny-supabase" />
+      <Stack.Screen name="artikull/[id]" />
+      <Stack.Screen name="explore" />
+      <Stack.Screen name="login" />
+      <Stack.Screen name="register" />
       <Stack.Protected guard={session !== null}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="checkout" />
-        <Stack.Screen name="restaurant/[id]" />
-        <Stack.Screen name="meny-supabase" />
-        <Stack.Screen name="artikull/[id]" />
         <Stack.Screen name="shto-produkt" />
-        <Stack.Screen name="explore" />
       </Stack.Protected>
     </Stack>
   );

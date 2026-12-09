@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
   Alert,
@@ -18,7 +18,7 @@ import { useAuth } from '@/context/auth-context';
 import { useCart } from '@/context/cart-context';
 
 export default function CheckoutScreen() {
-  const { isAuthenticated, isGuest } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
   const { items, clearCart, subtotalCents } = useCart();
   const [selectedPayment, setSelectedPayment] = useState<'cash' | 'card' | 'paypal' | 'apple'>('cash');
   const [editingAddress, setEditingAddress] = useState(true);
@@ -33,6 +33,14 @@ export default function CheckoutScreen() {
     []
   );
   const totalCents = subtotalCents + restaurantFee;
+
+  if (loading) {
+    return null;
+  }
+
+  if (!isAuthenticated) {
+    return <Redirect href="/login" />;
+  }
 
   const validateForm = () => {
     if (!name.trim()) {
@@ -51,12 +59,6 @@ export default function CheckoutScreen() {
   };
 
   const handleSubmit = () => {
-    if (!isAuthenticated && !isGuest) {
-      Alert.alert('Kërkohet hyrja', 'Hyr për të vazhduar me porosinë.', [
-        { text: 'Hyr', onPress: () => router.replace('/login') },
-      ]);
-      return;
-    }
     if (!validateForm()) {
       return;
     }

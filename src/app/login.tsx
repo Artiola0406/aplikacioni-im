@@ -1,4 +1,4 @@
-import { Link, Redirect } from 'expo-router';
+import { Link, Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
@@ -66,7 +66,7 @@ export default function LoginScreen() {
             </Text>
 
             <Pressable
-              onPress={() => Alert.alert('Hyrja kërkohet për të vazhduar')}
+              onPress={() => router.replace('/(tabs)/home')}
               style={styles.visitorLink}
             >
               <Text style={styles.linkText}>Shfleto si vizitor →</Text>

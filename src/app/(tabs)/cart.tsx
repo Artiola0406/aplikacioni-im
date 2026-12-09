@@ -6,13 +6,27 @@ import { Image } from 'expo-image';
 import QuantityStepper from '@/components/QuantityStepper';
 import GjendjaBosh from '@/components/GjendjaBosh';
 import { formatMoney, restaurants } from '@/data/restaurants';
+import { useAuth } from '@/context/auth-context';
 import { useCart } from '@/context/cart-context';
 
 export default function CartScreen() {
+  const { isAuthenticated } = useAuth();
   const { items, updateQuantity, removeItem, subtotalCents } = useCart();
   const deliveryFeeCents = 300;
   const totalCents = subtotalCents + deliveryFeeCents;
   const restaurantName = restaurants.find(item => item.id === items[0]?.restaurantId)?.name;
+
+  const continueToCheckout = () => {
+    if (!isAuthenticated) {
+      Alert.alert('Kërkohet hyrja', 'Hyr ose regjistrohu për të përfunduar porosinë.', [
+        { text: 'Anulo', style: 'cancel' },
+        { text: 'Hyr', onPress: () => router.push('/login') },
+        { text: 'Regjistrohu', onPress: () => router.push('/register') },
+      ]);
+      return;
+    }
+    router.push('/checkout');
+  };
 
   const confirmRemove = (itemId: string) => {
     Alert.alert(
@@ -77,7 +91,7 @@ export default function CartScreen() {
       {items.length > 0 ? (
         <View style={styles.bottomBar}>
           <Text style={styles.bottomTotal}>{formatMoney(totalCents)}</Text>
-          <Pressable onPress={() => router.push('/checkout')} style={styles.button}>
+          <Pressable onPress={continueToCheckout} style={styles.button}>
             <Text style={styles.buttonText}>Vazhdo me porosinë</Text>
           </Pressable>
         </View>
