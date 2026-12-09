@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Restaurant } from '@/types';
-import { formatMoney } from '@/data/restaurants';
+import { formatMoney } from '@/lib/money';
 
 type Props = {
   restaurant: Restaurant;

@@ -5,16 +5,18 @@ import { Image } from 'expo-image';
 
 import QuantityStepper from '@/components/QuantityStepper';
 import GjendjaBosh from '@/components/GjendjaBosh';
-import { formatMoney, restaurants } from '@/data/restaurants';
+import { RESTAURANT_CONFIG } from '@/config/restaurant';
+import { formatMoney } from '@/lib/money';
 import { useAuth } from '@/context/auth-context';
 import { useCart } from '@/context/cart-context';
 
 export default function CartScreen() {
   const { isAuthenticated } = useAuth();
   const { items, updateQuantity, removeItem, subtotalCents } = useCart();
-  const deliveryFeeCents = 300;
+  const deliveryFeeCents = RESTAURANT_CONFIG.deliveryFeeCents;
   const totalCents = subtotalCents + deliveryFeeCents;
-  const restaurantName = restaurants.find(item => item.id === items[0]?.restaurantId)?.name;
+  const restaurantName =
+    items.length > 0 && items[0].restaurantId ? RESTAURANT_CONFIG.name : undefined;
 
   const continueToCheckout = () => {
     if (!isAuthenticated) {

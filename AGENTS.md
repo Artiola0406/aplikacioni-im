@@ -4,7 +4,7 @@
 - Stack: Expo SDK 58, Expo Router, TypeScript dhe Supabase.
 - Struktura: rrugët në `src/app`, komponentët në `src/components`, klienti Supabase në `src/lib/supabase.ts`.
 - Tabela aktuale në Supabase: products (id, name, description, price, category, is_available).
-- Statusi i projektit: M0 është pjesërisht i përfunduar: AGENTS.md dhe dokumentacioni rrënjës janë të gjurmuar, por mbetet mbetje e idesë së kuizit në `src/app/IDETE.md`. M1 është pjesërisht i përfunduar: klienti Supabase përdor çelës publishable dhe listimi, detajet dhe shtimi i produkteve përdorin tabelën `products`; versionet e paketa/Expo dhe lint-i mbeten të pafunduar, dhe insert-i anon është vetëm demo.
+- Statusi i projektit: M0 pjesërisht (mbetje kuizi në `src/app/IDETE.md`). M1: klienti Supabase me çelës publishable. **Faza 3 (kod):** një restorant (`src/config/restaurant.ts`), menu publike nga Supabase në `/(tabs)/home`, shportë e unifikuar, migrime RLS në `supabase/migrations/` — ekzekutimi manual në Dashboard. Navigim publik + auth në checkout/shto-produkt (P1). Toolchain: `tsc`, `expo lint`, `expo-doctor` 20/20 (shih `docs/PHASE_3_IMPLEMENTATION.md`).
 - Çfarë është JASHTË MVP-së: paneli web, harta me korrier, GPS real, pagesa online, njoftimet push.
 
 ## Agjenti

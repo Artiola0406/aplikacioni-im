@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { formatMoney } from '@/data/restaurants';
+import { formatMoney } from '@/lib/money';
 
 type Props = {
   totalCents: number;

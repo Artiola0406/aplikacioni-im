@@ -1,137 +1,231 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
 
-import { Ionicons } from '@expo/vector-icons';
-import RestaurantCard from '@/components/RestaurantCard';
-import GjendjaPaRrjet from '@/components/GjendjaPaRrjet';
+import MenuItemCard from '@/components/MenuItemCard';
+import FloatingCartBar from '@/components/FloatingCartBar';
 import GjendjaBosh from '@/components/GjendjaBosh';
+import GjendjaGabim from '@/components/GjendjaGabim';
+import GjendjaNgarkimi from '@/components/GjendjaNgarkimi';
+import GjendjaPaRrjet from '@/components/GjendjaPaRrjet';
+import { RESTAURANT_CONFIG, SINGLE_RESTAURANT_ID } from '@/config/restaurant';
+import { useCart } from '@/context/cart-context';
+import { useProducts } from '@/hooks/use-products';
 import { useNetworkState } from '@/hooks/use-network-state';
-import { restaurants } from '@/data/restaurants';
+import type { MenuItem } from '@/types';
 
-const filters = ['Të gjitha', 'Popullore', 'Oferta', 'Të reja', 'Shëndetshme'];
+export default function HomeMenuScreen() {
+  const restaurant = RESTAURANT_CONFIG;
+  const [selectedCategory, setSelectedCategory] = useState<string>('Të gjitha');
+  const [liked, setLiked] = useState(false);
+  const { addItem, subtotalCents, itemCount } = useCart();
+  const { products, loading, error, refetch } = useProducts();
+  const { isConnected, refresh: refreshNetwork } = useNetworkState();
 
-export default function RestaurantsScreen() {
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('Të gjitha');
-  const { isConnected, refresh } = useNetworkState();
+  const categories = useMemo(() => {
+    const unique = new Set<string>(['Të gjitha']);
+    products.forEach(item => unique.add(item.category));
+    return Array.from(unique);
+  }, [products]);
 
-  const filteredRestaurants = useMemo(() => {
-    const query = search.toLowerCase().trim();
-    return restaurants.filter(restaurant => {
-      const matchesSearch =
-        !query ||
-        restaurant.name.toLowerCase().includes(query) ||
-        restaurant.cuisine.some(item => item.toLowerCase().includes(query));
+  const visibleItems = useMemo(() => {
+    if (selectedCategory === 'Të gjitha') return products;
+    return products.filter(item => item.category === selectedCategory);
+  }, [products, selectedCategory]);
 
-      const matchesFilter =
-        filter === 'Të gjitha' ||
-        (filter === 'Popullore' && restaurant.badge === 'Popullore') ||
-        (filter === 'Oferta' && restaurant.discount > 0) ||
-        (filter === 'Të reja' && restaurant.reviews < 1000) ||
-        (filter === 'Shëndetshme' && restaurant.badge === 'Shëndetshme');
+  const handleAddItem = (item: MenuItem) => {
+    addItem(item, SINGLE_RESTAURANT_ID);
+  };
 
-      return matchesSearch && matchesFilter;
-    });
-  }, [filter, search]);
+  const openProduct = (item: MenuItem) => {
+    router.push({ pathname: '/artikull/[id]', params: { id: item.id } });
+  };
+
+  if (!isConnected && !loading && products.length === 0) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <GjendjaPaRrjet onRetry={() => { refreshNetwork(); refetch(); }} />
+      </SafeAreaView>
+    );
+  }
+
+  if (loading && products.length === 0) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <GjendjaNgarkimi label="Po ngarkohet menuja..." />
+      </SafeAreaView>
+    );
+  }
+
+  if (error && products.length === 0) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <GjendjaGabim message={error} onRetry={refetch} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.content}>
         {!isConnected ? (
           <View style={styles.offlineBanner}>
-            <Ionicons name="cloud-offline-outline" size={18} color="#fff" />
-            <Text style={styles.offlineBannerText}>Pa lidhje interneti</Text>
+            <Text style={styles.offlineBannerText}>Pa lidhje interneti — disa funksione mund të mos punojnë</Text>
           </View>
         ) : null}
-        <View style={styles.headerRow}>
-          <Text style={styles.title}>Restorantet pranë teje</Text>
-          <Pressable style={styles.menuButton}><Text style={styles.menuButtonText}>⋯</Text></Pressable>
-        </View>
 
-        <View style={styles.searchWrap}>
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Kërko restorante, ushqim ose kuzhinë..."
-            placeholderTextColor="#4B5563"
-            style={styles.searchInput}
-          />
-          <Pressable style={styles.filterButton} accessibilityLabel="Opsionet e filtrimit">
-            <Ionicons name="options-outline" size={22} color="#fff" />
+        <View style={styles.heroWrap}>
+          <Image source={{ uri: restaurant.image }} style={styles.heroImage} contentFit="cover" />
+          <View style={styles.heroOverlay} />
+          <View style={styles.heroBadge}>
+            <Text style={styles.heroBadgeText}>-{restaurant.discount}% ZBRITJE</Text>
+          </View>
+          <View style={styles.heroTextWrap}>
+            <Text style={styles.name}>{restaurant.name}</Text>
+            <Text style={styles.tags}>{restaurant.cuisine.join(' · ')}</Text>
+            <View style={styles.metaRow}>
+              <Text style={styles.metaPill}>⏱ {restaurant.etaMinutes}</Text>
+              <Text style={styles.metaPill}>★ {restaurant.rating}</Text>
+              <Text style={styles.metaPill}>{restaurant.distanceKm.toFixed(1)} km</Text>
+            </View>
+          </View>
+          <Pressable onPress={() => setLiked(v => !v)} style={styles.likeButton}>
+            <Text style={styles.circleText}>{liked ? '♥' : '♡'}</Text>
           </Pressable>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-          {filters.map(item => (
-            <Pressable key={item} onPress={() => setFilter(item)} style={[styles.chip, filter === item && styles.chipActive]}>
-              <Text style={[styles.chipText, filter === item && styles.chipTextActive]}>{item}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+        <View style={styles.whiteCard}>
+          <Text style={styles.descriptionTitle}>Përshkruaj</Text>
+          <Text style={styles.description}>{restaurant.description}</Text>
+          <View style={styles.openRow}>
+            <Text style={styles.openHour}>🕒 Hapur tani · {restaurant.openHours}</Text>
+          </View>
 
-        {!isConnected ? (
-          <GjendjaPaRrjet onRetry={refresh} />
-        ) : filteredRestaurants.length === 0 ? (
-          <GjendjaBosh
-            icon="search-outline"
-            title="Nuk u gjet asnjë restorant"
-            description="Provoni një kërkim ose filtër tjetër."
-          />
-        ) : (
-          filteredRestaurants.map(restaurant => (
-            <RestaurantCard
-              key={restaurant.id}
-              restaurant={restaurant}
-              onPress={item => router.push({ pathname: '/restaurant/[id]', params: { id: item.id } })}
-            />
-          ))
-        )}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+            {categories.map(category => (
+              <Pressable
+                key={category}
+                style={[styles.categoryChip, selectedCategory === category && styles.categoryChipActive]}
+                onPress={() => setSelectedCategory(category)}
+              >
+                <Text style={[styles.categoryText, selectedCategory === category && styles.categoryTextActive]}>
+                  {category}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+
+          <View style={styles.menuList}>
+            {visibleItems.length === 0 ? (
+              <GjendjaBosh
+                icon="restaurant-outline"
+                title="Menu bosh"
+                description="Nuk ka produkte në këtë kategori. Provo një kategori tjetër ose kontrollo Supabase."
+              />
+            ) : (
+              visibleItems.map(item => (
+                <Pressable key={item.id} onPress={() => openProduct(item)}>
+                  <MenuItemCard item={item} onAdd={handleAddItem} />
+                </Pressable>
+              ))
+            )}
+          </View>
+        </View>
       </ScrollView>
+
+      {itemCount > 0 ? (
+        <FloatingCartBar
+          itemCount={itemCount}
+          totalCents={subtotalCents}
+          onPress={() => router.push('/(tabs)/cart')}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#F4F4F6' },
-  content: { paddingHorizontal: 18, paddingTop: 24, paddingBottom: 110 },
+  content: { paddingBottom: 120 },
   offlineBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
     backgroundColor: '#DC2626',
     borderRadius: 12,
     paddingVertical: 10,
-    marginBottom: 12,
+    paddingHorizontal: 14,
+    marginHorizontal: 18,
+    marginTop: 8,
+    marginBottom: 4,
   },
-  offlineBannerText: { color: '#fff', fontWeight: '800' },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  title: { fontSize: 30, fontWeight: '800', color: '#111827', flex: 1 },
-  menuButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
-  menuButtonText: { fontSize: 20 },
-  searchWrap: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  searchInput: {
-    flex: 1,
-    backgroundColor: '#fff',
+  offlineBannerText: { color: '#fff', fontWeight: '700', textAlign: 'center', fontSize: 13 },
+  heroWrap: { position: 'relative', height: 260 },
+  heroImage: { width: '100%', height: '100%' },
+  heroOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.26)',
+  },
+  likeButton: {
+    position: 'absolute',
+    top: 26,
+    right: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.26)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.4)',
+    zIndex: 2,
+  },
+  circleText: { color: '#fff', fontSize: 24, fontWeight: '700' },
+  heroBadge: {
+    position: 'absolute',
+    top: 26,
+    right: 64,
+    zIndex: 2,
+    backgroundColor: '#EE6C3A',
     borderRadius: 999,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    fontSize: 15,
-    color: '#111827',
-    shadowColor: '#000',
-    shadowOpacity: 0.03,
-    shadowRadius: 12,
-    elevation: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
-  filterButton: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#111827', alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
-  filterButtonText: { fontSize: 18 },
-  chipsRow: { paddingBottom: 18, gap: 10 },
-  chip: { backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10 },
-  chipActive: { backgroundColor: '#111827' },
-  chipText: { color: '#374151', fontWeight: '600' },
-  chipTextActive: { color: '#fff' },
-  emptyState: { backgroundColor: '#fff', borderRadius: 18, padding: 20, marginTop: 12 },
-  emptyText: { color: '#6B7280', textAlign: 'center', fontWeight: '600' },
+  heroBadgeText: { color: '#fff', fontWeight: '800' },
+  heroTextWrap: { position: 'absolute', left: 18, right: 18, bottom: 18, zIndex: 2 },
+  name: { fontSize: 32, fontWeight: '800', color: '#fff', marginBottom: 6 },
+  tags: { color: '#fff', opacity: 0.9, marginBottom: 10 },
+  metaRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  metaPill: {
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    color: '#fff',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    overflow: 'hidden',
+    fontSize: 12,
+  },
+  whiteCard: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    marginTop: -22,
+    paddingLeft: 18,
+    paddingRight: 18,
+    paddingTop: 18,
+    paddingBottom: 28,
+  },
+  descriptionTitle: { fontSize: 18, fontWeight: '800', color: '#111827', marginBottom: 6 },
+  description: { color: '#6B7280', fontSize: 13, lineHeight: 20 },
+  openRow: { marginTop: 12 },
+  openHour: { color: '#111827', fontWeight: '600' },
+  chipsRow: { marginTop: 18, paddingBottom: 8, gap: 8 },
+  categoryChip: { backgroundColor: '#F3F4F6', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10 },
+  categoryChipActive: { backgroundColor: '#111827' },
+  categoryText: { color: '#374151', fontWeight: '700' },
+  categoryTextActive: { color: '#fff' },
+  menuList: { marginTop: 18 },
 });

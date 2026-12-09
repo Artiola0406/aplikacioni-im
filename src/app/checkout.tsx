@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -13,7 +13,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { formatMoney, restaurants } from '@/data/restaurants';
+import { RESTAURANT_CONFIG } from '@/config/restaurant';
+import { formatMoney } from '@/lib/money';
 import { useAuth } from '@/context/auth-context';
 import { useCart } from '@/context/cart-context';
 
@@ -28,10 +29,7 @@ export default function CheckoutScreen() {
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const restaurantFee = useMemo(
-    () => restaurants[0]?.deliveryFeeCents ?? 300,
-    []
-  );
+  const restaurantFee = RESTAURANT_CONFIG.deliveryFeeCents;
   const totalCents = subtotalCents + restaurantFee;
 
   if (loading) {
