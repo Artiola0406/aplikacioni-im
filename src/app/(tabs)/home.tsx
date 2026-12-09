@@ -1,79 +1,63 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import ButoniDil from '@/auth/ButoniDil';
-import RestaurantCard from '@/components/RestaurantCard';
+import { useAuth } from '@/context/auth-context';
+import { RESTAURANT, RESTAURANT_ID, formatMoney } from '@/data/restaurant-config';
 import { restaurants } from '@/data/restaurants';
 
-const filters = ['Të gjitha', 'Popullore', 'Oferta', 'Të reja', 'Shëndetshme'];
-
-export default function RestaurantsScreen() {
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('Të gjitha');
-
-  const filteredRestaurants = useMemo(() => {
-    const query = search.toLowerCase().trim();
-    return restaurants.filter(restaurant => {
-      const matchesSearch =
-        !query ||
-        restaurant.name.toLowerCase().includes(query) ||
-        restaurant.cuisine.some(item => item.toLowerCase().includes(query));
-
-      const matchesFilter =
-        filter === 'Të gjitha' ||
-        (filter === 'Popullore' && restaurant.badge === 'Popullore') ||
-        (filter === 'Oferta' && restaurant.discount > 0) ||
-        (filter === 'Të reja' && restaurant.reviews < 1000) ||
-        (filter === 'Shëndetshme' && restaurant.badge === 'Shëndetshme');
-
-      return matchesSearch && matchesFilter;
-    });
-  }, [filter, search]);
+export default function HomeScreen() {
+  const { isAuthenticated, userEmail } = useAuth();
+  const restaurant = restaurants[0];
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.accountActions}>
-          <ButoniDil style={styles.signOutButton} />
-        </View>
-        <View style={styles.headerRow}>
-          <Text style={styles.title}>Restorantet pranë teje</Text>
-          <Pressable style={styles.menuButton}><Text style={styles.menuButtonText}>⋯</Text></Pressable>
-        </View>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.greeting}>
+          {isAuthenticated ? `Mirë se erdhe${userEmail ? ` 👋` : ''}` : 'Mirë se erdhe'}
+        </Text>
+        <Text style={styles.subtitle}>Porosit nga {RESTAURANT.name} — dorëzim me para në dorë</Text>
 
-        <View style={styles.searchWrap}>
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Kërko restorante, ushqim ose kuzhinë..."
-            style={styles.searchInput}
-          />
-          <Pressable style={styles.filterButton}><Text style={styles.filterButtonText}>⚙️</Text></Pressable>
-        </View>
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-          {filters.map(item => (
-            <Pressable key={item} onPress={() => setFilter(item)} style={[styles.chip, filter === item && styles.chipActive]}>
-              <Text style={[styles.chipText, filter === item && styles.chipTextActive]}>{item}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-
-        {filteredRestaurants.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>Nuk u gjet asnjë restorant</Text>
+        <Pressable style={styles.heroCard} onPress={() => router.push('/(tabs)/menu')}>
+          <Image source={{ uri: restaurant.image }} style={styles.heroImage} contentFit="cover" />
+          <View style={styles.heroOverlay} />
+          <View style={styles.heroText}>
+            <Text style={styles.heroName}>{restaurant.name}</Text>
+            <Text style={styles.heroMeta}>
+              ★ {restaurant.rating} · {restaurant.etaMinutes} · Dërgesa {formatMoney(restaurant.deliveryFeeCents)}
+            </Text>
+            <Text style={styles.cta}>Shiko menynë →</Text>
           </View>
-        ) : (
-          filteredRestaurants.map(restaurant => (
-            <RestaurantCard
-              key={restaurant.id}
-              restaurant={restaurant}
-              onPress={item => router.push({ pathname: '/restaurant/[id]', params: { id: item.id } })}
-            />
-          ))
-        )}
+        </Pressable>
+
+        <View style={styles.quickRow}>
+          <Pressable style={styles.quickBtn} onPress={() => router.push('/(tabs)/menu')}>
+            <Text style={styles.quickEmoji}>🍽️</Text>
+            <Text style={styles.quickLabel}>Menyja</Text>
+          </Pressable>
+          <Pressable style={styles.quickBtn} onPress={() => router.push('/(tabs)/cart')}>
+            <Text style={styles.quickEmoji}>🛒</Text>
+            <Text style={styles.quickLabel}>Shporta</Text>
+          </Pressable>
+          <Pressable style={styles.quickBtn} onPress={() => router.push('/(tabs)/orders')}>
+            <Text style={styles.quickEmoji}>📦</Text>
+            <Text style={styles.quickLabel}>Porositë</Text>
+          </Pressable>
+        </View>
+
+        {!isAuthenticated ? (
+          <Pressable style={styles.loginBanner} onPress={() => router.push('/login')}>
+            <Text style={styles.loginBannerText}>Hyr për të porositur dhe ndjekur statusin</Text>
+          </Pressable>
+        ) : null}
+
+        <Pressable
+          style={styles.altLink}
+          onPress={() => router.push({ pathname: '/restaurant/[id]', params: { id: RESTAURANT_ID } })}
+        >
+          <Text style={styles.altLinkText}>Pamje klasike e restorantit</Text>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -82,33 +66,32 @@ export default function RestaurantsScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#F4F4F6' },
   content: { paddingHorizontal: 18, paddingTop: 24, paddingBottom: 110 },
-  accountActions: { alignItems: 'flex-end', marginBottom: 12 },
-  signOutButton: { marginTop: 0, backgroundColor: '#111827', paddingHorizontal: 20, minWidth: 76 },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  title: { fontSize: 30, fontWeight: '800', color: '#111827', textAlign: 'center', flex: 1 },
-  menuButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
-  menuButtonText: { fontSize: 20 },
-  searchWrap: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  searchInput: {
+  greeting: { fontSize: 28, fontWeight: '800', color: '#111827' },
+  subtitle: { color: '#6B7280', marginTop: 6, marginBottom: 18 },
+  heroCard: { borderRadius: 24, overflow: 'hidden', minHeight: 200, marginBottom: 18 },
+  heroImage: { ...StyleSheet.absoluteFill },
+  heroOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.35)' },
+  heroText: { padding: 18, justifyContent: 'flex-end', flex: 1, minHeight: 200 },
+  heroName: { color: '#fff', fontSize: 30, fontWeight: '800' },
+  heroMeta: { color: '#fff', marginTop: 6, opacity: 0.95 },
+  cta: { color: '#FFE8DC', marginTop: 12, fontWeight: '800' },
+  quickRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
+  quickBtn: {
     flex: 1,
     backgroundColor: '#fff',
-    borderRadius: 999,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    fontSize: 15,
-    color: '#111827',
-    shadowColor: '#000',
-    shadowOpacity: 0.03,
-    shadowRadius: 12,
-    elevation: 2,
+    borderRadius: 16,
+    padding: 14,
+    alignItems: 'center',
   },
-  filterButton: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#111827', alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
-  filterButtonText: { fontSize: 18 },
-  chipsRow: { paddingBottom: 18, gap: 10 },
-  chip: { backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10 },
-  chipActive: { backgroundColor: '#111827' },
-  chipText: { color: '#374151', fontWeight: '600' },
-  chipTextActive: { color: '#fff' },
-  emptyState: { backgroundColor: '#fff', borderRadius: 18, padding: 20, marginTop: 12 },
-  emptyText: { color: '#6B7280', textAlign: 'center', fontWeight: '600' },
+  quickEmoji: { fontSize: 22 },
+  quickLabel: { marginTop: 6, fontWeight: '700', color: '#111827' },
+  loginBanner: {
+    backgroundColor: '#111827',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+  },
+  loginBannerText: { color: '#fff', fontWeight: '700', textAlign: 'center' },
+  altLink: { alignItems: 'center', paddingVertical: 8 },
+  altLinkText: { color: '#EE6C3A', fontWeight: '700' },
 });

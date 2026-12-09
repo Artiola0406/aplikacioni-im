@@ -4,12 +4,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 
 import QuantityStepper from '@/components/QuantityStepper';
-import { formatMoney } from '@/data/restaurants';
+import { RESTAURANT, formatMoney } from '@/data/restaurant-config';
 import { useCart } from '@/context/cart-context';
 
 export default function CartScreen() {
   const { items, updateQuantity, removeItem, subtotalCents } = useCart();
-  const deliveryFeeCents = 300;
+  const deliveryFeeCents = RESTAURANT.deliveryFeeCents;
   const totalCents = subtotalCents + deliveryFeeCents;
 
   return (

@@ -65,12 +65,9 @@ export default function LoginScreen() {
               <Link href="/register" style={styles.highlightText}>Regjistrohu</Link>
             </Text>
 
-            <Pressable
-              onPress={() => Alert.alert('Hyrja kërkohet për të vazhduar')}
-              style={styles.visitorLink}
-            >
+            <Link href="/(tabs)/home" style={styles.visitorLink}>
               <Text style={styles.linkText}>Shfleto si vizitor →</Text>
-            </Pressable>
+            </Link>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

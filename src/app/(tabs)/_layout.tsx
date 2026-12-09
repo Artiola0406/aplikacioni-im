@@ -35,33 +35,41 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="home"
         options={{
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 24, color }}>{color === '#111827' ? '🏠' : '🏠'}</Text>,
+          tabBarIcon: ({ color }) => <Text style={{ fontSize: 24, color }}>🏠</Text>,
           tabBarAccessibilityLabel: 'Home',
         }}
       />
       <Tabs.Screen
-        name="offers"
+        name="menu"
         options={{
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 24, color }}>{color === '#111827' ? '🎁' : '🎁'}</Text>,
-          tabBarAccessibilityLabel: 'Oferta',
+          tabBarIcon: ({ color }) => <Text style={{ fontSize: 24, color }}>🍽️</Text>,
+          tabBarAccessibilityLabel: 'Menyja',
         }}
       />
       <Tabs.Screen
         name="cart"
         options={{
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 24, color }}>{color === '#111827' ? '🛒' : '🛒'}</Text>,
+          tabBarIcon: ({ color }) => <Text style={{ fontSize: 24, color }}>🛒</Text>,
           tabBarBadge: itemCount > 0 ? itemCount : undefined,
           tabBarBadgeStyle: { backgroundColor: '#EE6C3A', color: '#fff' },
           tabBarAccessibilityLabel: 'Shporta',
         }}
       />
       <Tabs.Screen
+        name="orders"
+        options={{
+          tabBarIcon: ({ color }) => <Text style={{ fontSize: 24, color }}>📦</Text>,
+          tabBarAccessibilityLabel: 'Porositë e mia',
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 24, color }}>{color === '#111827' ? '👤' : '👤'}</Text>,
+          tabBarIcon: ({ color }) => <Text style={{ fontSize: 24, color }}>👤</Text>,
           tabBarAccessibilityLabel: 'Profili',
         }}
       />
+      <Tabs.Screen name="offers" options={{ href: null }} />
     </Tabs>
   );
 }
