@@ -3,9 +3,14 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useProfile } from '@/hooks/use-profile';
-import { routeForRole } from '@/lib/auth-routes';
+import { resolvePostAuthHref } from '@/lib/auth-routes';
 
-export default function PostLoginRedirect() {
+type PostLoginRedirectProps = {
+  /** Parametër i brendshëm (p.sh. nga checkout); vlerësohet vetëm për klientin. */
+  redirect?: string | string[];
+};
+
+export default function PostLoginRedirect({ redirect }: PostLoginRedirectProps) {
   const { role, loading, error, refresh } = useProfile();
 
   if (loading) {
@@ -33,7 +38,7 @@ export default function PostLoginRedirect() {
     );
   }
 
-  return <Redirect href={routeForRole(role)} />;
+  return <Redirect href={resolvePostAuthHref(role, redirect)} />;
 }
 
 const styles = StyleSheet.create({

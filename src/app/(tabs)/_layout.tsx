@@ -1,10 +1,25 @@
-import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { Redirect, Tabs } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useCart } from '@/context/cart-context';
+import { useProfile } from '@/hooks/use-profile';
 
 export default function TabsLayout() {
   const { itemCount } = useCart();
+  const { isCourier, loading: profileLoading } = useProfile();
+
+  if (profileLoading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#fff' }}>
+        <ActivityIndicator size="large" color="#EE6C3A" />
+      </View>
+    );
+  }
+
+  if (isCourier) {
+    return <Redirect href="/(courier)/(panel)" />;
+  }
 
   return (
     <Tabs
@@ -62,6 +77,8 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: 'Profili',
         }}
       />
+      <Tabs.Screen name="menu" options={{ href: null }} />
+      <Tabs.Screen name="orders" options={{ href: null }} />
     </Tabs>
   );
 }

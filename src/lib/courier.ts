@@ -7,7 +7,34 @@ export type AvailableDeliveryOrder = {
   created_at: string;
 };
 
+/** Porosi të marra nga korrieri (RLS `orders_select_courier_claimed`; pa RPC të ri). */
+export type ClaimedActiveOrder = {
+  id: string;
+  total_cents: number;
+  created_at: string;
+  status: string;
+  delivery_address: string;
+};
+
 export type CourierRpcResult<T> = { ok: true; data: T } | { ok: false; error: string };
+
+const ACTIVE_CLAIMED_STATUSES = ['ready_for_delivery', 'on_the_way'] as const;
+
+export async function listMyActiveClaimedOrders(
+  courierId: string
+): Promise<CourierRpcResult<ClaimedActiveOrder[]>> {
+  const { data, error } = await supabase
+    .from('orders')
+    .select('id, total_cents, created_at, status, delivery_address')
+    .eq('courier_id', courierId)
+    .in('status', [...ACTIVE_CLAIMED_STATUSES])
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    return { ok: false, error: shpjegoGabiminSupabase(error.message) };
+  }
+  return { ok: true, data: (data ?? []) as ClaimedActiveOrder[] };
+}
 
 export async function listAvailableDeliveryOrders(): Promise<
   CourierRpcResult<AvailableDeliveryOrder[]>

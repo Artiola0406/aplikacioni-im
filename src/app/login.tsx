@@ -1,4 +1,4 @@
-import { Link, router } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
@@ -18,10 +18,11 @@ import PostLoginRedirect from '@/components/PostLoginRedirect';
 
 export default function LoginScreen() {
   const { session } = useSesioni();
+  const { redirect } = useLocalSearchParams<{ redirect?: string | string[] }>();
   const [rememberMe, setRememberMe] = useState(true);
 
   if (session) {
-    return <PostLoginRedirect />;
+    return <PostLoginRedirect redirect={redirect} />;
   }
 
   return (
