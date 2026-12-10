@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/context/auth-context';
 import { useCart } from '@/context/cart-context';
-import { formatMoney, RESTAURANT } from '@/data/restaurant-config';
+import { formatMoney, RESTAURANT } from '@/config/restaurant';
 import { createOrderFromCart } from '@/lib/orders';
 
 export default function CheckoutScreen() {

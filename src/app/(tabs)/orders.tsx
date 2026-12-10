@@ -4,7 +4,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
-import { formatMoney } from '@/data/restaurant-config';
+import { formatMoney } from '@/config/restaurant';
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
 import { ORDER_STATUS_LABELS, type OrderRow } from '@/types';

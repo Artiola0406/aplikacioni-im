@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
-import { formatMoney, eurosToCents } from '@/data/restaurant-config';
+import { formatMoney, eurosToCents } from '@/config/restaurant';
 import { supabase } from '@/lib/supabase';
 import type { ProductRow } from '@/types';
 

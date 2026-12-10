@@ -8,7 +8,9 @@ Klienti bën një porosi ushqimi nga menyja deri në dorëzim dhe e sheh statusi
 2. **Detajet e produktit:** shikon përshkrimin dhe çmimin dhe e shton në shportë.
 3. **Shporta:** ndryshon sasitë dhe shikon totalin.
 4. **Checkout:** plotëson emrin, telefonin dhe adresën dhe konfirmon porosinë (pagesa me para në dorë).
-5. **Statusi i porosisë:** shikon nëse është e konfirmuar, në përgatitje, në rrugë ose e dorëzuar.
+5. **Restoranti:** pranon, përgatit dhe e shënon gati për dërgesë.
+6. **Korrieri:** merr porosinë, niset dhe (fillimisht) **simulon** lëvizjen; klienti e ndjek **statusin dhe hartën në kohë reale** (Supabase Realtime).
+7. **Dorëzimi:** korrieri e shënon porosinë të dorëzuar.
 
 ## Skica e ekraneve
 ![c:\Users\aqoll\Downloads\Food Delivery App Flow Storyboard.png](docs/skica.jpg)
@@ -17,14 +19,16 @@ Klienti bën një porosi ushqimi nga menyja deri në dorëzim dhe e sheh statusi
 - Menyja e restorantit me produkte dhe çmime
 - Detajet e produktit
 - Shporta me llogaritje të totalit
-- Regjistrimi dhe hyrja
+- Regjistrimi dhe hyrja (rolet: klient, admin restoranti, korrier)
 - Checkout me pagesë me para në dorë
-- Statusi i porosisë
-- Historiku i porosive
+- Statusi i porosisë dhe historiku
+- Panel restoranti (porosi, menu)
+- Panel korrieri (marrje porosie, simulim lokacioni)
+- **Hartë** me shenjë korrieri dhe **Realtime** për status/lokacion
+- **Simulim** i rrugës së korrierit (para GPS real në foreground)
 
 ## MVP: jashtë (për tani)
-- Harta me lëvizjen e korrierit
-- GPS real
+- GPS real në background / ekran të fikur (development build)
 - Pagesa online me kartelë
 - Njoftimet push
 - Paneli web i restorantit

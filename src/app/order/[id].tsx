@@ -4,7 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
-import { formatMoney } from '@/data/restaurant-config';
+import { formatMoney } from '@/config/restaurant';
 import { supabase } from '@/lib/supabase';
 import { ORDER_STATUS_LABELS, type OrderItemRow, type OrderRow } from '@/types';
 

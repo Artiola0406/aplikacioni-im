@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import FloatingCartBar from '@/components/FloatingCartBar';
 import MenuItemCard from '@/components/MenuItemCard';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
-import { formatMoney, PRODUCT_CATEGORIES, RESTAURANT, RESTAURANT_ID } from '@/data/restaurant-config';
+import { formatMoney, PRODUCT_CATEGORIES, RESTAURANT, RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
 import { supabase } from '@/lib/supabase';
 import type { MenuItem } from '@/types';

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
-import { formatMoney } from '@/data/restaurant-config';
+import { formatMoney } from '@/config/restaurant';
 import { supabase } from '@/lib/supabase';
 import { ORDER_STATUS_LABELS, type OrderItemRow, type OrderRow, type OrderStatus } from '@/types';
 

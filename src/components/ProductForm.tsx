@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { isValidImageUrl } from '@/constants/product-images';
-import { PRODUCT_CATEGORIES } from '@/data/restaurant-config';
+import { PRODUCT_CATEGORIES } from '@/config/restaurant';
 import type { ProductRow } from '@/types';
 
 export type ProductFormValues = {

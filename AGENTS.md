@@ -5,7 +5,8 @@
 - Struktura: rrugët në `src/app`, komponentët në `src/components`, klienti Supabase në `src/lib/supabase.ts`.
 - Tabela aktuale në Supabase: products (id, name, description, price, category, is_available).
 - Statusi i projektit: M0 pjesërisht (mbetje kuizi në `src/app/IDETE.md`). M1: klienti Supabase me çelës publishable. **Faza 3 (kod):** një restorant (`src/config/restaurant.ts`), menu publike nga Supabase në `/(tabs)/home`, shportë e unifikuar, migrime RLS në `supabase/migrations/` — ekzekutimi manual në Dashboard. Navigim publik + auth në checkout/shto-produkt (P1). Toolchain: `tsc`, `expo lint`, `expo-doctor` 20/20 (shih `docs/PHASE_3_IMPLEMENTATION.md`).
-- Çfarë është JASHTË MVP-së: paneli web, harta me korrier, GPS real, pagesa online, njoftimet push.
+- **Brenda MVP-së (Faza 5+):** roli korrieri (`driver`), statusi i porosisë deri në dorëzim, **Supabase Realtime** për status dhe lokacion, **hartë** me shenjë korrieri; gjurmimi fillon me **simulim** (koordinata të paracaktuara), pastaj GPS real në foreground.
+- **Jashtë MVP-së:** paneli web, pagesa online me kartelë, njoftimet push, GPS në background / ekran të fikur (kërkon development build).
 
 ## Agjenti
 - Agjenti që punon në këtë projekt: Cursor (modaliteti Agent).

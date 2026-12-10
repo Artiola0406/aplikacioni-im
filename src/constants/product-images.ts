@@ -1,4 +1,4 @@
-import type { ProductCategory } from '@/data/restaurant-config';
+import type { ProductCategory } from '@/config/restaurant';
 
 const CATEGORY_FALLBACK: Record<string, string> = {
   PIZZA:
