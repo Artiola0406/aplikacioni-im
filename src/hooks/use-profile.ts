@@ -8,10 +8,17 @@ type ProfileState = {
   profile: Profile | null;
   role: UserRole | null;
   isAdmin: boolean;
+  isCourier: boolean;
   loading: boolean;
   error: string | null;
   refresh: () => void;
 };
+
+const VALID_ROLES: UserRole[] = ['customer', 'restaurant_admin', 'driver'];
+
+function parseProfileRole(raw: string): UserRole | null {
+  return VALID_ROLES.includes(raw as UserRole) ? (raw as UserRole) : null;
+}
 
 export function useProfile(): ProfileState {
   const { user, session, loading: sessionLoading } = useSesioni();
@@ -42,7 +49,7 @@ export function useProfile(): ProfileState {
       setError(null);
       const { data, error: dbError } = await supabase
         .from('profiles')
-        .select('id, role, full_name, phone')
+        .select('id, role, full_name')
         .eq('id', user.id)
         .maybeSingle();
 
@@ -51,11 +58,35 @@ export function useProfile(): ProfileState {
       if (dbError) {
         setProfile(null);
         setError(dbError.message);
-      } else if (data) {
-        setProfile(data as Profile);
-      } else {
-        setProfile({ id: user.id, role: 'customer', full_name: null, phone: null });
+        setLoading(false);
+        return;
       }
+
+      if (!data) {
+        setProfile(null);
+        setError(
+          'Nuk u gjet rreshti i profilit për llogarinë tënde. Kontrollo që trigger-i i regjistrimit është aktiv në Supabase.'
+        );
+        setLoading(false);
+        return;
+      }
+
+      const row = data as { id: string; role: string; full_name: string | null };
+      const role = parseProfileRole(row.role);
+      if (!role) {
+        setProfile(null);
+        setError(`Roli "${row.role}" nuk është i vlefshëm. Duhet një nga: customer, restaurant_admin, driver.`);
+        setLoading(false);
+        return;
+      }
+
+      setProfile({
+        id: row.id,
+        role,
+        full_name: row.full_name,
+        phone: null,
+      });
+      setError(null);
       setLoading(false);
     }
 
@@ -70,6 +101,7 @@ export function useProfile(): ProfileState {
     profile,
     role,
     isAdmin: role === 'restaurant_admin',
+    isCourier: role === 'driver',
     loading: sessionLoading || loading,
     error,
     refresh,

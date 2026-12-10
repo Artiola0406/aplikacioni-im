@@ -1,4 +1,4 @@
-import { Link, Redirect, router } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
@@ -14,13 +14,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import HyrjaForm from '@/auth/hyrja.tsx';
 import { useSesioni } from '@/auth/sesioni';
+import PostLoginRedirect from '@/components/PostLoginRedirect';
 
 export default function LoginScreen() {
   const { session } = useSesioni();
   const [rememberMe, setRememberMe] = useState(true);
 
   if (session) {
-    return <Redirect href="/(tabs)/home" />;
+    return <PostLoginRedirect />;
   }
 
   return (

@@ -1,4 +1,4 @@
-import { Link, router } from 'expo-router';
+import { Link, router, type Href } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +10,7 @@ import { useProfile } from '@/hooks/use-profile';
 
 export default function ProfileScreen() {
   const { user, userEmail, isAuthenticated, loading: authLoading } = useAuth();
-  const { isAdmin, loading: profileLoading } = useProfile();
+  const { isAdmin, isCourier, loading: profileLoading } = useProfile();
 
   if (authLoading) {
     return (
@@ -80,6 +80,15 @@ export default function ProfileScreen() {
         {!profileLoading && isAdmin ? (
           <Pressable style={styles.action} onPress={() => router.push('/(admin)/(panel)')}>
             <Text style={styles.actionText}>Paneli i administratorit</Text>
+          </Pressable>
+        ) : null}
+
+        {!profileLoading && isCourier ? (
+          <Pressable
+            style={styles.action}
+            onPress={() => router.push('/(courier)/(panel)' as Href)}
+          >
+            <Text style={styles.actionText}>Paneli i korrierit</Text>
           </Pressable>
         ) : null}
 

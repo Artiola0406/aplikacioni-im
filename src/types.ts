@@ -1,4 +1,4 @@
-export type UserRole = 'customer' | 'restaurant_admin';
+export type UserRole = 'customer' | 'restaurant_admin' | 'driver';
 
 export type Profile = {
   id: string;
@@ -44,6 +44,8 @@ export type OrderStatus =
   | 'pending'
   | 'confirmed'
   | 'preparing'
+  | 'ready_for_delivery'
+  | 'on_the_way'
   | 'delivered'
   | 'cancelled';
 
@@ -51,9 +53,21 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pending: 'Në pritje',
   confirmed: 'E konfirmuar',
   preparing: 'Në përgatitje',
+  ready_for_delivery: 'Gati për dërgesë',
+  on_the_way: 'Në rrugë',
   delivered: 'E dorëzuar',
   cancelled: 'E anuluar',
 };
+
+/** Hapat e shfaqur në stepper për klientin (pa anulim). */
+export const ORDER_TRACKING_STEPS: OrderStatus[] = [
+  'pending',
+  'confirmed',
+  'preparing',
+  'ready_for_delivery',
+  'on_the_way',
+  'delivered',
+];
 
 export type OrderRow = {
   id: string;
@@ -67,7 +81,17 @@ export type OrderRow = {
   subtotal_cents: number;
   delivery_fee_cents: number;
   total_cents: number;
+  courier_id?: string | null;
   created_at: string;
+  updated_at?: string;
+};
+
+export type CourierLocationRow = {
+  order_id: string;
+  courier_id: string;
+  latitude: number;
+  longitude: number;
+  updated_at: string;
 };
 
 export type OrderItemRow = {

@@ -1,4 +1,4 @@
-import { Link, Redirect } from 'expo-router';
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { regjistrohu } from '@/auth/hyrja';
 import { useSesioni } from '@/auth/sesioni';
+import PostLoginRedirect from '@/components/PostLoginRedirect';
 
 export default function RegisterScreen() {
   const { session } = useSesioni();
@@ -62,7 +63,7 @@ export default function RegisterScreen() {
   };
 
   if (session) {
-    return <Redirect href="/(tabs)/home" />;
+    return <PostLoginRedirect />;
   }
 
   return (

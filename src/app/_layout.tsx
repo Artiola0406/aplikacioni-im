@@ -37,6 +37,7 @@ function RootStack() {
       <Stack.Screen name="artikull/[id]" />
       <Stack.Screen name="order/[id]" />
       <Stack.Screen name="(admin)" options={{ headerShown: false }} />
+      <Stack.Screen name="(courier)" options={{ headerShown: false }} />
       <Stack.Screen name="explore" />
       <Stack.Screen name="login" />
       <Stack.Screen name="register" />
