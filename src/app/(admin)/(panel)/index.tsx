@@ -1,5 +1,4 @@
-import { router } from 'expo-router';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -30,7 +29,7 @@ export default function AdminDashboardScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.title}>URBAN BITE — Admin</Text>
+      <Text style={styles.title}>Administrimi</Text>
       {loading ? (
         <ActivityIndicator color="#EE6C3A" />
       ) : (

@@ -15,7 +15,13 @@ export default function MenuItemCard({ item, onAdd, onPress }: Props) {
 
   return (
     <CardWrapper style={styles.card} onPress={onPress}>
-      <Image source={{ uri: item.image }} style={styles.image} contentFit="cover" />
+      {item.image ? (
+        <Image source={{ uri: item.image }} style={styles.image} contentFit="cover" />
+      ) : (
+        <View style={[styles.image, styles.imageEmpty]}>
+          <Text style={styles.imageEmptyText}>Pa imazh</Text>
+        </View>
+      )}
       <View style={styles.info}>
         <View style={styles.row}>
           <Text style={styles.name}>{item.name}</Text>
@@ -47,6 +53,8 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   image: { width: 88, height: 88, borderRadius: 16 },
+  imageEmpty: { backgroundColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' },
+  imageEmptyText: { color: '#6B7280', fontSize: 11, textAlign: 'center' },
   info: { flex: 1 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   name: { fontSize: 17, fontWeight: '700', color: '#111827', maxWidth: '65%' },

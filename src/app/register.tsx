@@ -82,7 +82,7 @@ export default function RegisterScreen() {
               <TextInput
                 value={fullName}
                 onChangeText={setFullName}
-                placeholder="Shef i parë"
+                placeholder="Emri dhe mbiemri"
                 autoCapitalize="words"
                 style={styles.input}
               />
@@ -93,7 +93,7 @@ export default function RegisterScreen() {
               <TextInput
                 value={email}
                 onChangeText={setEmail}
-                placeholder="example@email.com"
+                placeholder="Shkruaj email-in"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 style={styles.input}

@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import FloatingCartBar from '@/components/FloatingCartBar';
 import MenuItemCard from '@/components/MenuItemCard';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
-import { formatMoney, PRODUCT_CATEGORIES, RESTAURANT, RESTAURANT_ID } from '@/config/restaurant';
+import { RESTAURANT, RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
 import { supabase } from '@/lib/supabase';
 import type { MenuItem } from '@/types';
@@ -63,7 +63,6 @@ export default function MenuTabScreen() {
 
   const categories = useMemo(() => {
     const set = new Set<string>([ALL_CATEGORY]);
-    PRODUCT_CATEGORIES.forEach(c => set.add(c));
     products.forEach(p => {
       if (p.category) set.add(p.category);
     });
@@ -98,11 +97,24 @@ export default function MenuTabScreen() {
         ListHeaderComponent={
           <View>
             <View style={styles.heroWrap}>
-              <Image source={{ uri: RESTAURANT.image }} style={styles.heroImage} contentFit="cover" />
-              <View style={styles.heroOverlay} />
+              {RESTAURANT.image ? (
+                <>
+                  <Image source={{ uri: RESTAURANT.image }} style={styles.heroImage} contentFit="cover" />
+                  <View style={styles.heroOverlay} />
+                </>
+              ) : (
+                <View style={[styles.heroImage, styles.heroEmpty]} />
+              )}
               <Text style={styles.heroName}>{RESTAURANT.name}</Text>
               <Text style={styles.heroTag}>{RESTAURANT.tagline}</Text>
-              <Text style={styles.heroMeta}>🕒 {RESTAURANT.openHours} · ⏱ {RESTAURANT.etaMinutes}</Text>
+              {RESTAURANT.openHours || RESTAURANT.etaMinutes ? (
+                <Text style={styles.heroMeta}>
+                  {[RESTAURANT.openHours ? `🕒 ${RESTAURANT.openHours}` : null,
+                    RESTAURANT.etaMinutes ? `⏱ ${RESTAURANT.etaMinutes}` : null]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              ) : null}
             </View>
 
             <View style={styles.searchWrap}>
@@ -176,6 +188,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   heroImage: { ...StyleSheet.absoluteFill },
+  heroEmpty: { backgroundColor: '#1F2937' },
   heroOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.45)' },
   heroName: { color: '#fff', fontSize: 28, fontWeight: '800', zIndex: 1 },
   heroTag: { color: '#fff', opacity: 0.92, marginTop: 4, zIndex: 1 },

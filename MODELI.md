@@ -1,23 +1,26 @@
 # Modeli i hyrjes dhe të dhënave
 
-## Çka pyet aplikacioni
+## Role
 
-- Regjistron përdorues përmes Supabase Auth me email dhe fjalëkalim.
-- Kyç përdoruesin me email dhe fjalëkalim.
-- Çkyç përdoruesin dhe lexon sesionin e ruajtur.
-- Lexon dhe shton të dhëna në tabelën `products`, sipas qasjes së lejuar nga Supabase.
+- `customer`
+- `restaurant_admin`
+- `driver`
 
-## Çka mban aplikacioni
+Roli ruhet në `public.profiles` dhe lexohet nga aplikacioni për navigim dhe kontrolle UI.
 
-- Klienti Supabase ruan tokenin e sesionit në ruajtjen lokale të pajisjes.
+## Autentifikimi
+
+- Supabase Auth regjistron dhe kyç përdoruesit me email/fjalëkalim.
+- Sesioni ruhet nga klienti Supabase në ruajtjen lokale të pajisjes.
 - Aplikacioni nuk ruan fjalëkalime.
-- Kur `pronari_id` të konfigurohet në Supabase, ai caktohet nga serveri.
-- Aplikacioni nuk ruan role në metadata të përdoruesit.
-- Për provën J6, produktet lidhen me pronarin; në modelin përfundimtar menyja duhet të jetë e përbashkët.
-- Të dhënat personale, si porositë në një tabelë `orders`, duhet të kenë pronësinë e tyre.
+- Navigimi kontrollon role dhe sesion.
 
-## Çka NUK bën aplikacioni
+## Të dhënat
 
-- Nuk dërgon `pronari_id` gjatë shtimit të të dhënave.
-- Nuk filtron përdoruesit në telefon për të simuluar privatësinë.
-- Nuk përdor çelës shërbimi.
+- `products`: menuja dhe informacioni i produkteve.
+- `orders`: porosia dhe statusi i saj.
+- `order_items`: artikujt që i përkasin porosisë.
+- `courier_locations`: lokacioni i simuluar i korrierit.
+- `profiles`: profili dhe roli i përdoruesit.
+
+Qasja te të dhënat kontrollohet me RLS dhe funksionet/RPC të migrations.

@@ -23,6 +23,7 @@ const SIM_INTERVAL_MS = 2500;
 export default function CourierOrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useSesioni();
+  const courierId = user?.id ?? null;
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,8 +101,11 @@ export default function CourierOrderDetailScreen() {
 
   useEffect(() => {
     mountedRef.current = true;
-    void loadOrder();
+    const timer = setTimeout(() => {
+      if (mountedRef.current) void loadOrder();
+    }, 0);
     return () => {
+      clearTimeout(timer);
       mountedRef.current = false;
       stopSimulation();
     };
@@ -113,7 +117,7 @@ export default function CourierOrderDetailScreen() {
       if (simTickBusyRef.current) return;
 
       const orderId = orderIdRef.current;
-      if (!user?.id || !orderId) return;
+      if (!courierId || !orderId) return;
 
       simTickBusyRef.current = true;
       simTickOwnerRef.current = session;
@@ -131,7 +135,7 @@ export default function CourierOrderDetailScreen() {
 
         const result = await upsertCourierLocation({
           orderId,
-          courierId: user.id,
+          courierId,
           latitude: point.latitude,
           longitude: point.longitude,
         });
@@ -158,12 +162,12 @@ export default function CourierOrderDetailScreen() {
         }
       }
     },
-    [stopSimulation, user?.id]
+    [courierId, stopSimulation]
   );
 
   const resumeSimulationIfEligible = useCallback(() => {
-    if (!mountedRef.current || !user?.id || !order) return;
-    if (order.status !== 'on_the_way' || order.courier_id !== user.id) return;
+    if (!mountedRef.current || !courierId || !order) return;
+    if (order.status !== 'on_the_way' || order.courier_id !== courierId) return;
     if (simTimerRef.current) return;
     const session = simSessionRef.current;
     setSimRunning(true);
@@ -171,7 +175,7 @@ export default function CourierOrderDetailScreen() {
     simTimerRef.current = setInterval(() => {
       void runSimulationTick(session);
     }, SIM_INTERVAL_MS);
-  }, [order, runSimulationTick, user?.id]);
+  }, [courierId, order, runSimulationTick]);
 
   const startSimulation = useCallback(() => {
     stopSimulation();

@@ -1,4 +1,3 @@
-import { RESTAURANT_CONFIG } from '@/config/restaurant';
 import type { MenuItem } from '@/types';
 
 /** Rresht si kthehet nga Supabase `products`. */
@@ -27,7 +26,7 @@ export function productRowToMenuItem(row: ProductRow): MenuItem {
     ingredients: row.ingredients?.trim() ?? '',
     priceCents: Math.round(price * 100),
     category: row.category ?? 'Të tjera',
-    image: row.image_url?.trim() || RESTAURANT_CONFIG.productImagePlaceholder,
+    image: row.image_url?.trim() || '',
     isAvailable: row.is_available,
   };
 }

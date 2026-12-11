@@ -51,7 +51,7 @@ export default function HyrjaForm({ beforeSubmit }: { beforeSubmit?: ReactNode }
           <TextInput
             value={email}
             onChangeText={setEmail}
-            placeholder="example@email.com"
+            placeholder="Shkruaj email-in"
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}

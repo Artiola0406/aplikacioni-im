@@ -53,18 +53,14 @@ function RootStack() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="restaurant/[id]" />
-      <Stack.Screen name="meny-supabase" />
       <Stack.Screen name="artikull/[id]" />
       <Stack.Screen name="order/[id]" />
       <Stack.Screen name="(admin)" options={{ headerShown: false }} />
       <Stack.Screen name="(courier)" options={{ headerShown: false }} />
-      <Stack.Screen name="explore" />
       <Stack.Screen name="login" />
       <Stack.Screen name="register" />
       <Stack.Protected guard={session !== null}>
         <Stack.Screen name="checkout" />
-        <Stack.Screen name="shto-produkt" />
       </Stack.Protected>
     </Stack>
   );

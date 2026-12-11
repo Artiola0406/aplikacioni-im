@@ -77,18 +77,30 @@ export default function HomeMenuScreen() {
         ) : null}
 
         <View style={styles.heroWrap}>
-          <Image source={{ uri: restaurant.image }} style={styles.heroImage} contentFit="cover" />
-          <View style={styles.heroOverlay} />
-          <View style={styles.heroBadge}>
-            <Text style={styles.heroBadgeText}>-{restaurant.discount}% ZBRITJE</Text>
-          </View>
+          {restaurant.image ? (
+            <>
+              <Image source={{ uri: restaurant.image }} style={styles.heroImage} contentFit="cover" />
+              <View style={styles.heroOverlay} />
+            </>
+          ) : (
+            <View style={[styles.heroImage, styles.heroEmpty]} />
+          )}
+          {restaurant.discount > 0 ? (
+            <View style={styles.heroBadge}>
+              <Text style={styles.heroBadgeText}>-{restaurant.discount}% ZBRITJE</Text>
+            </View>
+          ) : null}
           <View style={styles.heroTextWrap}>
             <Text style={styles.name}>{restaurant.name}</Text>
-            <Text style={styles.tags}>{restaurant.cuisine.join(' · ')}</Text>
+            {restaurant.cuisine.length > 0 ? (
+              <Text style={styles.tags}>{restaurant.cuisine.join(' · ')}</Text>
+            ) : null}
             <View style={styles.metaRow}>
-              <Text style={styles.metaPill}>⏱ {restaurant.etaMinutes}</Text>
-              <Text style={styles.metaPill}>★ {restaurant.rating}</Text>
-              <Text style={styles.metaPill}>{restaurant.distanceKm.toFixed(1)} km</Text>
+              {restaurant.etaMinutes ? <Text style={styles.metaPill}>⏱ {restaurant.etaMinutes}</Text> : null}
+              {restaurant.rating > 0 ? <Text style={styles.metaPill}>★ {restaurant.rating}</Text> : null}
+              {restaurant.distanceKm > 0 ? (
+                <Text style={styles.metaPill}>{restaurant.distanceKm.toFixed(1)} km</Text>
+              ) : null}
             </View>
           </View>
           <Pressable onPress={() => setLiked(v => !v)} style={styles.likeButton}>
@@ -99,9 +111,11 @@ export default function HomeMenuScreen() {
         <View style={styles.whiteCard}>
           <Text style={styles.descriptionTitle}>Përshkruaj</Text>
           <Text style={styles.description}>{restaurant.description}</Text>
-          <View style={styles.openRow}>
-            <Text style={styles.openHour}>🕒 Hapur tani · {restaurant.openHours}</Text>
-          </View>
+          {restaurant.openHours ? (
+            <View style={styles.openRow}>
+              <Text style={styles.openHour}>🕒 {restaurant.openHours}</Text>
+            </View>
+          ) : null}
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
             {categories.map(category => (
@@ -161,6 +175,7 @@ const styles = StyleSheet.create({
   offlineBannerText: { color: '#fff', fontWeight: '700', textAlign: 'center', fontSize: 13 },
   heroWrap: { position: 'relative', height: 260 },
   heroImage: { width: '100%', height: '100%' },
+  heroEmpty: { backgroundColor: '#1F2937' },
   heroOverlay: {
     position: 'absolute',
     top: 0,

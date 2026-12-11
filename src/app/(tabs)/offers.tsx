@@ -40,7 +40,7 @@ export default function OffersScreen() {
     <SafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>Oferta</Text>
-        <Text style={styles.subtitle}>Produkte me kategori që përmend «Oferta».</Text>
+        <Text style={styles.subtitle}>Produkte që janë shënuar si oferta.</Text>
 
         {!isConnected ? (
           <GjendjaPaRrjet onRetry={() => { refresh(); refetch(); }} />
@@ -52,7 +52,7 @@ export default function OffersScreen() {
           <GjendjaBosh
             icon="pricetag-outline"
             title="Nuk ka oferta aktive"
-            description="Shtoni produkte me kategori «Oferta» në Supabase ose shikoni menynë kryesore."
+            description="Nuk ka produkte të shënuara si oferta. Shiko menynë kryesore."
           />
         ) : (
           offers.map(item => (

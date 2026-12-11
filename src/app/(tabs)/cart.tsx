@@ -75,8 +75,8 @@ export default function CartScreen() {
           <GjendjaBosh
             icon="cart-outline"
             title="Shporta është bosh"
-            description="Shtoni ushqim nga restorantet pranë jush."
-            buttonText="Shfleto restorantet"
+            description="Shtoni ushqime nga menyja."
+            buttonText="Shfleto menynë"
             onPress={() => router.push('/(tabs)/home')}
           />
         ) : (
@@ -84,7 +84,13 @@ export default function CartScreen() {
             {restaurantName ? <Text style={styles.restaurantName}>{restaurantName}</Text> : null}
             {items.map(item => (
               <View key={item.id} style={styles.itemRow}>
-                <Image source={{ uri: item.image }} style={styles.image} contentFit="cover" />
+                {item.image ? (
+                  <Image source={{ uri: item.image }} style={styles.image} contentFit="cover" />
+                ) : (
+                  <View style={[styles.image, styles.imageEmpty]}>
+                    <Text style={styles.imageEmptyText}>Pa imazh</Text>
+                  </View>
+                )}
                 <View style={styles.itemBody}>
                   <Text style={styles.name}>{item.name}</Text>
                   <Text style={styles.price}>{formatMoney(item.priceCents)}</Text>
@@ -140,6 +146,8 @@ const styles = StyleSheet.create({
   emptyButtonText: { color: '#fff', fontWeight: '700' },
   itemRow: { backgroundColor: '#fff', borderRadius: 18, padding: 12, flexDirection: 'row', gap: 12, marginBottom: 12 },
   image: { width: 76, height: 76, borderRadius: 16 },
+  imageEmpty: { backgroundColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' },
+  imageEmptyText: { color: '#6B7280', fontSize: 10, textAlign: 'center' },
   itemBody: { flex: 1 },
   name: { fontSize: 17, fontWeight: '700', color: '#111827' },
   price: { color: '#6B7280', marginTop: 4 },

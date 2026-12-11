@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 
 import { isValidImageUrl } from '@/constants/product-images';
-import { PRODUCT_CATEGORIES } from '@/config/restaurant';
 import type { ProductRow } from '@/types';
 
 export type ProductFormValues = {
@@ -37,7 +36,7 @@ export function emptyProductForm(): ProductFormValues {
     description: '',
     ingredients: '',
     price: '',
-    category: PRODUCT_CATEGORIES[0],
+    category: '',
     imageUrl: '',
     isAvailable: true,
   };
@@ -49,7 +48,7 @@ export function productRowToForm(row: ProductRow): ProductFormValues {
     description: row.description ?? '',
     ingredients: row.ingredients ?? '',
     price: String(Number(row.price)),
-    category: row.category ?? PRODUCT_CATEGORIES[0],
+    category: row.category ?? '',
     imageUrl: row.image_url ?? '',
     isAvailable: row.is_available,
   };

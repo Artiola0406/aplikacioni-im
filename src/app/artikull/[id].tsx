@@ -81,7 +81,13 @@ export default function DetajetProduktit() {
     <SafeAreaView style={styles.safeArea} edges={['bottom']}>
       <Stack.Screen options={{ title: produkt.name, headerShown: true }} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Image source={{ uri: produkt.image }} style={styles.image} contentFit="cover" />
+        {produkt.image ? (
+          <Image source={{ uri: produkt.image }} style={styles.image} contentFit="cover" />
+        ) : (
+          <View style={[styles.image, styles.imageEmpty]}>
+            <Text style={styles.imageEmptyText}>Pa imazh</Text>
+          </View>
+        )}
         <Text style={styles.emri}>{produkt.name}</Text>
         <Text style={styles.kategoria}>{produkt.category}</Text>
         <Text style={styles.pershkrimi}>{produkt.description || RESTAURANT_CONFIG.description}</Text>
@@ -122,6 +128,8 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', padding: 20 },
   content: { padding: 20, paddingBottom: 40 },
   image: { width: '100%', height: 220, borderRadius: 20, marginBottom: 16 },
+  imageEmpty: { backgroundColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' },
+  imageEmptyText: { color: '#6B7280', fontSize: 14 },
   emri: { fontSize: 28, fontWeight: '800', color: '#111827', marginBottom: 4 },
   kategoria: { fontSize: 16, color: '#6B7280', marginBottom: 12 },
   pershkrimi: { fontSize: 16, lineHeight: 24, color: '#374151', marginBottom: 16 },
