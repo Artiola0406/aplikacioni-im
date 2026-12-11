@@ -1,50 +1,108 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
+import GjendjaBosh from '@/components/GjendjaBosh';
+import GjendjaGabim from '@/components/GjendjaGabim';
 import { formatMoney } from '@/config/restaurant';
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
 import { ORDER_STATUS_LABELS, type OrderRow } from '@/types';
 
 export default function MyOrdersScreen() {
-  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { isAuthenticated, user, loading: authLoading } = useAuth();
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [realtimeHint, setRealtimeHint] = useState<string | null>(null);
+  const focusedRef = useRef(false);
+  const requestIdRef = useRef(0);
+  const userId = user?.id ?? null;
+
+  const loadOrders = useCallback(async (showLoading: boolean) => {
+    if (!focusedRef.current) return;
+    if (!userId) {
+      setOrders([]);
+      setLoading(false);
+      return;
+    }
+
+    const requestId = ++requestIdRef.current;
+    if (showLoading) setLoading(true);
+    else setRefreshing(true);
+
+    try {
+      const { data, error: dbError } = await supabase
+        .from('orders')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+
+      if (!focusedRef.current || requestId !== requestIdRef.current) return;
+      if (dbError) {
+        setError(shpjegoGabiminSupabase(dbError.message));
+      } else {
+        setError(null);
+        setOrders((data ?? []) as OrderRow[]);
+      }
+    } catch (loadError) {
+      if (!focusedRef.current || requestId !== requestIdRef.current) return;
+      setError(
+        shpjegoGabiminSupabase(
+          loadError instanceof Error ? loadError.message : 'Gabim i papritur në rrjet.'
+        )
+      );
+    } finally {
+      if (focusedRef.current && requestId === requestIdRef.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    }
+  }, [userId]);
 
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-      async function load() {
-        if (!isAuthenticated) {
-          setLoading(false);
-          setOrders([]);
-          return;
-        }
-        setLoading(true);
-        const { data, error: dbError } = await supabase
-          .from('orders')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (!active) return;
-        if (dbError) {
-          setError(shpjegoGabiminSupabase(dbError.message));
-          setOrders([]);
-        } else {
-          setError(null);
-          setOrders((data ?? []) as OrderRow[]);
-        }
+      focusedRef.current = true;
+      if (!isAuthenticated || !userId) {
+        setOrders([]);
         setLoading(false);
+        return () => {
+          focusedRef.current = false;
+        };
       }
-      void load();
+
+      setRealtimeHint(null);
+      void loadOrders(true);
+      const channel: RealtimeChannel = supabase
+        .channel(`customer-orders-list-${userId}-${Date.now()}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'orders', filter: `user_id=eq.${userId}` },
+          () => {
+            void loadOrders(false);
+          }
+        )
+        .subscribe(status => {
+          if (!focusedRef.current) return;
+          if (status === 'SUBSCRIBED') {
+            setRealtimeHint(null);
+            void loadOrders(false);
+          }
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            setRealtimeHint('Përditësimi automatik nuk është i disponueshëm. Rifresko listën manualisht.');
+          }
+        });
+
       return () => {
-        active = false;
+        focusedRef.current = false;
+        requestIdRef.current += 1;
+        void supabase.removeChannel(channel);
       };
-    }, [isAuthenticated])
+    }, [isAuthenticated, loadOrders, userId])
   );
 
   if (authLoading) {
@@ -63,7 +121,7 @@ export default function MyOrdersScreen() {
         <View style={styles.container}>
           <Text style={styles.title}>Porositë e mia</Text>
           <View style={styles.card}>
-            <Text style={styles.muted}>Hyr për të parë historinë e porosive.</Text>
+            <Text style={styles.muted}>Hyr për të parë porositë e tua.</Text>
             <Pressable style={styles.button} onPress={() => router.push('/login')}>
               <Text style={styles.buttonText}>Hyr</Text>
             </Pressable>
@@ -78,14 +136,32 @@ export default function MyOrdersScreen() {
       <View style={styles.container}>
         <Text style={styles.title}>Porositë e mia</Text>
         {loading ? (
-          <ActivityIndicator size="large" color="#EE6C3A" style={{ marginTop: 24 }} />
+          <View style={styles.center}>
+            <ActivityIndicator size="large" color="#EE6C3A" />
+            <Text style={styles.muted}>Po ngarkohen porositë...</Text>
+          </View>
         ) : error ? (
-          <Text style={styles.error}>{error}</Text>
+          <GjendjaGabim message={error} onRetry={() => void loadOrders(true)} />
         ) : (
           <FlatList
             data={orders}
             keyExtractor={item => item.id}
-            ListEmptyComponent={<Text style={styles.muted}>Nuk ke porosi ende.</Text>}
+            refreshing={refreshing}
+            onRefresh={() => void loadOrders(false)}
+            ListHeaderComponent={
+              <View style={styles.listHeader}>
+                <Pressable onPress={() => void loadOrders(false)} disabled={refreshing}>
+                  <Text style={styles.refresh}>Rifresko porositë</Text>
+                </Pressable>
+                {realtimeHint ? <Text style={styles.error}>{realtimeHint}</Text> : null}
+              </View>
+            }
+            ListEmptyComponent={
+              <GjendjaBosh
+                title="Nuk ke porosi ende."
+                description="Porositë e tua do të shfaqen këtu."
+              />
+            }
             renderItem={({ item }) => (
               <Pressable
                 style={styles.orderCard}
@@ -110,6 +186,8 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#F4F4F6' },
   container: { flex: 1, padding: 20, paddingBottom: 110 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  listHeader: { marginBottom: 12 },
+  refresh: { color: '#EE6C3A', fontWeight: '700', paddingVertical: 8 },
   title: { fontSize: 28, fontWeight: '800', color: '#111827', marginBottom: 16 },
   card: { backgroundColor: '#fff', borderRadius: 18, padding: 20, gap: 12 },
   muted: { color: '#6B7280' },

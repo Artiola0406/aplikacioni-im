@@ -20,36 +20,43 @@ import { createOrderFromCart } from '@/lib/orders';
 
 export default function CheckoutScreen() {
   const { isAuthenticated, loading: authLoading } = useAuth();
-  const { items, clearCart, subtotalCents } = useCart();
+  const { items, clearCart, subtotalCents, isHydrated } = useCart();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const submittingRef = useRef(false);
   const idempotencyRef = useRef<string | undefined>(undefined);
 
   const deliveryFeeCents = RESTAURANT.deliveryFeeCents;
   const totalCents = subtotalCents + deliveryFeeCents;
 
-  const canSubmit = useMemo(() => items.length > 0 && !submitting, [items.length, submitting]);
+  const canSubmit = useMemo(
+    () => isHydrated && items.length > 0 && !submitting,
+    [isHydrated, items.length, submitting]
+  );
 
   const validateForm = () => {
-    if (!name.trim()) {
-      Alert.alert('Gabim', 'Emri është i detyrueshëm.');
+    if (Array.from(name.trim()).length < 2) {
+      setFormError('Emri duhet të ketë të paktën 2 karaktere.');
       return false;
     }
     if (!phone.trim() || phone.replace(/\D/g, '').length < 8) {
-      Alert.alert('Gabim', 'Telefoni duhet të jetë i saktë.');
+      setFormError('Telefoni duhet të përmbajë të paktën 8 shifra.');
       return false;
     }
-    if (!address.trim()) {
-      Alert.alert('Gabim', 'Adresa është e detyrueshme.');
+    if (Array.from(address.trim()).length < 5) {
+      setFormError('Adresa duhet të ketë të paktën 5 karaktere.');
       return false;
     }
+    setFormError(null);
     return true;
   };
 
   const handleSubmit = async () => {
+    if (submittingRef.current) return;
     if (authLoading) return;
     if (!isAuthenticated) {
       Alert.alert('Kërkohet hyrja', 'Hyr për të vazhduar me porosinë.', [
@@ -59,7 +66,7 @@ export default function CheckoutScreen() {
       return;
     }
     if (items.length === 0) {
-      Alert.alert('Shporta bosh', 'Shto produkte para se të porositësh.');
+      setFormError('Shporta është bosh. Shto produkte para se të porositësh.');
       return;
     }
     if (!validateForm()) return;
@@ -68,31 +75,48 @@ export default function CheckoutScreen() {
       idempotencyRef.current ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     idempotencyRef.current = idempotencyKey;
 
+    submittingRef.current = true;
     setSubmitting(true);
-    const result = await createOrderFromCart({
-      items,
-      customerName: name,
-      customerPhone: phone,
-      deliveryAddress: address,
-      deliveryInstructions: notes,
-      idempotencyKey,
-    });
-    setSubmitting(false);
+    setFormError(null);
+    try {
+      const result = await createOrderFromCart({
+        items,
+        customerName: name,
+        customerPhone: phone,
+        deliveryAddress: address,
+        deliveryInstructions: notes,
+        idempotencyKey,
+      });
 
-    if (!result.ok) {
-      Alert.alert('Porosia dështoi', result.error);
-      return;
+      if (!result.ok) {
+        setFormError(result.error);
+        return;
+      }
+
+      const cartCleared = await clearCart();
+      idempotencyRef.current = undefined;
+      const openOrder = () =>
+        router.replace({ pathname: '/order/[id]', params: { id: result.orderId } });
+
+      if (cartCleared) {
+        openOrder();
+      } else {
+        Alert.alert(
+          'Porosia u regjistrua',
+          'Porosia u krijua, por shporta nuk mund të pastrohej në pajisje.',
+          [{ text: 'Shiko porosinë', onPress: openOrder }]
+        );
+      }
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : 'Porosia nuk u dërgua. Kontrollo lidhjen dhe provo përsëri.'
+      );
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
-
-    clearCart();
-    idempotencyRef.current = undefined;
-    Alert.alert('Porosia u dërgua', 'Porosia juaj është regjistruar me sukses.', [
-      {
-        text: 'Shiko porositë',
-        onPress: () => router.replace({ pathname: '/order/[id]', params: { id: result.orderId } }),
-      },
-      { text: 'OK', onPress: () => router.replace('/(tabs)/home') },
-    ]);
   };
 
   if (!authLoading && !isAuthenticated) {
@@ -121,70 +145,106 @@ export default function CheckoutScreen() {
         </View>
 
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>Mënyra e pagesës</Text>
-            <View style={[styles.paymentOption, styles.paymentOptionActive]}>
-              <View style={[styles.radio, styles.radioActive]} />
-              <Text style={styles.paymentText}>Para në dorë gjatë dorëzimit</Text>
+          {items.length === 0 ? (
+            <View style={styles.sectionCard}>
+              <Text style={styles.sectionTitle}>Shporta është bosh</Text>
+              <Text style={styles.authText}>Shto produkte për të vazhduar me porosinë.</Text>
+              <Pressable style={styles.confirmButton} onPress={() => router.replace('/(tabs)/home')}>
+                <Text style={styles.confirmText}>Kthehu te menyja</Text>
+              </Pressable>
             </View>
-          </View>
-
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>Dorëzimi</Text>
-            <View style={styles.addressBox}>
-              <TextInput value={name} onChangeText={setName} placeholder="Emri i plotë" style={styles.input} />
-              <TextInput
-                value={phone}
-                onChangeText={setPhone}
-                placeholder="Telefoni"
-                keyboardType="phone-pad"
-                style={styles.input}
-              />
-              <TextInput value={address} onChangeText={setAddress} placeholder="Adresa e dorëzimit" style={styles.input} />
-              <TextInput
-                value={notes}
-                onChangeText={setNotes}
-                placeholder="Udhëzime shtesë (opsionale)"
-                style={styles.input}
-              />
-            </View>
-          </View>
-
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>Përmbledhja e porosisë</Text>
-            {items.map(item => (
-              <View key={item.id} style={styles.orderRow}>
-                <Text style={styles.orderLabel}>
-                  {item.name} × {item.quantity}
-                </Text>
-                <Text style={styles.orderValue}>{formatMoney(item.priceCents * item.quantity)}</Text>
+          ) : (
+            <>
+              <View style={styles.sectionCard}>
+                <Text style={styles.sectionTitle}>Mënyra e pagesës</Text>
+                <View style={[styles.paymentOption, styles.paymentOptionActive]}>
+                  <View style={[styles.radio, styles.radioActive]} />
+                  <Text style={styles.paymentText}>Para në dorë gjatë dorëzimit</Text>
+                </View>
               </View>
-            ))}
-            <View style={styles.totalLine}>
-              <Text style={styles.label}>Nëntotali</Text>
-              <Text>{formatMoney(subtotalCents)}</Text>
-            </View>
-            <View style={styles.totalLine}>
-              <Text style={styles.label}>Dërgesa</Text>
-              <Text>{formatMoney(deliveryFeeCents)}</Text>
-            </View>
-            <View style={[styles.totalLine, styles.totalLineStrong]}>
-              <Text style={styles.labelStrong}>Totali</Text>
-              <Text style={styles.totalStrong}>{formatMoney(totalCents)}</Text>
-            </View>
-          </View>
+
+              <View style={styles.sectionCard}>
+                <Text style={styles.sectionTitle}>Dorëzimi</Text>
+                <View style={styles.addressBox}>
+                  <TextInput
+                    value={name}
+                    onChangeText={value => {
+                      setName(value);
+                      setFormError(null);
+                    }}
+                    placeholder="Emri i plotë"
+                    style={styles.input}
+                  />
+                  <TextInput
+                    value={phone}
+                    onChangeText={value => {
+                      setPhone(value);
+                      setFormError(null);
+                    }}
+                    placeholder="Telefoni"
+                    keyboardType="phone-pad"
+                    style={styles.input}
+                  />
+                  <TextInput
+                    value={address}
+                    onChangeText={value => {
+                      setAddress(value);
+                      setFormError(null);
+                    }}
+                    placeholder="Adresa e dorëzimit"
+                    style={styles.input}
+                  />
+                  <TextInput
+                    value={notes}
+                    onChangeText={setNotes}
+                    placeholder="Udhëzime shtesë (opsionale)"
+                    style={styles.input}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.sectionCard}>
+                <Text style={styles.sectionTitle}>Përmbledhja e porosisë</Text>
+                {items.map(item => (
+                  <View key={item.id} style={styles.orderRow}>
+                    <Text style={styles.orderLabel}>
+                      {item.name} × {item.quantity}
+                    </Text>
+                    <Text style={styles.orderValue}>{formatMoney(item.priceCents * item.quantity)}</Text>
+                  </View>
+                ))}
+                <View style={styles.totalLine}>
+                  <Text style={styles.label}>Nëntotali</Text>
+                  <Text>{formatMoney(subtotalCents)}</Text>
+                </View>
+                <View style={styles.totalLine}>
+                  <Text style={styles.label}>Dërgesa</Text>
+                  <Text>{formatMoney(deliveryFeeCents)}</Text>
+                </View>
+                <View style={[styles.totalLine, styles.totalLineStrong]}>
+                  <Text style={styles.labelStrong}>Totali</Text>
+                  <Text style={styles.totalStrong}>{formatMoney(totalCents)}</Text>
+                </View>
+              </View>
+            </>
+          )}
+          {formError ? <Text style={styles.formError}>{formError}</Text> : null}
         </ScrollView>
 
-        <View style={styles.bottomBar}>
-          <Text style={styles.bottomTotal}>{formatMoney(totalCents)}</Text>
-          <Pressable
-            onPress={handleSubmit}
-            disabled={!canSubmit}
-            style={[styles.confirmButton, (!canSubmit || submitting) && styles.confirmButtonDisabled]}
-          >
-            <Text style={styles.confirmText}>{submitting ? 'Duke dërguar...' : 'Konfirmo porosinë →'}</Text>
-          </Pressable>
-        </View>
+        {items.length > 0 ? (
+          <View style={styles.bottomBar}>
+            <Text style={styles.bottomTotal}>{formatMoney(totalCents)}</Text>
+            <Pressable
+              onPress={handleSubmit}
+              disabled={!canSubmit}
+              style={[styles.confirmButton, (!canSubmit || submitting) && styles.confirmButtonDisabled]}
+            >
+              <Text style={styles.confirmText}>
+                {submitting ? 'Duke dërguar...' : 'Konfirmo porosinë →'}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -195,6 +255,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   authGate: { flex: 1, padding: 24, justifyContent: 'center', gap: 12 },
   authText: { color: '#4b5563', fontSize: 16 },
+  formError: { color: '#b91c1c', marginBottom: 16, fontWeight: '600' },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',

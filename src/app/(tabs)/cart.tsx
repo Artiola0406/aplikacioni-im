@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 
 import QuantityStepper from '@/components/QuantityStepper';
 import GjendjaBosh from '@/components/GjendjaBosh';
+import GjendjaGabim from '@/components/GjendjaGabim';
 import { RESTAURANT_CONFIG } from '@/config/restaurant';
 import { formatMoney } from '@/lib/money';
 import { useAuth } from '@/context/auth-context';
@@ -12,11 +13,28 @@ import { useCart } from '@/context/cart-context';
 
 export default function CartScreen() {
   const { isAuthenticated } = useAuth();
-  const { items, updateQuantity, removeItem, subtotalCents } = useCart();
+  const {
+    items,
+    updateQuantity,
+    removeItem,
+    subtotalCents,
+    isHydrated,
+    persistenceError,
+    retryPersistence,
+  } = useCart();
   const deliveryFeeCents = RESTAURANT_CONFIG.deliveryFeeCents;
   const totalCents = subtotalCents + deliveryFeeCents;
   const restaurantName =
     items.length > 0 && items[0].restaurantId ? RESTAURANT_CONFIG.name : undefined;
+
+  if (!isHydrated) {
+    return (
+      <SafeAreaView style={[styles.safeArea, styles.loading]}>
+        <ActivityIndicator size="large" color="#EE6C3A" />
+        <Text style={styles.loadingText}>Po ngarkohet shporta...</Text>
+      </SafeAreaView>
+    );
+  }
 
   const continueToCheckout = () => {
     if (!isAuthenticated) {
@@ -50,6 +68,9 @@ export default function CartScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
+        {persistenceError ? (
+          <GjendjaGabim message={persistenceError} onRetry={() => void retryPersistence()} />
+        ) : null}
         {items.length === 0 ? (
           <GjendjaBosh
             icon="cart-outline"
@@ -104,6 +125,8 @@ export default function CartScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#F4F4F6' },
+  loading: { justifyContent: 'center', alignItems: 'center', gap: 12 },
+  loadingText: { color: '#374151', fontSize: 16 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10 },
   backButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   backText: { fontSize: 24 },
