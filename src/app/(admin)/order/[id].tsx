@@ -1,8 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
+import GjendjaGabim from '@/components/GjendjaGabim';
 import { formatMoney } from '@/config/restaurant';
 import { supabase } from '@/lib/supabase';
 import { ORDER_STATUS_LABELS, type OrderItemRow, type OrderRow, type OrderStatus } from '@/types';
@@ -15,6 +16,12 @@ const ADMIN_FORWARD: Partial<Record<OrderStatus, OrderStatus>> = {
   preparing: 'ready_for_delivery',
 };
 
+const ADMIN_ACTION_LABELS: Partial<Record<OrderStatus, string>> = {
+  pending: 'Prano porosinë',
+  confirmed: 'Fillo përgatitjen',
+  preparing: 'Shëno gati për dërgesë',
+};
+
 const CANCELLABLE_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'preparing', 'ready_for_delivery'];
 
 export default function AdminOrderDetailScreen() {
@@ -23,27 +30,52 @@ export default function AdminOrderDetailScreen() {
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loadVersion, setLoadVersion] = useState(0);
+  const savingRef = useRef(false);
 
   useEffect(() => {
+    let active = true;
     async function load() {
-      const [{ data: orderData, error: orderError }, { data: itemsData, error: itemsError }] =
-        await Promise.all([
-          supabase.from('orders').select('*').eq('id', id).maybeSingle(),
-          supabase.from('order_items').select('*').eq('order_id', id),
-        ]);
-      if (orderError || itemsError || !orderData) {
-        Alert.alert('Gabim', shpjegoGabiminSupabase(orderError?.message ?? itemsError?.message ?? ''));
-      } else {
+      setLoading(true);
+      setError(null);
+      try {
+        const [{ data: orderData, error: orderError }, { data: itemsData, error: itemsError }] =
+          await Promise.all([
+            supabase.from('orders').select('*').eq('id', id).maybeSingle(),
+            supabase.from('order_items').select('*').eq('order_id', id),
+          ]);
+        if (!active) return;
+        if (orderError || itemsError || !orderData) {
+          setError(
+            orderError || itemsError
+              ? shpjegoGabiminSupabase(orderError?.message ?? itemsError?.message ?? '')
+              : 'Porosia nuk u gjet.'
+          );
+          return;
+        }
+
         setOrder(orderData as OrderRow);
         setItems((itemsData ?? []) as OrderItemRow[]);
+      } catch (loadError) {
+        if (!active) return;
+        setError(
+          shpjegoGabiminSupabase(
+            loadError instanceof Error ? loadError.message : 'Gabim i papritur në rrjet.'
+          )
+        );
+      } finally {
+        if (active) setLoading(false);
       }
-      setLoading(false);
     }
     void load();
-  }, [id]);
+    return () => {
+      active = false;
+    };
+  }, [id, loadVersion]);
 
   const updateStatus = async (status: OrderStatus) => {
-    if (!order) return;
+    if (!order || savingRef.current) return;
 
     if (COURIER_MANAGED_STATUSES.includes(status)) {
       Alert.alert('Nuk lejohet', 'Këto statuse i menaxhon korrieri.');
@@ -69,24 +101,47 @@ export default function AdminOrderDetailScreen() {
       return;
     }
 
+    savingRef.current = true;
     setSaving(true);
-    const { data, error } = await supabase
-      .from('orders')
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq('id', order.id)
-      .select()
-      .single();
-    setSaving(false);
-    if (error) {
-      Alert.alert('Gabim', shpjegoGabiminSupabase(error.message));
-      return;
+    try {
+      const { data, error: updateError } = await supabase
+        .from('orders')
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq('id', order.id)
+        .select()
+        .single();
+      if (updateError) {
+        Alert.alert('Gabim', shpjegoGabiminSupabase(updateError.message));
+        return;
+      }
+      setOrder(data as OrderRow);
+      Alert.alert('U ruajt', `Statusi: ${ORDER_STATUS_LABELS[status]}`);
+    } catch (updateError) {
+      Alert.alert(
+        'Gabim',
+        shpjegoGabiminSupabase(
+          updateError instanceof Error ? updateError.message : 'Gabim i papritur në rrjet.'
+        )
+      );
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
-    setOrder(data as OrderRow);
-    Alert.alert('U ruajt', `Statusi: ${ORDER_STATUS_LABELS[status]}`);
   };
 
-  if (loading || !order) {
+  if (loading) {
     return <ActivityIndicator style={{ marginTop: 40 }} color="#EE6C3A" />;
+  }
+
+  if (error || !order) {
+    return (
+      <View style={styles.state}>
+        <GjendjaGabim
+          message={error ?? 'Porosia nuk u gjet.'}
+          onRetry={() => setLoadVersion(version => version + 1)}
+        />
+      </View>
+    );
   }
 
   const current = order.status;
@@ -131,7 +186,7 @@ export default function AdminOrderDetailScreen() {
               onPress={() => void updateStatus(nextStatus)}
             >
               <Text style={styles.statusBtnText}>
-                Kalon në: {ORDER_STATUS_LABELS[nextStatus]}
+                {ADMIN_ACTION_LABELS[current] ?? `Kalo në: ${ORDER_STATUS_LABELS[nextStatus]}`}
               </Text>
             </Pressable>
           ) : null}
@@ -153,6 +208,7 @@ export default function AdminOrderDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  state: { flex: 1, justifyContent: 'center', padding: 16 },
   content: { padding: 16, paddingBottom: 32 },
   status: { fontSize: 22, fontWeight: '800', marginBottom: 12 },
   section: { marginTop: 16, marginBottom: 8, fontWeight: '800', color: '#111827' },

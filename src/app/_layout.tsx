@@ -3,10 +3,11 @@ import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { SesioniProvider, useSesioni } from '@/auth/sesioni';
-import { CartProvider } from '@/context/cart-context';
+import { CartProvider, useCart } from '@/context/cart-context';
 
 function RootStack() {
   const { session, loading, error, riprovo } = useSesioni();
+  const { isHydrated, hydrationError, retryHydration } = useCart();
 
   if (loading) {
     return (
@@ -24,6 +25,26 @@ function RootStack() {
         <Pressable onPress={riprovo} style={styles.retryButton}>
           <Text style={styles.retryText}>Provo përsëri</Text>
         </Pressable>
+      </SafeAreaView>
+    );
+  }
+
+  if (hydrationError) {
+    return (
+      <SafeAreaView style={styles.loading}>
+        <Text style={styles.errorText}>{hydrationError}</Text>
+        <Pressable onPress={retryHydration} style={styles.retryButton}>
+          <Text style={styles.retryText}>Provo përsëri</Text>
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
+
+  if (!isHydrated) {
+    return (
+      <SafeAreaView style={styles.loading}>
+        <ActivityIndicator size="large" color="#EE6C3A" />
+        <Text style={styles.loadingText}>Po ngarkohet shporta...</Text>
       </SafeAreaView>
     );
   }
