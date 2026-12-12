@@ -64,3 +64,63 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## VENDIMET E PROJEKTIT (v2): LEXOJE PARA ÇDO DETYRE
+
+EMRI: Porosia. Restorant miks: pizza, burger, sallata, pije, ëmbëlsira.
+GJUHA: vetëm shqip standard (jo gegë, jo fjalë angleze në UI). Monedha €, çmimet ruhen në cent.
+MARKA: portokalli #F2600C (kryesore), e kuqe #D92D20 (theks). Tema e çelët dhe e errët sipas
+telefonit (useColorScheme), me skedar qendror src/theme/. Logoja: assets/images/logo.png (pa shkrim).
+Çdo ngjyrë merret nga theme; asnjë ngjyrë e fiksuar në ekrane.
+
+ROLET: customer, restaurant_admin, driver. Korrieri regjistrohet si klient dhe admini e bën
+korrier me email (RPC set_user_role). Asnjëherë service-role key në aplikacion.
+
+MARRJA E POROSISË: klienti zgjedh Dërgesë ose Marrje në lokal në checkout
+(orders.fulfillment_type = 'delivery' | 'pickup'). Tarifa e dërgesës = 0. Porosia minimale = 5.00 €
+(500 cent), kontrollohet në server brenda create_order. Pagesa vetëm para në dorë.
+
+STATUSET (vlerat në DB, etiketat në shqip):
+  pending = Në pritje
+  preparing = Në përgatitje
+  ready_for_delivery = Gati (për pickup: Gati për marrje)
+  on_the_way = Në rrugë (vetëm delivery)
+  delivered = E dorëzuar (për pickup: E marrë)
+  cancelled = E anuluar
+Statusi 'confirmed' hiqet.
+Rrjedha delivery: pending > preparing > ready_for_delivery > (korrieri claim) on_the_way > delivered.
+Rrjedha pickup: pending > preparing > ready_for_delivery > delivered (nga admini).
+Anulimi: klienti vetëm nga pending; admini nga pending, preparing, ready_for_delivery.
+Statuset ndryshohen vetëm me RPC (admin_set_order_status, claim_order, set_delivery_status,
+cancel_my_order), kurrë me update direkt nga aplikacioni.
+
+NUK KA: hartë, GPS, gjurmim të korrierit, courier_locations, simulim lokacioni, push notifications,
+Google/Apple login, Më mbaj të kyçur, pagesë online. Mos instalo react-native-maps ose expo-location.
+Hiq kodin ekzistues të simulimit.
+
+NJOFTIMI: kur ndryshon statusi i porosisë së klientit, shfaqet banner brenda aplikacionit (në çdo ekran),
+me Supabase Realtime mbi tabelën orders (filtër user_id) dhe polling çdo 20 s si rezervë.
+
+RESTORANTI: tabela restaurant_settings (një rresht): name, phone, address, hours_text, is_open.
+Admini ka çelës Hap/Mbyll restorantin. Kur is_open = false, create_order refuzon dhe klienti sheh
+banner 'Restoranti është mbyllur' dhe checkout është i çaktivizuar.
+
+PRODUKTET: fushat: name, description, ingredients, price_cents, category (tekst i lirë), image_url,
+is_available, is_offer, offer_price_cents. Çmimi efektiv = offer_price_cents kur is_offer = true,
+përndryshe price_cents. Çmimi llogaritet gjithmonë në server (create_order). Kategoritë janë dinamike:
+dropdown me kategoritë ekzistuese plus opsioni Kategori e re. Produkti pa foto ose me lidhje të prishur
+shfaq placeholder me ikonë (komponenti ProductImage).
+
+SHPORTA: çdo rresht ka shënim opsional (p.sh. pa qepë), që ruhet në order_items.note dhe shfaqet
+te admini dhe korrieri.
+
+AUTH: pa konfirmim emaili. Reset i fjalëkalimit me KOD nga emaili (resetPasswordForEmail, verifyOtp
+type 'recovery', updateUser), pa deep link. Profili: edito emrin, telefonin dhe adresën e ruajtur
+(profiles.default_address) që mbushet automatikisht në checkout.
+
+DASHBOARD I ADMINIT: minimal: numri i porosive në pritje, numri i produkteve, çelësi hap/mbyll.
+
+RREGULLA PUNE PËR CURSOR: mos fshij punë që s'lidhet me detyrën; ndrysho vetëm skedarët e detyrës;
+trajto loading, bosh dhe gabim në çdo ekran; pas ndryshimeve ekzekuto npx tsc --noEmit dhe
+npx expo lint dhe rregulloji gabimet; Expo SDK 58 (kontrollo API-n para se të përdorësh paketë);
+commit me mesazh të qartë.
