@@ -100,8 +100,11 @@ export default function CourierOrderDetailScreen() {
 
   useEffect(() => {
     mountedRef.current = true;
-    void loadOrder();
+    const loadTimer = setTimeout(() => {
+      void loadOrder();
+    }, 0);
     return () => {
+      clearTimeout(loadTimer);
       mountedRef.current = false;
       stopSimulation();
     };
@@ -158,7 +161,7 @@ export default function CourierOrderDetailScreen() {
         }
       }
     },
-    [stopSimulation, user?.id]
+    [stopSimulation, user]
   );
 
   const resumeSimulationIfEligible = useCallback(() => {
@@ -171,7 +174,7 @@ export default function CourierOrderDetailScreen() {
     simTimerRef.current = setInterval(() => {
       void runSimulationTick(session);
     }, SIM_INTERVAL_MS);
-  }, [order, runSimulationTick, user?.id]);
+  }, [order, runSimulationTick, user]);
 
   const startSimulation = useCallback(() => {
     stopSimulation();
