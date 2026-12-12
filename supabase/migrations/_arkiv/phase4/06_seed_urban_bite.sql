@@ -1,20 +1,7 @@
--- Phase 4 — Hapi 6: seed idempotent i menusë URBAN BITE
--- PARA EKZEKUTIMIT: zëvendëso VENDOS_EMAILIN_E_ADMINIT_KETU me emailin e llogarisë restaurant_admin.
+-- Archived historical demo seed. Do not run as part of the database migrations.
 
-do $$
-declare
-  v_admin_id uuid;
-  v_admin_email text := 'VENDOS_EMAILIN_E_ADMINIT_KETU';
-begin
-  select id into v_admin_id from auth.users where email = v_admin_email limit 1;
-
-  if v_admin_id is null then
-    raise notice 'Seed anuluar: nuk u gjet përdorues me email %. Krijo llogarinë dhe vendos rolin restaurant_admin në profiles.', v_admin_email;
-    return;
-  end if;
-
-  insert into public.products (name, description, ingredients, price, category, image_url, is_available, pronari_id)
-  select v.name, v.description, v.ingredients, v.price, v.category, v.image_url, true, v_admin_id
+insert into public.products (name, description, ingredients, price, category, image_url, is_available)
+select v.name, v.description, v.ingredients, v.price, v.category, v.image_url, true
   from (
     values
       ('Pizza Margarita', 'Pizza klasike me bazë të freskët.', 'Salcë domate, mozzarella, borzilok, vaj ulliri', 4.50, 'PIZZA', 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=700&q=80'),
@@ -48,6 +35,3 @@ begin
   where not exists (
     select 1 from public.products p where lower(trim(p.name)) = lower(trim(v.name))
   );
-
-  raise notice 'Seed URBAN BITE përfundoi për pronarin %.', v_admin_email;
-end $$;

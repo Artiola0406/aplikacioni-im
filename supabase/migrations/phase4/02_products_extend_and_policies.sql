@@ -1,5 +1,5 @@
 -- Phase 4 — Hapi 2: kolona shtesë për produktet dhe politikat e reja RLS.
--- Ruaj pronari_id (kompatibilitet J6 / Faza 3).
+-- The single-restaurant schema does not use a product-owner column.
 
 alter table public.products
   add column if not exists ingredients text,

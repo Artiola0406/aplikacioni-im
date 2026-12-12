@@ -9,12 +9,11 @@ Vendos në `.env.local` (jashtë Git):
 - `EXPO_PUBLIC_SUPABASE_URL`
 - `EXPO_PUBLIC_SUPABASE_KEY` (publishable / anon — jo service role)
 
-## Verifikim i gjendjes në cloud (e detyrueshme para Fazës 3)
+## Auditimi cloud dhe migrimi A1
 
 1. Hap [Supabase Dashboard](https://supabase.com/dashboard) → projekti yt.
-2. Ekzekuto në **SQL Editor** skedarin [`dashboard-audit.sql`](dashboard-audit.sql) (vetëm lexim).
-3. Ruaj rezultatet (tabela, RLS, kolona `pronari_id` nëse ekziston).
-4. Auth → sigurohu që konfirmimi i emailit përputhet me nevojën e kursit (shih `DOKUMENTIM-J6.md`).
+2. Në **SQL Editor**, ekzekuto fillimisht [`dashboard-audit.sql`](dashboard-audit.sql), pastaj [`a1-cloud-audit.sql`](a1-cloud-audit.sql). Të dyja janë vetëm-lexim.
+3. Rishiko rezultatet përpara se të ekzekutosh [`20261212_a1_baza.sql`](migrations/20261212_a1_baza.sql). Mos ekzekuto migrimet historike fazë pas faze ose seed-in e arkivuar.
 
 ## Dokumentacion i vjetër J6
 

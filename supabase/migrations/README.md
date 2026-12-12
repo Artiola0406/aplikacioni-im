@@ -1,6 +1,12 @@
 # Migrimet
 
-**Faza 3** — ekzekuto në rend, në Supabase SQL Editor (pas [`dashboard-audit.sql`](../dashboard-audit.sql)):
+## A1 — pastrimi i bazës
+
+Pas auditimit cloud, ekzekuto vetëm [`20261212_a1_baza.sql`](20261212_a1_baza.sql) në Supabase SQL Editor. Migrimi është idempotent, nuk përmban seed dhe nuk krijon gjurmim lokacioni. Nëse ndalet për porosi me statusin `confirmed` ose çmime të pavlefshme, zgjidhi ato të dhëna dhe ekzekutoje përsëri.
+
+Seed-i historik është arkivuar te [`_arkiv/phase4/06_seed_urban_bite.sql`](_arkiv/phase4/06_seed_urban_bite.sql); mos e ekzekuto.
+
+**Historik — mos i ekzekuto veçmas në cloud pas A1.** Skedarët e Fazës 3 dokumentojnë migrimet origjinale:
 
 | Skedar | Përmbajtje |
 |--------|------------|
@@ -20,5 +26,3 @@
 3. Dokumento datën e ekzekutimit në [`docs/PHASE_3_IMPLEMENTATION.md`](../../docs/PHASE_3_IMPLEMENTATION.md).
 
 **Jo në Faza 3:** `orders`, `order_items`, `restaurants` në DB (branding mbetet në `src/config/restaurant.ts`).
-
-J6 / `pronari_id`: nëse ekziston, kolona mund të mbetet; policy-t e reja zëvendësojnë ato të vjetra automatikisht.

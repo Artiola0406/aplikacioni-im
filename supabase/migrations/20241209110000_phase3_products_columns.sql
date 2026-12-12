@@ -22,7 +22,7 @@ alter table public.products add column if not exists created_at timestamptz not 
 alter table public.products add column if not exists updated_at timestamptz not null default now();
 
 comment on column public.products.image_url is 'URL imazhi produktit (opsional).';
-comment on table public.products is 'Menu publike e restorantit të vetëm; pronari_id J6 (nëse ekziston) nuk përdoret nga app Faza 3.';
+comment on table public.products is 'Menu publike e restorantit të vetëm.';
 
 create or replace function public.set_products_updated_at()
 returns trigger

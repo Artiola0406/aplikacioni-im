@@ -1,5 +1,7 @@
 # Faza 5 — korrieri, statuse, Realtime
 
+Ky skedar është referencë historike. Për gjendjen aktuale cloud, përdor migrimin e bashkuar A1 (`../20261212_a1_baza.sql`) pas auditimit; mos e ekzekuto këtë migrim veçmas. Vendimet aktuale përjashtojnë `courier_locations` dhe Realtime të lokacionit.
+
 ## Parakushte në databazë (obligative)
 
 Ekzekuto **pas** migrimeve Phase 4 (`01`–`05` minimumi), kur ekzistojnë:
