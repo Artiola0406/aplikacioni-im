@@ -20,12 +20,20 @@ import { ORDER_STATUS_LABELS, type OrderItemRow, type OrderRow } from '@/types';
 
 const SIM_INTERVAL_MS = 2500;
 
+type OrderFetchResult = {
+  order: OrderRow | null;
+  items: OrderItemRow[];
+  error: string | null;
+};
+
 export default function CourierOrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useSesioni();
+  const userId = user?.id;
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadedOrderId, setLoadedOrderId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [simRunning, setSimRunning] = useState(false);
@@ -39,6 +47,7 @@ export default function CourierOrderDetailScreen() {
   const mountedRef = useRef(true);
   const orderIdRef = useRef(id);
   const loadGenRef = useRef(0);
+  const isLoading = loading || loadedOrderId !== id;
 
   useEffect(() => {
     orderIdRef.current = id;
@@ -53,59 +62,91 @@ export default function CourierOrderDetailScreen() {
     setSimRunning(false);
   }, []);
 
-  const loadOrder = useCallback(async () => {
+  const fetchOrderData = useCallback(async (): Promise<OrderFetchResult> => {
+    const [{ data: orderData, error: orderError }, { data: itemsData, error: itemsError }] =
+      await Promise.all([
+        supabase.from('orders').select('*').eq('id', id).maybeSingle(),
+        supabase.from('order_items').select('*').eq('order_id', id),
+      ]);
+
+    if (orderError || itemsError || !orderData) {
+      return {
+        order: null,
+        items: [],
+        error: shpjegoGabiminSupabase(
+          orderError?.message ?? itemsError?.message ?? 'Porosia nuk u ngarkua.'
+        ),
+      };
+    }
+
+    return {
+      order: orderData as OrderRow,
+      items: (itemsData ?? []) as OrderItemRow[],
+      error: null,
+    };
+  }, [id]);
+
+  const applyOrderResult = useCallback(
+    (result: OrderFetchResult, gen: number) => {
+      if (!mountedRef.current || gen !== loadGenRef.current) return;
+      setOrder(result.order);
+      setItems(result.items);
+      setLoadError(result.error);
+      if (result.order?.status === 'delivered') {
+        stopSimulation();
+      }
+    },
+    [stopSimulation]
+  );
+
+  const applyOrderFailure = useCallback((err: unknown, gen: number) => {
+    if (!mountedRef.current || gen !== loadGenRef.current) return;
+    setOrder(null);
+    setItems([]);
+    setLoadError(
+      err instanceof Error
+        ? err.message
+        : 'Ndodhi një gabim i papritur gjatë ngarkimit të porosisë.'
+    );
+  }, []);
+
+  const finishOrderLoad = useCallback(
+    (gen: number) => {
+      if (!mountedRef.current || gen !== loadGenRef.current) return;
+      setLoading(false);
+      setLoadedOrderId(id);
+    },
+    [id]
+  );
+
+  const loadOrder = useCallback(() => {
     const gen = ++loadGenRef.current;
     setLoading(true);
     setLoadError(null);
-    try {
-      const [{ data: orderData, error: orderError }, { data: itemsData, error: itemsError }] =
-        await Promise.all([
-          supabase.from('orders').select('*').eq('id', id).maybeSingle(),
-          supabase.from('order_items').select('*').eq('order_id', id),
-        ]);
-
-      if (!mountedRef.current || gen !== loadGenRef.current) return;
-
-      if (orderError || itemsError || !orderData) {
-        setOrder(null);
-        setItems([]);
-        setLoadError(
-          shpjegoGabiminSupabase(orderError?.message ?? itemsError?.message ?? 'Porosia nuk u ngarkua.')
-        );
-        return;
-      }
-
-      const row = orderData as OrderRow;
-      setOrder(row);
-      setItems((itemsData ?? []) as OrderItemRow[]);
-      if (row.status === 'delivered') {
-        stopSimulation();
-      }
-      setLoadError(null);
-    } catch (err) {
-      if (!mountedRef.current || gen !== loadGenRef.current) return;
-      setOrder(null);
-      setItems([]);
-      setLoadError(
-        err instanceof Error
-          ? err.message
-          : 'Ndodhi një gabim i papritur gjatë ngarkimit të porosisë.'
-      );
-    } finally {
-      if (mountedRef.current && gen === loadGenRef.current) {
-        setLoading(false);
-      }
-    }
-  }, [id, stopSimulation]);
+    void fetchOrderData()
+      .then(result => applyOrderResult(result, gen))
+      .catch(error => applyOrderFailure(error, gen))
+      .finally(() => finishOrderLoad(gen));
+  }, [applyOrderFailure, applyOrderResult, fetchOrderData, finishOrderLoad]);
 
   useEffect(() => {
     mountedRef.current = true;
-    void loadOrder();
+    const gen = ++loadGenRef.current;
+    void fetchOrderData()
+      .then(result => applyOrderResult(result, gen))
+      .catch(error => applyOrderFailure(error, gen))
+      .finally(() => finishOrderLoad(gen));
     return () => {
       mountedRef.current = false;
       stopSimulation();
     };
-  }, [loadOrder, stopSimulation]);
+  }, [
+    applyOrderFailure,
+    applyOrderResult,
+    fetchOrderData,
+    finishOrderLoad,
+    stopSimulation,
+  ]);
 
   const runSimulationTick = useCallback(
     async (session: number) => {
@@ -113,7 +154,7 @@ export default function CourierOrderDetailScreen() {
       if (simTickBusyRef.current) return;
 
       const orderId = orderIdRef.current;
-      if (!user?.id || !orderId) return;
+      if (!userId || !orderId) return;
 
       simTickBusyRef.current = true;
       simTickOwnerRef.current = session;
@@ -131,7 +172,7 @@ export default function CourierOrderDetailScreen() {
 
         const result = await upsertCourierLocation({
           orderId,
-          courierId: user.id,
+          courierId: userId,
           latitude: point.latitude,
           longitude: point.longitude,
         });
@@ -158,12 +199,12 @@ export default function CourierOrderDetailScreen() {
         }
       }
     },
-    [stopSimulation, user?.id]
+    [stopSimulation, userId]
   );
 
   const resumeSimulationIfEligible = useCallback(() => {
-    if (!mountedRef.current || !user?.id || !order) return;
-    if (order.status !== 'on_the_way' || order.courier_id !== user.id) return;
+    if (!mountedRef.current || !userId || !order) return;
+    if (order.status !== 'on_the_way' || order.courier_id !== userId) return;
     if (simTimerRef.current) return;
     const session = simSessionRef.current;
     setSimRunning(true);
@@ -171,7 +212,7 @@ export default function CourierOrderDetailScreen() {
     simTimerRef.current = setInterval(() => {
       void runSimulationTick(session);
     }, SIM_INTERVAL_MS);
-  }, [order, runSimulationTick, user?.id]);
+  }, [order, runSimulationTick, userId]);
 
   const startSimulation = useCallback(() => {
     stopSimulation();
@@ -235,7 +276,7 @@ export default function CourierOrderDetailScreen() {
     }
   };
 
-  if (loading) {
+  if (isLoading) {
     return <ActivityIndicator style={{ marginTop: 40 }} color="#EE6C3A" />;
   }
 
@@ -243,7 +284,7 @@ export default function CourierOrderDetailScreen() {
     return (
       <View style={styles.errorWrap}>
         <Text style={styles.errorText}>{loadError ?? 'Porosia nuk u gjet.'}</Text>
-        <Pressable style={styles.retryBtn} onPress={() => void loadOrder()}>
+        <Pressable style={styles.retryBtn} onPress={loadOrder}>
           <Text style={styles.retryText}>Provo përsëri</Text>
         </Pressable>
       </View>
