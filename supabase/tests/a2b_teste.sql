@@ -1,0 +1,123 @@
+-- A2b — raste testimi manuale (të gjitha shembujt janë të komentuar).
+-- Ekzekutoji veç e veç në Supabase SQL Editor pasi të jetë aplikuar migrimi.
+-- Zëvendëso UUID-të dhe product_id me të dhëna reale nga projekti yt.
+-- Përdor transaksione dhe ROLLBACK që testet të mos lënë ndryshime.
+--
+-- ID-të ndihmëse mund t'i gjesh me:
+-- select id, price_cents, is_available, is_offer, offer_price_cents
+-- from public.products;
+-- select id, email from auth.users;
+--
+-- Formati i përgjithshëm i testit:
+-- begin;
+-- set local role authenticated;
+-- select set_config('request.jwt.claim.sub', '<USER_UUID>', true);
+-- select public.create_order(
+--   '<EMRI>',
+--   '<TELEFONI>',
+--   '<ADRESA ose NULL>',
+--   NULL,
+--   'delivery',
+--   '<IDEMPOTENCY_KEY_UNIKE>',
+--   '[{"product_id":"<PRODUCT_UUID>","quantity":1,"note":"Pa qepë"}]'::jsonb
+-- );
+-- rollback;
+--
+-- 1) Porosi nën 5.00 € — pritet gabimi 'Porosia minimale është 5.00 €'.
+-- begin;
+-- set local role authenticated;
+-- select set_config('request.jwt.claim.sub', '<CUSTOMER_UUID>', true);
+-- select public.create_order(
+--   'Klient Test', '+38344123456', 'Rruga Test 1', NULL,
+--   'delivery', 'a2b-minimum-test-01',
+--   '[{"product_id":"<PRODUCT_UNDER_500_CENTS_UUID>","quantity":1}]'::jsonb
+-- );
+-- rollback;
+--
+-- 2) Restoranti i mbyllur — restoranti mbyllet si admin, tentativa e klientit
+--    pritet të kthejë 'Restoranti është mbyllur'; ROLLBACK e rihap.
+-- begin;
+-- set local role authenticated;
+-- select set_config('request.jwt.claim.sub', '<RESTAURANT_ADMIN_UUID>', true);
+-- select public.set_restaurant_open(false);
+-- select set_config('request.jwt.claim.sub', '<CUSTOMER_UUID>', true);
+-- select public.create_order(
+--   'Klient Test', '+38344123456', 'Rruga Test 1', NULL,
+--   'delivery', 'a2b-closed-test-01',
+--   '[{"product_id":"<AVAILABLE_PRODUCT_UUID>","quantity":1}]'::jsonb
+-- );
+-- rollback;
+--
+-- 3) Produkt i padisponueshëm — pritet gabim që produkti nuk është i disponueshëm.
+-- begin;
+-- set local role authenticated;
+-- select set_config('request.jwt.claim.sub', '<CUSTOMER_UUID>', true);
+-- select public.create_order(
+--   'Klient Test', '+38344123456', 'Rruga Test 1', NULL,
+--   'delivery', 'a2b-unavailable-test-01',
+--   '[{"product_id":"<UNAVAILABLE_PRODUCT_UUID>","quantity":1}]'::jsonb
+-- );
+-- rollback;
+--
+-- 4) Ofertë — pritet të krijohet porosia; verifiko që unit_price_cents është
+--    offer_price_cents dhe që note ruhet në order_items.
+-- begin;
+-- set local role authenticated;
+-- select set_config('request.jwt.claim.sub', '<CUSTOMER_UUID>', true);
+-- select public.create_order(
+--   'Klient Test', '+38344123456', 'Rruga Test 1', 'Telefono kur të mbërrish',
+--   'delivery', 'a2b-offer-test-01',
+--   '[{"product_id":"<OFFER_PRODUCT_UUID>","quantity":1,"note":"Pa speca"}]'::jsonb
+-- );
+-- -- Përdor id-në e kthyer më sipër:
+-- select oi.unit_price_cents, p.offer_price_cents, oi.note
+-- from public.order_items oi
+-- join public.products p on p.id = oi.product_id
+-- where oi.order_id = '<RETURNED_ORDER_UUID>';
+-- rollback;
+--
+-- 5) Anulim nga pending — krijo porosi të re në të njëjtën transaksion dhe
+--    kalo id-në e kthyer te cancel_my_order; pritet sukses.
+-- begin;
+-- set local role authenticated;
+-- select set_config('request.jwt.claim.sub', '<CUSTOMER_UUID>', true);
+-- select public.cancel_my_order('<PENDING_ORDER_UUID>');
+-- rollback;
+--
+-- 6) Anulim nga preparing — admini e çon porosinë në preparing, pastaj pronari
+--    provon anulimin; pritet gabimi që anulimi lejohet vetëm nga pending.
+-- begin;
+-- set local role authenticated;
+-- select set_config('request.jwt.claim.sub', '<RESTAURANT_ADMIN_UUID>', true);
+-- select public.admin_set_order_status('<PENDING_ORDER_UUID>', 'preparing');
+-- select set_config('request.jwt.claim.sub', '<CUSTOMER_UUID>', true);
+-- select public.cancel_my_order('<PENDING_ORDER_UUID>');
+-- rollback;
+--
+-- 7) Kalim i palejuar — pending -> ready_for_delivery pritet të dështojë.
+-- begin;
+-- set local role authenticated;
+-- select set_config('request.jwt.claim.sub', '<RESTAURANT_ADMIN_UUID>', true);
+-- select public.admin_set_order_status('<PENDING_ORDER_UUID>', 'ready_for_delivery');
+-- rollback;
+--
+-- 8) Claim i dyfishtë — admini e kalon porosinë delivery deri në
+--    ready_for_delivery; korrieri i parë e merr, i dyti duhet të marrë gabim.
+-- begin;
+-- set local role authenticated;
+-- select set_config('request.jwt.claim.sub', '<RESTAURANT_ADMIN_UUID>', true);
+-- select public.admin_set_order_status('<PENDING_ORDER_UUID>', 'preparing');
+-- select public.admin_set_order_status('<PENDING_ORDER_UUID>', 'ready_for_delivery');
+-- select set_config('request.jwt.claim.sub', '<DRIVER_ONE_UUID>', true);
+-- select public.claim_order('<PENDING_ORDER_UUID>');
+-- select set_config('request.jwt.claim.sub', '<DRIVER_TWO_UUID>', true);
+-- select public.claim_order('<PENDING_ORDER_UUID>');
+-- rollback;
+--
+-- 9) set_user_role nga jo-admin — pritet gabimi që vetëm administratori mund
+--    të ndryshojë rolet.
+-- begin;
+-- set local role authenticated;
+-- select set_config('request.jwt.claim.sub', '<CUSTOMER_UUID>', true);
+-- select public.set_user_role('<TARGET_EMAIL>', 'driver');
+-- rollback;
