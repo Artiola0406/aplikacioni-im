@@ -5,24 +5,23 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import GjendjaGabim from '@/components/GjendjaGabim';
 import { formatMoney } from '@/config/restaurant';
+import { adminSetOrderStatus } from '@/lib/orders';
 import { supabase } from '@/lib/supabase';
 import { ORDER_STATUS_LABELS, type OrderItemRow, type OrderRow, type OrderStatus } from '@/types';
 
 const COURIER_MANAGED_STATUSES: OrderStatus[] = ['on_the_way', 'delivered'];
 
 const ADMIN_FORWARD: Partial<Record<OrderStatus, OrderStatus>> = {
-  pending: 'confirmed',
-  confirmed: 'preparing',
+  pending: 'preparing',
   preparing: 'ready_for_delivery',
 };
 
 const ADMIN_ACTION_LABELS: Partial<Record<OrderStatus, string>> = {
-  pending: 'Prano porosinë',
-  confirmed: 'Fillo përgatitjen',
+  pending: 'Fillo përgatitjen',
   preparing: 'Shëno gati për dërgesë',
 };
 
-const CANCELLABLE_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'preparing', 'ready_for_delivery'];
+const CANCELLABLE_STATUSES: OrderStatus[] = ['pending', 'preparing', 'ready_for_delivery'];
 
 export default function AdminOrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -104,17 +103,12 @@ export default function AdminOrderDetailScreen() {
     savingRef.current = true;
     setSaving(true);
     try {
-      const { data, error: updateError } = await supabase
-        .from('orders')
-        .update({ status, updated_at: new Date().toISOString() })
-        .eq('id', order.id)
-        .select()
-        .single();
-      if (updateError) {
-        Alert.alert('Gabim', shpjegoGabiminSupabase(updateError.message));
+      const result = await adminSetOrderStatus(order.id, status);
+      if (!result.ok) {
+        Alert.alert('Gabim', result.error);
         return;
       }
-      setOrder(data as OrderRow);
+      setOrder({ ...order, status, updated_at: new Date().toISOString() });
       Alert.alert('U ruajt', `Statusi: ${ORDER_STATUS_LABELS[status]}`);
     } catch (updateError) {
       Alert.alert(

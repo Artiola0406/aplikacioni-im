@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
+import { effectivePriceCents } from '@/types/product';
 import type { CartItem, MenuItem } from '@/types';
 
-const CART_STORAGE_KEY = '@aplikacioni-im/cart-v1';
+const CART_STORAGE_KEY = '@aplikacioni-im/cart-v2';
+const LEGACY_CART_STORAGE_KEY = '@aplikacioni-im/cart-v1';
 
 type CartState = {
   items: CartItem[];
@@ -15,6 +17,7 @@ type CartAction =
   | { type: 'ADD_ITEM'; item: MenuItem; restaurantId: string }
   | { type: 'UPDATE_QTY'; itemId: string; delta: number }
   | { type: 'REMOVE_ITEM'; itemId: string }
+  | { type: 'SET_NOTE'; itemId: string; note: string }
   | { type: 'CLEAR' }
   | { type: 'SET_RESTAURANT'; restaurantId: string | null };
 
@@ -32,13 +35,40 @@ function isCartItem(value: unknown): value is CartItem {
     typeof item.priceCents === 'number' &&
     Number.isFinite(item.priceCents) &&
     typeof item.category === 'string' &&
-    typeof item.image === 'string' &&
     typeof item.isAvailable === 'boolean' &&
     Number.isInteger(item.quantity) &&
     (item.quantity as number) > 0 &&
     typeof item.restaurantId === 'string' &&
-    (item.tag === undefined || typeof item.tag === 'string')
+    (item.note === undefined || typeof item.note === 'string') &&
+    (item.isOffer === undefined || typeof item.isOffer === 'boolean') &&
+    (item.offerPriceCents === undefined ||
+      item.offerPriceCents === null ||
+      (typeof item.offerPriceCents === 'number' &&
+        Number.isFinite(item.offerPriceCents))) &&
+    (item.imageUrl === undefined || typeof item.imageUrl === 'string') &&
+    (item.image === undefined || typeof item.image === 'string')
   );
+}
+
+function normalizeCartItem(value: unknown): CartItem | null {
+  if (!isCartItem(value)) return null;
+  const item = value as CartItem & Record<string, unknown>;
+  const imageUrl =
+    typeof item.imageUrl === 'string'
+      ? item.imageUrl
+      : typeof item.image === 'string'
+        ? item.image
+        : '';
+  return {
+    ...item,
+    description: typeof item.description === 'string' ? item.description : '',
+    ingredients: typeof item.ingredients === 'string' ? item.ingredients : '',
+    imageUrl,
+    image: imageUrl,
+    isOffer: item.isOffer === true,
+    offerPriceCents:
+      typeof item.offerPriceCents === 'number' ? item.offerPriceCents : null,
+  };
 }
 
 function readStoredCart(value: string | null): CartState {
@@ -52,13 +82,16 @@ function readStoredCart(value: string | null): CartState {
   const cart = parsed as Record<string, unknown>;
   if (
     !Array.isArray(cart.items) ||
-    !cart.items.every(isCartItem) ||
+    !cart.items.every(item => normalizeCartItem(item) !== null) ||
     !(typeof cart.restaurantId === 'string' || cart.restaurantId === null)
   ) {
     throw new Error('Ruajtja e shportës ka format të pavlefshëm.');
   }
 
-  return { items: cart.items, restaurantId: cart.restaurantId };
+  return {
+    items: cart.items.map(normalizeCartItem).filter((item): item is CartItem => item !== null),
+    restaurantId: cart.restaurantId,
+  };
 }
 
 function cartReducer(state: CartState, action: CartAction): CartState {
@@ -107,6 +140,13 @@ function cartReducer(state: CartState, action: CartAction): CartState {
         restaurantId: nextItems.length > 0 ? state.restaurantId : null,
       };
     }
+    case 'SET_NOTE':
+      return {
+        ...state,
+        items: state.items.map(item =>
+          item.id === action.itemId ? { ...item, note: action.note } : item
+        ),
+      };
     case 'CLEAR':
       return initialState;
     case 'SET_RESTAURANT':
@@ -121,12 +161,14 @@ type CartContextValue = {
   restaurantId: string | null;
   itemCount: number;
   subtotalCents: number;
+  totalCents: number;
   isHydrated: boolean;
   hydrationError: string | null;
   persistenceError: string | null;
   addItem: (item: MenuItem, restaurantId: string) => void;
   updateQuantity: (itemId: string, delta: number) => void;
   removeItem: (itemId: string) => void;
+  setItemNote: (itemId: string, note: string) => void;
   clearCart: () => Promise<boolean>;
   retryHydration: () => void;
   retryPersistence: () => void;
@@ -153,7 +195,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const hydrateCart = useCallback(async () => {
     const attempt = ++hydrationAttemptRef.current;
     try {
-      const savedCart = readStoredCart(await AsyncStorage.getItem(CART_STORAGE_KEY));
+      const storedValue =
+        (await AsyncStorage.getItem(CART_STORAGE_KEY)) ??
+        (await AsyncStorage.getItem(LEGACY_CART_STORAGE_KEY));
+      const savedCart = readStoredCart(storedValue);
       if (attempt !== hydrationAttemptRef.current) return;
       dispatch({ type: 'HYDRATE', state: savedCart });
       setPersistenceError(null);
@@ -203,9 +248,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
 
   const subtotalCents = useMemo(
-    () => state.items.reduce((sum, item) => sum + item.priceCents * item.quantity, 0),
+    () =>
+      state.items.reduce(
+        (sum, item) => sum + effectivePriceCents(item) * item.quantity,
+        0
+      ),
     [state.items]
   );
+  const totalCents = subtotalCents;
 
   const addItem = useCallback((item: MenuItem, restaurantId: string) => {
     dispatch({ type: 'ADD_ITEM', item, restaurantId });
@@ -217,6 +267,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const removeItem = useCallback((itemId: string) => {
     dispatch({ type: 'REMOVE_ITEM', itemId });
+  }, []);
+
+  const setItemNote = useCallback((itemId: string, note: string) => {
+    dispatch({ type: 'SET_NOTE', itemId, note });
   }, []);
 
   const clearCart = useCallback(async () => {
@@ -246,12 +300,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       restaurantId: state.restaurantId,
       itemCount,
       subtotalCents,
+      totalCents,
       isHydrated,
       hydrationError,
       persistenceError,
       addItem,
       updateQuantity,
       removeItem,
+      setItemNote,
       clearCart,
       retryHydration,
       retryPersistence: () => void retryPersistence(),
@@ -268,8 +324,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       state.items,
       state.restaurantId,
       subtotalCents,
+      totalCents,
       updateQuantity,
       removeItem,
+      setItemNote,
     ]
   );
 

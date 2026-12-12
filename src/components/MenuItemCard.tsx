@@ -15,7 +15,7 @@ export default function MenuItemCard({ item, onAdd, onPress }: Props) {
 
   return (
     <CardWrapper style={styles.card} onPress={onPress}>
-      <Image source={{ uri: item.image }} style={styles.image} contentFit="cover" />
+      <Image       source={{ uri: item.imageUrl || item.image || '' }} style={styles.image} contentFit="cover" />
       <View style={styles.info}>
         <View style={styles.row}>
           <Text style={styles.name}>{item.name}</Text>

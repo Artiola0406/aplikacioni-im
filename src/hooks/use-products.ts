@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { listAvailableProducts } from '@/lib/products';
-import type { MenuItem } from '@/types';
+import type { Product } from '@/types';
 
 export function useProducts() {
-  const [products, setProducts] = useState<MenuItem[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
