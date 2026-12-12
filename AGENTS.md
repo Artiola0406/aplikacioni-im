@@ -64,3 +64,65 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+
+## PROJECT DECISIONS (v2): READ BEFORE EVERY TASK
+
+NAME: Porosia. Mixed-menu restaurant: pizza, burgers, salads, drinks, desserts.
+LANGUAGE: the app UI is Albanian only (standard Albanian, no Gheg dialect, no English words in the UI).
+Code, comments, variable names and commit messages stay in English. Currency is €; prices are stored in cents.
+BRANDING: primary orange #F2600C, accent red #D92D20. Light and dark theme follow the phone
+(useColorScheme), with a central theme in src/theme/. Logo: assets/images/logo.png (contains no text).
+Every color comes from the theme; no hardcoded colors in screens.
+
+ROLES: customer, restaurant_admin, driver. A courier registers as a normal customer and the admin
+promotes them to courier by email (RPC set_user_role). Never use a service-role key in the app.
+
+ORDER FULFILLMENT: the customer chooses Delivery or Pickup at checkout
+(orders.fulfillment_type = 'delivery' | 'pickup'). Delivery fee = 0. Minimum order = 5.00 €
+(500 cents), enforced on the server inside create_order. Payment is cash only.
+
+ORDER STATUSES (DB values, with Albanian UI labels):
+  pending            = "Në pritje"
+  preparing          = "Në përgatitje"
+  ready_for_delivery = "Gati" (for pickup: "Gati për marrje")
+  on_the_way         = "Në rrugë" (delivery only)
+  delivered          = "E dorëzuar" (for pickup: "E marrë")
+  cancelled          = "E anuluar"
+The status 'confirmed' is removed.
+Delivery flow: pending > preparing > ready_for_delivery > (courier claims) on_the_way > delivered.
+Pickup flow:   pending > preparing > ready_for_delivery > delivered (set by the admin).
+Cancellation: the customer only from pending; the admin from pending, preparing, ready_for_delivery.
+Statuses change only through RPCs (admin_set_order_status, claim_order, set_delivery_status,
+cancel_my_order), never through a direct table update from the app.
+
+NOT INCLUDED: maps, GPS, courier tracking, courier_locations, location simulation, push notifications,
+Google/Apple login, "Remember me", online payment. Do not install react-native-maps or expo-location.
+Remove the existing simulation code.
+
+NOTIFICATIONS: when the status of a customer's order changes, an in-app banner appears on any screen,
+using Supabase Realtime on the orders table (filtered by user_id) with polling every 20 s as a fallback.
+
+RESTAURANT: table restaurant_settings (single row): name, phone, address, hours_text, is_open.
+The admin has an Open/Close restaurant switch. When is_open = false, create_order rejects the order,
+the customer sees a "Restoranti është mbyllur" banner, and checkout is disabled.
+
+PRODUCTS: fields: name, description, ingredients, price_cents, category (free text), image_url,
+is_available, is_offer, offer_price_cents. Effective price = offer_price_cents when is_offer = true,
+otherwise price_cents. Prices are always calculated on the server (create_order). Categories are dynamic:
+a dropdown of existing categories plus a "New category" option. A product with no photo or a broken
+image link shows a placeholder with an icon (ProductImage component).
+
+CART: each line has an optional note (e.g. "no onions"), stored in order_items.note and shown
+to the admin and the courier.
+
+AUTH: no email confirmation. Password reset uses a CODE sent by email (resetPasswordForEmail, verifyOtp
+type 'recovery', updateUser), with no deep link. Profile: the user can edit name, phone and a saved
+address (profiles.default_address), which is auto-filled at checkout.
+
+ADMIN DASHBOARD: minimal: number of pending orders, number of products, and the open/close switch.
+
+RULES FOR CURSOR: do not delete work unrelated to the task; change only the files of the task;
+handle loading, empty and error states on every screen; after changes run npx tsc --noEmit and
+npx expo lint and fix all errors; Expo SDK 58 (check the API before using any package);
+commit with a clear message.
