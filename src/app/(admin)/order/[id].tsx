@@ -11,18 +11,16 @@ import { ORDER_STATUS_LABELS, type OrderItemRow, type OrderRow, type OrderStatus
 const COURIER_MANAGED_STATUSES: OrderStatus[] = ['on_the_way', 'delivered'];
 
 const ADMIN_FORWARD: Partial<Record<OrderStatus, OrderStatus>> = {
-  pending: 'confirmed',
-  confirmed: 'preparing',
+  pending: 'preparing',
   preparing: 'ready_for_delivery',
 };
 
 const ADMIN_ACTION_LABELS: Partial<Record<OrderStatus, string>> = {
-  pending: 'Prano porosinë',
-  confirmed: 'Fillo përgatitjen',
+  pending: 'Prano dhe fillo përgatitjen',
   preparing: 'Shëno gati për dërgesë',
 };
 
-const CANCELLABLE_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'preparing', 'ready_for_delivery'];
+const CANCELLABLE_STATUSES: OrderStatus[] = ['pending', 'preparing', 'ready_for_delivery'];
 
 export default function AdminOrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

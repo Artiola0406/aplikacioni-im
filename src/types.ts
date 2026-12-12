@@ -42,7 +42,6 @@ export type CartItem = MenuItem & {
 
 export type OrderStatus =
   | 'pending'
-  | 'confirmed'
   | 'preparing'
   | 'ready_for_delivery'
   | 'on_the_way'
@@ -51,7 +50,6 @@ export type OrderStatus =
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pending: 'Në pritje',
-  confirmed: 'E konfirmuar',
   preparing: 'Në përgatitje',
   ready_for_delivery: 'Gati për dërgesë',
   on_the_way: 'Në rrugë',
@@ -62,7 +60,6 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 /** Hapat e shfaqur në stepper për klientin (pa anulim). */
 export const ORDER_TRACKING_STEPS: OrderStatus[] = [
   'pending',
-  'confirmed',
   'preparing',
   'ready_for_delivery',
   'on_the_way',
