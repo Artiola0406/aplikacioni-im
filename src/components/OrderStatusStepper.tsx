@@ -1,12 +1,14 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ORDER_STATUS_LABELS, ORDER_TRACKING_STEPS, type OrderStatus } from '@/types';
+import { getStatusLabel, getStatusSteps } from '@/lib/order-status';
+import { ORDER_STATUS_LABELS, type FulfillmentType, type OrderStatus } from '@/types';
 
 type Props = {
   status: OrderStatus;
+  fulfillmentType?: FulfillmentType;
 };
 
-export default function OrderStatusStepper({ status }: Props) {
+export default function OrderStatusStepper({ status, fulfillmentType = 'delivery' }: Props) {
   if (status === 'cancelled') {
     return (
       <View style={styles.cancelled}>
@@ -15,21 +17,22 @@ export default function OrderStatusStepper({ status }: Props) {
     );
   }
 
-  const activeIndex = ORDER_TRACKING_STEPS.indexOf(status);
+  const steps = getStatusSteps(fulfillmentType);
+  const activeIndex = steps.indexOf(status);
   const currentIndex = activeIndex >= 0 ? activeIndex : 0;
 
   return (
     <View style={styles.wrap}>
-      {ORDER_TRACKING_STEPS.map((step, index) => {
+      {steps.map((step, index) => {
         const done = index <= currentIndex;
-        const isLast = index === ORDER_TRACKING_STEPS.length - 1;
+        const isLast = index === steps.length - 1;
         return (
           <View key={step} style={styles.row}>
             <View style={styles.rail}>
               <View style={[styles.dot, done && styles.dotDone]} />
               {!isLast ? <View style={[styles.line, index < currentIndex && styles.lineDone]} /> : null}
             </View>
-            <Text style={[styles.label, done && styles.labelDone]}>{ORDER_STATUS_LABELS[step]}</Text>
+            <Text style={[styles.label, done && styles.labelDone]}>{getStatusLabel(step, fulfillmentType)}</Text>
           </View>
         );
       })}

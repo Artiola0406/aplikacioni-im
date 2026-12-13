@@ -5,14 +5,14 @@ import {
   productRowToMenuItem,
   type ProductRow,
 } from '@/types/product';
-import type { MenuItem } from '@/types';
+import type { Product } from '@/types';
 
 export type ProductsResult =
-  | { ok: true; items: MenuItem[] }
+  | { ok: true; items: Product[] }
   | { ok: false; message: string };
 
 export type ProductResult =
-  | { ok: true; item: MenuItem }
+  | { ok: true; item: Product }
   | { ok: false; message: string };
 
 export async function listAvailableProducts(): Promise<ProductsResult> {

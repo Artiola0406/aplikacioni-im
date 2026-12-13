@@ -13,12 +13,9 @@ import {
 import { useSesioni } from '@/auth/sesioni';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import { formatMoney } from '@/config/restaurant';
-import { setDeliveryStatus, upsertCourierLocation } from '@/lib/courier';
-import { courierSimulationWaypoints } from '@/lib/courier-simulation';
+import { setDeliveryStatus } from '@/lib/courier';
 import { supabase } from '@/lib/supabase';
 import { ORDER_STATUS_LABELS, type OrderItemRow, type OrderRow } from '@/types';
-
-const SIM_INTERVAL_MS = 2500;
 
 export default function CourierOrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,30 +25,8 @@ export default function CourierOrderDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [simRunning, setSimRunning] = useState(false);
-  const [simError, setSimError] = useState<string | null>(null);
-  const [lastSentCoords, setLastSentCoords] = useState<string | null>(null);
-  const simIndexRef = useRef(0);
-  const simTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const simSessionRef = useRef(0);
-  const simTickBusyRef = useRef(false);
-  const simTickOwnerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
-  const orderIdRef = useRef(id);
   const loadGenRef = useRef(0);
-
-  useEffect(() => {
-    orderIdRef.current = id;
-  }, [id]);
-
-  const stopSimulation = useCallback(() => {
-    simSessionRef.current += 1;
-    if (simTimerRef.current) {
-      clearInterval(simTimerRef.current);
-      simTimerRef.current = null;
-    }
-    setSimRunning(false);
-  }, []);
 
   const loadOrder = useCallback(async () => {
     const gen = ++loadGenRef.current;
@@ -78,9 +53,6 @@ export default function CourierOrderDetailScreen() {
       const row = orderData as OrderRow;
       setOrder(row);
       setItems((itemsData ?? []) as OrderItemRow[]);
-      if (row.status === 'delivered') {
-        stopSimulation();
-      }
       setLoadError(null);
     } catch (err) {
       if (!mountedRef.current || gen !== loadGenRef.current) return;
@@ -96,95 +68,16 @@ export default function CourierOrderDetailScreen() {
         setLoading(false);
       }
     }
-  }, [id, stopSimulation]);
+  }, [id]);
 
   useEffect(() => {
     mountedRef.current = true;
-    void loadOrder();
+    const timer = setTimeout(() => void loadOrder(), 0);
     return () => {
+      clearTimeout(timer);
       mountedRef.current = false;
-      stopSimulation();
     };
-  }, [loadOrder, stopSimulation]);
-
-  const runSimulationTick = useCallback(
-    async (session: number) => {
-      if (session !== simSessionRef.current || !mountedRef.current) return;
-      if (simTickBusyRef.current) return;
-
-      const orderId = orderIdRef.current;
-      if (!user?.id || !orderId) return;
-
-      simTickBusyRef.current = true;
-      simTickOwnerRef.current = session;
-      try {
-        const waypoints = courierSimulationWaypoints();
-        const idx = simIndexRef.current;
-        if (idx >= waypoints.length) {
-          if (session === simSessionRef.current && mountedRef.current) {
-            stopSimulation();
-          }
-          return;
-        }
-        const point = waypoints[idx];
-        simIndexRef.current = idx + 1;
-
-        const result = await upsertCourierLocation({
-          orderId,
-          courierId: user.id,
-          latitude: point.latitude,
-          longitude: point.longitude,
-        });
-
-        if (session !== simSessionRef.current || !mountedRef.current) return;
-
-        if (!result.ok) {
-          setSimError(result.error);
-          stopSimulation();
-          return;
-        }
-        setSimError(null);
-        setLastSentCoords(`${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`);
-      } catch (err) {
-        if (session !== simSessionRef.current || !mountedRef.current) return;
-        setSimError(
-          err instanceof Error ? err.message : 'Gabim gjatë dërgimit të koordinatave.'
-        );
-        stopSimulation();
-      } finally {
-        if (simTickOwnerRef.current === session) {
-          simTickBusyRef.current = false;
-          simTickOwnerRef.current = null;
-        }
-      }
-    },
-    [stopSimulation, user?.id]
-  );
-
-  const resumeSimulationIfEligible = useCallback(() => {
-    if (!mountedRef.current || !user?.id || !order) return;
-    if (order.status !== 'on_the_way' || order.courier_id !== user.id) return;
-    if (simTimerRef.current) return;
-    const session = simSessionRef.current;
-    setSimRunning(true);
-    void runSimulationTick(session);
-    simTimerRef.current = setInterval(() => {
-      void runSimulationTick(session);
-    }, SIM_INTERVAL_MS);
-  }, [order, runSimulationTick, user?.id]);
-
-  const startSimulation = useCallback(() => {
-    stopSimulation();
-    const session = simSessionRef.current;
-    simIndexRef.current = 0;
-    setSimError(null);
-    setLastSentCoords(null);
-    setSimRunning(true);
-    void runSimulationTick(session);
-    simTimerRef.current = setInterval(() => {
-      void runSimulationTick(session);
-    }, SIM_INTERVAL_MS);
-  }, [runSimulationTick, stopSimulation]);
+  }, [loadOrder]);
 
   const handleStartDelivery = async () => {
     if (!order) return;
@@ -196,7 +89,6 @@ export default function CourierOrderDetailScreen() {
         return;
       }
       await loadOrder();
-      startSimulation();
     } catch (err) {
       Alert.alert(
         'Gabim',
@@ -214,12 +106,8 @@ export default function CourierOrderDetailScreen() {
       const result = await setDeliveryStatus(order.id, 'delivered');
       if (!result.ok) {
         Alert.alert('Gabim', result.error);
-        if (!simTimerRef.current) {
-          resumeSimulationIfEligible();
-        }
         return;
       }
-      stopSimulation();
       await loadOrder();
       Alert.alert('Sukses', 'Porosia u shënua si e dorëzuar.');
     } catch (err) {
@@ -227,9 +115,6 @@ export default function CourierOrderDetailScreen() {
         'Gabim',
         err instanceof Error ? err.message : 'Ndodhi një gabim gjatë shënimit të dorëzimit.'
       );
-      if (!simTimerRef.current) {
-        resumeSimulationIfEligible();
-      }
     } finally {
       setBusy(false);
     }
@@ -289,19 +174,6 @@ export default function CourierOrderDetailScreen() {
 
       {canDeliver ? (
         <>
-          <View style={styles.simBox}>
-            <Text style={styles.simTitle}>Simulimi i lokacionit</Text>
-            {simRunning ? (
-              <Text style={styles.simOk}>Aktiv — koordinatat po dërgohen në Supabase.</Text>
-            ) : simError ? (
-              <Text style={styles.simFail}>Ndaluar — {simError}</Text>
-            ) : (
-              <Text style={styles.simNote}>Gati — nis pas butonit të dërgesës.</Text>
-            )}
-            {lastSentCoords ? (
-              <Text style={styles.simCoords}>Pika e fundit e dërguar: {lastSentCoords}</Text>
-            ) : null}
-          </View>
           <Pressable
             style={[styles.successBtn, busy && styles.disabled]}
             disabled={busy}

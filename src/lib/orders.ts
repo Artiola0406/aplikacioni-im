@@ -1,13 +1,14 @@
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import { supabase } from '@/lib/supabase';
-import type { CartItem } from '@/types';
+import type { CartItem, FulfillmentType, OrderItemRow, OrderRow, OrderStatus } from '@/types';
 
 export type CreateOrderInput = {
-  items: CartItem[];
-  customerName: string;
-  customerPhone: string;
-  deliveryAddress: string;
-  deliveryInstructions?: string;
+  customer: string;
+  phone: string;
+  address: string;
+  instructions?: string;
+  fulfillmentType: FulfillmentType;
+  items: { productId: string; quantity: number; note?: string }[];
   idempotencyKey: string;
 };
 
@@ -15,68 +16,152 @@ export type CreateOrderResult =
   | { ok: true; orderId: string }
   | { ok: false; error: string };
 
-function explainOrderError(message: string, items: CartItem[]): string {
+export type OrdersResult =
+  | { ok: true; orders: OrderRow[] }
+  | { ok: false; error: string };
+
+export type OrderResult =
+  | { ok: true; order: OrderRow; items: OrderItemRow[] }
+  | { ok: false; error: string };
+
+export type OrderActionResult =
+  | { ok: true; orderId: string }
+  | { ok: false; error: string };
+
+function shnderrOGabiminPostgres(message: string, items?: CartItem[]): string {
   const normalized = message.toLocaleLowerCase('sq');
 
+  if (normalized.includes('restoranti') && normalized.includes('mbyll')) {
+    return 'Restoranti është mbyllur. Provo përsëri kur të hapet.';
+  }
+  if (normalized.includes('porosia minimale') || normalized.includes('minimum')) {
+    return 'Porosia minimale është 5.00 €.';
+  }
   if (normalized.includes('produkti') && normalized.includes('nuk është i disponueshëm')) {
-    const unavailableItem = items.find(item => normalized.includes(item.id.toLocaleLowerCase('sq')));
+    const unavailableItem = items?.find(item =>
+      normalized.includes(item.id.toLocaleLowerCase('sq'))
+    );
     if (unavailableItem) {
       return `Produkti "${unavailableItem.name}" nuk është më i disponueshëm. Hiqe nga shporta dhe provo përsëri.`;
     }
     return 'Një produkt në shportë nuk është më i disponueshëm. Hiqe nga shporta dhe provo përsëri.';
   }
-  if (normalized.includes('emri i klientit')) {
-    return 'Emri duhet të ketë të paktën 2 karaktere.';
-  }
-  if (normalized.includes('numri i telefonit')) {
-    return 'Telefoni duhet të përmbajë të paktën 8 shifra.';
-  }
-  if (normalized.includes('adresa e dorëzimit')) {
-    return 'Adresa duhet të ketë të paktën 5 karaktere.';
-  }
-  if (normalized.includes('duhet të jesh i kyçur')) {
-    return 'Hyr për të përfunduar porosinë.';
-  }
-  if (normalized.includes('shporta është bosh')) {
-    return 'Shporta është bosh. Shto produkte para se të porositësh.';
-  }
-  if (normalized.includes('artikull i pavlefshëm në shportë')) {
-    return 'Një artikull në shportë nuk është i vlefshëm. Kontrollo shportën dhe provo përsëri.';
-  }
-  if (normalized.includes('totali i porosisë është i pavlefshëm')) {
-    return 'Totali i porosisë nuk është i vlefshëm. Kontrollo shportën dhe provo përsëri.';
+  if (normalized.includes('emri i klientit')) return 'Emri duhet të ketë të paktën 2 karaktere.';
+  if (normalized.includes('numri i telefonit')) return 'Telefoni duhet të përmbajë të paktën 8 shifra.';
+  if (normalized.includes('adresa e dorëzimit')) return 'Adresa duhet të ketë të paktën 5 karaktere.';
+  if (normalized.includes('duhet të jesh i kyçur')) return 'Hyr për të përfunduar porosinë.';
+  if (normalized.includes('shporta është bosh')) return 'Shporta është bosh. Shto produkte para se të porositësh.';
+  if (normalized.includes('artikull i pavlefshëm')) return 'Një artikull në shportë nuk është i vlefshëm.';
+  if (normalized.includes('totali i porosisë')) return 'Totali i porosisë nuk është i vlefshëm.';
+  if (normalized.includes('anulohet')) return 'Kjo porosi nuk mund të anulohet nga ky status.';
+  if (normalized.includes('nur lejohet') || normalized.includes('nuk lejohet')) {
+    return 'Ky ndryshim statusi nuk lejohet.';
   }
 
   return shpjegoGabiminSupabase(message);
 }
 
-export async function createOrderFromCart(input: CreateOrderInput): Promise<CreateOrderResult> {
+export async function createOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   try {
     const payload = {
       p_items: input.items.map(item => ({
-        product_id: item.id,
+        product_id: item.productId,
         quantity: item.quantity,
+        note: item.note?.trim() || null,
       })),
-      p_customer_name: input.customerName.trim(),
-      p_customer_phone: input.customerPhone.trim(),
-      p_delivery_address: input.deliveryAddress.trim(),
-      p_delivery_instructions: input.deliveryInstructions?.trim() || null,
+      p_customer_name: input.customer.trim(),
+      p_customer_phone: input.phone.trim(),
+      p_delivery_address: input.fulfillmentType === 'delivery' ? input.address.trim() : null,
+      p_delivery_instructions: input.instructions?.trim() || null,
+      p_fulfillment_type: input.fulfillmentType,
       p_idempotency_key: input.idempotencyKey,
     };
 
     const { data, error } = await supabase.rpc('create_order', payload);
-
     if (error) {
-      return { ok: false, error: explainOrderError(error.message, input.items) };
+      return { ok: false, error: shnderrOGabiminPostgres(error.message) };
     }
-
-    if (!data) {
-      return { ok: false, error: 'Porosia nuk u krijua. Provo përsëri.' };
-    }
-
+    if (!data) return { ok: false, error: 'Porosia nuk u krijua. Provo përsëri.' };
     return { ok: true, orderId: String(data) };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Gabim i papritur në rrjet.';
-    return { ok: false, error: explainOrderError(message, input.items) };
+    return { ok: false, error: shnderrOGabiminPostgres(message) };
   }
+}
+
+export type CreateOrderFromCartInput = {
+  items: CartItem[];
+  customerName: string;
+  customerPhone: string;
+  deliveryAddress: string;
+  deliveryInstructions?: string;
+  fulfillmentType?: FulfillmentType;
+  idempotencyKey: string;
+};
+
+export async function createOrderFromCart(
+  input: CreateOrderFromCartInput
+): Promise<CreateOrderResult> {
+  return createOrder({
+    customer: input.customerName,
+    phone: input.customerPhone,
+    address: input.deliveryAddress,
+    instructions: input.deliveryInstructions,
+    fulfillmentType: input.fulfillmentType ?? 'delivery',
+    items: input.items.map(item => ({
+      productId: item.id,
+      quantity: item.quantity,
+      note: item.note,
+    })),
+    idempotencyKey: input.idempotencyKey,
+  });
+}
+
+export async function cancelMyOrder(id: string): Promise<OrderActionResult> {
+  const { data, error } = await supabase.rpc('cancel_my_order', { p_order_id: id });
+  if (error) return { ok: false, error: shnderrOGabiminPostgres(error.message) };
+  if (!data) return { ok: false, error: 'Porosia nuk u anulua.' };
+  return { ok: true, orderId: String(data) };
+}
+
+export async function adminSetOrderStatus(
+  id: string,
+  status: OrderStatus
+): Promise<OrderActionResult> {
+  const { data, error } = await supabase.rpc('admin_set_order_status', {
+    p_order_id: id,
+    p_status: status,
+  });
+  if (error) return { ok: false, error: shnderrOGabiminPostgres(error.message) };
+  if (!data) return { ok: false, error: 'Statusi nuk u përditësua.' };
+  return { ok: true, orderId: String(data) };
+}
+
+export async function getMyOrders(): Promise<OrdersResult> {
+  const { data, error } = await supabase
+    .from('orders')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) return { ok: false, error: shpjegoGabiminSupabase(error.message) };
+  return { ok: true, orders: (data ?? []) as OrderRow[] };
+}
+
+export async function getOrder(id: string): Promise<OrderResult> {
+  const [{ data: order, error: orderError }, { data: items, error: itemsError }] =
+    await Promise.all([
+      supabase.from('orders').select('*').eq('id', id).maybeSingle(),
+      supabase.from('order_items').select('*').eq('order_id', id),
+    ]);
+  if (orderError || itemsError) {
+    return {
+      ok: false,
+      error: shpjegoGabiminSupabase(orderError?.message ?? itemsError?.message ?? ''),
+    };
+  }
+  if (!order) return { ok: false, error: 'Porosia nuk u gjet.' };
+  return {
+    ok: true,
+    order: order as OrderRow,
+    items: (items ?? []) as OrderItemRow[],
+  };
 }

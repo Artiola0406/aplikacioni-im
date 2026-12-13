@@ -10,7 +10,6 @@ import { formatMoney } from '@/config/restaurant';
 import { supabase } from '@/lib/supabase';
 import {
   ORDER_STATUS_LABELS,
-  type CourierLocationRow,
   type OrderItemRow,
   type OrderRow,
   type OrderStatus,
@@ -22,7 +21,6 @@ export default function CustomerOrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [items, setItems] = useState<OrderItemRow[]>([]);
-  const [courierLocation, setCourierLocation] = useState<CourierLocationRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [realtimeHint, setRealtimeHint] = useState<string | null>(null);
@@ -41,11 +39,9 @@ export default function CustomerOrderDetailScreen() {
       const [
         { data: orderData, error: orderError },
         { data: itemsData, error: itemsError },
-        { data: locData, error: locError },
       ] = await Promise.all([
         supabase.from('orders').select('*').eq('id', id).maybeSingle(),
         supabase.from('order_items').select('*').eq('order_id', id),
-        supabase.from('courier_locations').select('*').eq('order_id', id).maybeSingle(),
       ]);
 
       if (!mountedRef.current || gen !== fetchGenRef.current) return;
@@ -61,11 +57,6 @@ export default function CustomerOrderDetailScreen() {
       setError(null);
       setOrder(orderData as OrderRow);
       setItems((itemsData ?? []) as OrderItemRow[]);
-      if (!locError && locData) {
-        setCourierLocation(locData as CourierLocationRow);
-      } else if (!locData) {
-        setCourierLocation(null);
-      }
     } catch (err) {
       if (!mountedRef.current || gen !== fetchGenRef.current) return;
       setError(
@@ -147,16 +138,6 @@ export default function CustomerOrderDetailScreen() {
             }
           }
         )
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'courier_locations', filter: `order_id=eq.${id}` },
-          payload => {
-            if (cancelled) return;
-            if (payload.new && typeof payload.new === 'object') {
-              setCourierLocation(payload.new as CourierLocationRow);
-            }
-          }
-        )
         .subscribe(status => {
           if (cancelled) return;
           if (status === 'SUBSCRIBED') {
@@ -221,18 +202,6 @@ export default function CustomerOrderDetailScreen() {
         <Pressable style={styles.refreshInline} onPress={() => void fetchSnapshot({ force: true })}>
           <Text style={styles.refreshInlineText}>Rifresko porosinë</Text>
         </Pressable>
-
-        {status === 'on_the_way' && courierLocation ? (
-          <View style={styles.card}>
-            <Text style={styles.section}>Lokacioni i korrierit (simulim)</Text>
-            <Text style={styles.line}>
-              {courierLocation.latitude.toFixed(5)}, {courierLocation.longitude.toFixed(5)}
-            </Text>
-            <Text style={styles.lineMuted}>
-              Përditësuar: {new Date(courierLocation.updated_at).toLocaleTimeString('sq-AL')}
-            </Text>
-          </View>
-        ) : null}
 
         <View style={styles.card}>
           <Text style={styles.section}>Dorëzimi</Text>

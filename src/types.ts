@@ -1,3 +1,5 @@
+import type { Product } from '@/types/product';
+
 export type UserRole = 'customer' | 'restaurant_admin' | 'driver';
 
 export type Profile = {
@@ -7,16 +9,12 @@ export type Profile = {
   phone: string | null;
 };
 
-export type MenuItem = {
-  id: string;
-  name: string;
-  description: string;
-  ingredients: string;
-  priceCents: number;
-  category: string;
-  image: string;
+export type { Product } from '@/types/product';
+export { effectivePriceCents } from '@/types/product';
+
+export type MenuItem = Product & {
+  image?: string;
   tag?: string;
-  isAvailable: boolean;
 };
 
 export type Restaurant = {
@@ -38,20 +36,21 @@ export type Restaurant = {
 export type CartItem = MenuItem & {
   quantity: number;
   restaurantId: string;
+  note?: string;
 };
 
 export type OrderStatus =
   | 'pending'
-  | 'confirmed'
   | 'preparing'
   | 'ready_for_delivery'
   | 'on_the_way'
   | 'delivered'
   | 'cancelled';
 
+export type FulfillmentType = 'delivery' | 'pickup';
+
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pending: 'Në pritje',
-  confirmed: 'E konfirmuar',
   preparing: 'Në përgatitje',
   ready_for_delivery: 'Gati për dërgesë',
   on_the_way: 'Në rrugë',
@@ -62,7 +61,6 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 /** Hapat e shfaqur në stepper për klientin (pa anulim). */
 export const ORDER_TRACKING_STEPS: OrderStatus[] = [
   'pending',
-  'confirmed',
   'preparing',
   'ready_for_delivery',
   'on_the_way',
@@ -74,8 +72,9 @@ export type OrderRow = {
   user_id: string;
   customer_name: string;
   customer_phone: string;
-  delivery_address: string;
+  delivery_address: string | null;
   delivery_instructions: string | null;
+  fulfillment_type: FulfillmentType;
   payment_method: string;
   status: OrderStatus;
   subtotal_cents: number;
@@ -102,6 +101,7 @@ export type OrderItemRow = {
   unit_price_cents: number;
   quantity: number;
   line_total_cents: number;
+  note: string | null;
 };
 
 export type ProductRow = {

@@ -20,17 +20,13 @@ import { useProfile } from '@/hooks/use-profile';
 import {
   claimOrder,
   listAvailableDeliveryOrders,
-  listMyActiveClaimedOrders,
   type AvailableDeliveryOrder,
-  type ClaimedActiveOrder,
 } from '@/lib/courier';
-import { ORDER_STATUS_LABELS, type OrderStatus } from '@/types';
 
 export default function CourierAvailableOrdersScreen() {
   const { user } = useSesioni();
   const { profile } = useProfile();
   const [available, setAvailable] = useState<AvailableDeliveryOrder[]>([]);
-  const [active, setActive] = useState<ClaimedActiveOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,15 +38,11 @@ export default function CourierAvailableOrdersScreen() {
     if (!user?.id) {
       setError('Sesioni nuk u gjet.');
       setAvailable([]);
-      setActive([]);
       setLoading(false);
       return;
     }
 
-    const [availableResult, activeResult] = await Promise.all([
-      listAvailableDeliveryOrders(),
-      listMyActiveClaimedOrders(user.id),
-    ]);
+    const availableResult = await listAvailableDeliveryOrders();
 
     if (!availableResult.ok) {
       setError(availableResult.error);
@@ -58,12 +50,6 @@ export default function CourierAvailableOrdersScreen() {
     } else {
       setError(null);
       setAvailable(availableResult.data);
-    }
-
-    if (activeResult.ok) {
-      setActive(activeResult.data);
-    } else if (availableResult.ok) {
-      setError(activeResult.error);
     }
 
     setLoading(false);
@@ -94,15 +80,6 @@ export default function CourierAvailableOrdersScreen() {
     router.push(`/(courier)/order/${orderId}` as Href);
   };
 
-  const openOrder = (orderId: string) => {
-    router.push(`/(courier)/order/${orderId}` as Href);
-  };
-
-  const statusLabel = (status: string) => {
-    const key = status as OrderStatus;
-    return ORDER_STATUS_LABELS[key] ?? status;
-  };
-
   const listHeader = (
     <View style={styles.headerBlock}>
       <View style={styles.heroCard}>
@@ -114,29 +91,6 @@ export default function CourierAvailableOrdersScreen() {
         </Text>
         <ButoniDil confirm style={styles.logoutBtn} />
       </View>
-
-      <Text style={styles.sectionTitle}>Dërgesat e mia</Text>
-      {loading ? null : active.length === 0 ? (
-        <View style={styles.emptySection}>
-          <Text style={styles.muted}>Nuk ke dërgesa aktive tani.</Text>
-        </View>
-      ) : (
-        active.map(item => (
-          <Pressable key={item.id} style={styles.activeCard} onPress={() => openOrder(item.id)}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.meta}>Porosi #{item.id.slice(0, 8)}</Text>
-              <View style={styles.statusPill}>
-                <Text style={styles.statusPillText}>{statusLabel(item.status)}</Text>
-              </View>
-            </View>
-            <Text style={styles.address} numberOfLines={2}>
-              {item.delivery_address}
-            </Text>
-            <Text style={styles.total}>{formatMoney(item.total_cents)}</Text>
-            <Text style={styles.linkAction}>Hap dërgesën →</Text>
-          </Pressable>
-        ))
-      )}
 
       <Text style={[styles.sectionTitle, styles.sectionTitleSpaced]}>Të lira për marrje</Text>
       <Text style={styles.hint}>
@@ -156,7 +110,7 @@ export default function CourierAvailableOrdersScreen() {
     );
   }
 
-  if (error && available.length === 0 && active.length === 0) {
+  if (error && available.length === 0) {
     return (
       <SafeAreaView style={styles.safe} edges={['bottom']}>
         <ScrollView contentContainerStyle={styles.errorScroll}>
