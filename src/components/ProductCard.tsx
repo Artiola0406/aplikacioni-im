@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import ProductImage from '@/components/ProductImage';
 import { effectivePriceCents, formatEuro } from '@/lib';
-import { radius, shadow, spacing, useAppTheme } from '@/theme';
+import { radius, shadows, spacing, useTheme } from '@/theme';
 import type { Product } from '@/types';
 
 type Item = Product & { image?: string };
@@ -15,19 +15,19 @@ type Props = {
 };
 
 export function ProductCardSkeleton() {
-  const theme = useAppTheme();
+  const theme = useTheme();
   return (
-    <View style={[styles.card, shadow.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <View style={[styles.skeletonImage, { backgroundColor: theme.skeleton }]} />
-      <View style={[styles.skeletonLine, styles.skeletonLineWide, { backgroundColor: theme.skeleton }]} />
-      <View style={[styles.skeletonLine, { backgroundColor: theme.skeletonHighlight }]} />
-      <View style={[styles.skeletonLine, styles.skeletonLineShort, { backgroundColor: theme.skeleton }]} />
+    <View style={[styles.card, shadows.small, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <View style={[styles.skeletonImage, { backgroundColor: theme.surfaceMuted }]} />
+      <View style={[styles.skeletonLine, styles.skeletonLineWide, { backgroundColor: theme.surfaceMuted }]} />
+      <View style={[styles.skeletonLine, { backgroundColor: theme.primarySurface }]} />
+      <View style={[styles.skeletonLine, styles.skeletonLineShort, { backgroundColor: theme.surfaceMuted }]} />
     </View>
   );
 }
 
 export default function ProductCard({ item, onPress, onAdd }: Props) {
-  const theme = useAppTheme();
+  const theme = useTheme();
   const unavailable = !item.isAvailable;
   const isOffer = item.isOffer && item.offerPriceCents !== null;
   const effective = effectivePriceCents(item);
@@ -37,7 +37,7 @@ export default function ProductCard({ item, onPress, onAdd }: Props) {
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
-        shadow.card,
+        shadows.small,
         {
           backgroundColor: theme.surface,
           borderColor: theme.border,
@@ -47,14 +47,14 @@ export default function ProductCard({ item, onPress, onAdd }: Props) {
       ]}
     >
       <View>
-        <ProductImage uri={item.imageUrl || item.image} borderRadius={radius.md} />
+        <ProductImage uri={item.imageUrl || item.image} borderRadius={radius.medium} />
         {isOffer ? (
           <View style={[styles.offerBadge, { backgroundColor: theme.primary }]}>
             <Text style={[styles.offerBadgeText, { color: theme.onPrimary }]}>Ofertë</Text>
           </View>
         ) : null}
         {unavailable ? (
-          <View style={[styles.unavailableBadge, { backgroundColor: theme.unavailable }]}>
+          <View style={[styles.unavailableBadge, { backgroundColor: theme.textSecondary }]}>
             <Text style={[styles.unavailableText, { color: theme.onPrimary }]}>Nuk ka</Text>
           </View>
         ) : null}
@@ -70,7 +70,7 @@ export default function ProductCard({ item, onPress, onAdd }: Props) {
       <View style={styles.footer}>
         <View style={styles.priceCol}>
           {isOffer ? (
-            <Text style={[styles.oldPrice, { color: theme.textMuted }]}>
+            <Text style={[styles.oldPrice, { color: theme.textSecondary }]}>
               {formatEuro(item.priceCents)}
             </Text>
           ) : null}
@@ -97,7 +97,7 @@ export default function ProductCard({ item, onPress, onAdd }: Props) {
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    borderRadius: radius.lg,
+    borderRadius: radius.large,
     borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.sm,
     marginBottom: spacing.md,
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   addBtn: {
     width: 36,
     height: 36,
-    borderRadius: radius.pill,
+    borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: spacing.xs,
     left: spacing.xs,
-    borderRadius: radius.pill,
+    borderRadius: radius.round,
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
   },
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: spacing.xs,
     right: spacing.xs,
-    borderRadius: radius.pill,
+    borderRadius: radius.round,
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
   },
@@ -160,11 +160,11 @@ const styles = StyleSheet.create({
   skeletonImage: {
     width: '100%',
     aspectRatio: 1,
-    borderRadius: radius.md,
+    borderRadius: radius.medium,
   },
   skeletonLine: {
     height: 10,
-    borderRadius: radius.sm,
+    borderRadius: radius.small,
     marginTop: spacing.sm,
   },
   skeletonLineWide: { width: '85%' },

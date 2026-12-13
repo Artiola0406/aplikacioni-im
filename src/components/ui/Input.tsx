@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
+import { useState } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -7,78 +8,97 @@ import {
   TextInput,
   View,
   type TextInputProps,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
 } from 'react-native';
 
-import { radius, spacing, useAppTheme } from '@/theme';
+import { radius, spacing, typography, useTheme } from '@/theme';
 
-type Props = TextInputProps & {
+type IconName = ComponentProps<typeof Ionicons>['name'];
+
+type Props = Omit<TextInputProps, 'style'> & {
   label: string;
-  icon: ComponentProps<typeof Ionicons>['name'];
   error?: string;
-  rightIcon?: ComponentProps<typeof Ionicons>['name'];
-  onRightPress?: () => void;
-  rightAccessibilityLabel?: string;
+  icon?: IconName;
+  trailingIcon?: IconName;
+  onTrailingIconPress?: () => void;
+  trailingAccessibilityLabel?: string;
+  inputStyle?: StyleProp<TextStyle>;
+  containerStyle?: StyleProp<ViewStyle>;
 };
 
 export default function Input({
   label,
-  icon,
   error,
-  rightIcon,
-  onRightPress,
-  rightAccessibilityLabel,
+  icon,
+  trailingIcon,
+  onTrailingIconPress,
+  trailingAccessibilityLabel,
+  inputStyle,
+  containerStyle,
+  onFocus,
+  onBlur,
   ...inputProps
 }: Props) {
-  const theme = useAppTheme();
+  const theme = useTheme();
+  const [focused, setFocused] = useState(false);
 
   return (
-    <View style={styles.field}>
+    <View style={[styles.container, containerStyle]}>
       <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
       <View
         style={[
-          styles.inputWrap,
+          styles.inputContainer,
           {
             backgroundColor: theme.surface,
-            borderColor: error ? theme.danger : theme.border,
+            borderColor: error ? theme.error : focused ? theme.primary : theme.border,
           },
         ]}
       >
-        <Ionicons name={icon} size={20} color={theme.textSecondary} />
+        {icon ? <Ionicons name={icon} size={20} color={theme.textSecondary} /> : null}
         <TextInput
-          placeholderTextColor={theme.textMuted}
+          accessibilityLabel={label}
+          placeholderTextColor={theme.textSecondary}
+          onFocus={event => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={event => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
           {...inputProps}
-          style={[styles.input, { color: theme.text }]}
+          style={[styles.input, { color: theme.text }, inputStyle]}
         />
-        {rightIcon && onRightPress ? (
+        {trailingIcon ? (
           <Pressable
-            onPress={onRightPress}
             accessibilityRole="button"
-            accessibilityLabel={rightAccessibilityLabel}
-            hitSlop={spacing.sm}
-            style={styles.rightAction}
+            accessibilityLabel={trailingAccessibilityLabel}
+            onPress={onTrailingIconPress}
+            hitSlop={8}
           >
-            <Ionicons name={rightIcon} size={20} color={theme.textSecondary} />
+            <Ionicons name={trailingIcon} size={20} color={theme.textSecondary} />
           </Pressable>
         ) : null}
       </View>
-      {error ? <Text style={[styles.error, { color: theme.danger }]}>{error}</Text> : null}
+      {error ? <Text style={[styles.error, { color: theme.error }]}>{error}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { marginBottom: spacing.lg },
-  label: { fontSize: 15, fontWeight: '600', marginBottom: spacing.sm },
-  inputWrap: {
-    minHeight: spacing.xxl * 2,
+  container: { gap: spacing.xs },
+  label: { fontSize: typography.size.small, fontWeight: typography.weight.semibold },
+  inputContainer: {
+    minHeight: 50,
+    borderWidth: 1,
+    borderRadius: radius.medium,
+    paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
   },
-  input: { flex: 1, fontSize: 16, paddingVertical: spacing.md },
-  rightAction: { padding: spacing.xs },
-  error: { fontSize: 13, marginTop: spacing.xs },
+  input: { flex: 1, minHeight: 48, paddingVertical: spacing.sm, fontSize: typography.size.body },
+  error: { fontSize: typography.size.caption },
 });

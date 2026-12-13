@@ -22,14 +22,14 @@ import AppLogo from '@/components/ui/AppLogo';
 import Banner from '@/components/ui/Banner';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
-import { radius, spacing, useAppTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 type Step = 1 | 2 | 3;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ForgotPasswordScreen() {
   const { session } = useSesioni();
-  const theme = useAppTheme();
+  const theme = useTheme();
   const [step, setStep] = useState<Step>(1);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -125,8 +125,8 @@ export default function ForgotPasswordScreen() {
             <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Hapi {step} nga 3</Text>
           </View>
-          <View style={[styles.card, { backgroundColor: theme.surface, borderRadius: radius.xl }]}>
-            {error ? <Banner message={error} /> : null}
+          <View style={[styles.card, { backgroundColor: theme.surface, borderRadius: radius.extraLarge }]}>
+            {error ? <Banner message={error} variant="error" /> : null}
             {finished && !session ? (
               <View style={styles.waiting}>
                 <ActivityIndicator size="large" color={theme.primary} />
@@ -214,9 +214,9 @@ export default function ForgotPasswordScreen() {
                   autoCapitalize="none"
                   autoComplete="new-password"
                   textContentType="newPassword"
-                  rightIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                  rightAccessibilityLabel={showPassword ? 'Fsheh fjalëkalimin' : 'Shfaq fjalëkalimin'}
-                  onRightPress={() => setShowPassword(value => !value)}
+                  trailingIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                  trailingAccessibilityLabel={showPassword ? 'Fsheh fjalëkalimin' : 'Shfaq fjalëkalimin'}
+                  onTrailingIconPress={() => setShowPassword(value => !value)}
                 />
                 <Input
                   label="Konfirmo fjalëkalimin"
@@ -252,7 +252,7 @@ export default function ForgotPasswordScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   container: { flex: 1 },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: spacing.screen },
+  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: spacing.md },
   hero: { alignItems: 'center', gap: spacing.md, marginBottom: spacing.xl },
   title: { fontSize: 26, fontWeight: '800', textAlign: 'center' },
   subtitle: { fontSize: 15 },

@@ -1,60 +1,61 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
-import { radius, spacing, useAppTheme } from '@/theme';
+import { radius, spacing, typography, useTheme } from '@/theme';
 
-type Props = {
+type Props = Omit<PressableProps, 'children' | 'style'> & {
   title: string;
-  onPress: () => void;
+  variant?: 'primary' | 'secondary' | 'danger';
   loading?: boolean;
-  disabled?: boolean;
-  variant?: 'primary' | 'secondary';
+  style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
 };
 
 export default function Button({
   title,
-  onPress,
+  variant = 'primary',
   loading = false,
   disabled = false,
-  variant = 'primary',
+  style,
+  textStyle,
+  ...pressableProps
 }: Props) {
-  const theme = useAppTheme();
+  const theme = useTheme();
   const isDisabled = disabled || loading;
-  const isPrimary = variant === 'primary';
-  const backgroundColor = isPrimary ? theme.primary : theme.surface;
-  const foregroundColor = isPrimary ? theme.onPrimary : theme.text;
+  const backgroundColor =
+    variant === 'primary' ? theme.primary : variant === 'danger' ? theme.error : theme.surfaceMuted;
+  const color = variant === 'secondary' ? theme.primary : theme.onPrimary;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
-      onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor, borderColor: theme.border },
-        isDisabled && styles.disabled,
-        pressed && !isDisabled && styles.pressed,
+        { backgroundColor, opacity: isDisabled ? 0.55 : pressed ? 0.82 : 1 },
+        style,
       ]}
+      {...pressableProps}
     >
-      {loading ? <ActivityIndicator color={foregroundColor} /> : null}
-      <Text style={[styles.text, { color: foregroundColor }]}>{title}</Text>
+      {loading ? <ActivityIndicator color={color} /> : null}
+      <Text style={[styles.label, { color }, textStyle]}>{title}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: spacing.xxl * 2,
-    borderWidth: 1,
-    borderRadius: radius.md,
+    minHeight: 48,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.medium,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
   },
-  text: { fontSize: 16, fontWeight: '700' },
-  disabled: { opacity: 0.6 },
-  pressed: { opacity: 0.8 },
+  label: {
+    fontSize: typography.size.body,
+    fontWeight: typography.weight.bold,
+  },
 });

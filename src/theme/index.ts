@@ -1,24 +1,36 @@
-import { useColorScheme } from 'react-native';
+import { colors } from './colors';
+import { radius as themeRadius, spacing as themeSpacing } from './tokens';
+import { useTheme } from './useTheme';
 
-import { brand, palette, type AppPalette } from './colors';
-import { radius, shadow, spacing } from './spacing';
+export { colors };
+export type { ThemeColor, ThemeColors, ThemeMode } from './colors';
+export { fonts, shadows, typography } from './tokens';
+export { useTheme };
 
-export { brand, palette, radius, shadow, spacing };
-export type { AppPalette };
+export const radius = {
+  ...themeRadius,
+  md: themeRadius.medium,
+  lg: themeRadius.large,
+  pill: themeRadius.round,
+} as const;
 
-export function getTheme(scheme: 'light' | 'dark' | null | undefined) {
-  const mode = scheme === 'dark' ? 'dark' : 'light';
+export const spacing = {
+  ...themeSpacing,
+  screen: themeSpacing.md,
+} as const;
+
+export function useAppTheme() {
+  const theme = useTheme();
   return {
-    ...palette[mode],
-    scheme: mode,
-    primary: brand.primary,
-    accent: brand.accent,
+    ...theme,
+    danger: theme.error,
+    dangerSurface: theme.errorSurface,
+    textMuted: theme.textSecondary,
+    chip: theme.surfaceMuted,
+    chipText: theme.textSecondary,
+    offerSurface: theme.primarySurface,
+    unavailable: theme.textSecondary,
+    skeleton: theme.surfaceMuted,
+    skeletonHighlight: theme.primarySurface,
   };
-}
-
-export type AppTheme = ReturnType<typeof getTheme>;
-
-export function useAppTheme(): AppTheme {
-  const scheme = useColorScheme();
-  return getTheme(scheme);
 }

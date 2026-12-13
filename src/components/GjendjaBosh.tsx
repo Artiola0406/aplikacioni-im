@@ -1,6 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import EmptyState from '@/components/ui/EmptyState';
 
 type Props = {
   icon?: ComponentProps<typeof Ionicons>['name'];
@@ -17,24 +18,5 @@ export default function GjendjaBosh({
   buttonText,
   onPress,
 }: Props) {
-  return (
-    <View style={styles.container}>
-      <Ionicons name={icon} size={58} color="#9CA3AF" />
-      <Text style={styles.title}>{title}</Text>
-      {description ? <Text style={styles.description}>{description}</Text> : null}
-      {buttonText && onPress ? (
-        <Pressable style={styles.button} onPress={onPress}>
-          <Text style={styles.buttonText}>{buttonText}</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
+  return <EmptyState icon={icon} title={title} description={description} buttonText={buttonText} onPress={onPress} />;
 }
-
-const styles = StyleSheet.create({
-  container: { alignItems: 'center', backgroundColor: '#fff', borderRadius: 20, padding: 28, marginTop: 12 },
-  title: { marginTop: 14, fontSize: 18, fontWeight: '800', color: '#111827', textAlign: 'center' },
-  description: { marginTop: 8, color: '#6B7280', textAlign: 'center' },
-  button: { marginTop: 18, backgroundColor: '#111827', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 12 },
-  buttonText: { color: '#fff', fontWeight: '800' },
-});
