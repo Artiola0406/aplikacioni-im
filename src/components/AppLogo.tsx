@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-const LOGO_SOURCE = require('../../assets/images/logo.png.png');
+const LOGO_SOURCE = require('../../assets/images/logo.png');
 
 type Props = {
   size?: number;
