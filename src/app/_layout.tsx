@@ -62,8 +62,8 @@ function RootStack() {
       <Stack.Screen name="explore" />
       <Stack.Screen name="login" />
       <Stack.Screen name="register" />
+      <Stack.Screen name="checkout" />
       <Stack.Protected guard={session !== null}>
-        <Stack.Screen name="checkout" />
         <Stack.Screen name="shto-produkt" />
       </Stack.Protected>
     </Stack>

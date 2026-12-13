@@ -1,7 +1,9 @@
-import { router } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { Redirect, router } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,232 +17,530 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/context/auth-context';
 import { useCart } from '@/context/cart-context';
-import { formatMoney, RESTAURANT } from '@/config/restaurant';
+import GjendjaBosh from '@/components/GjendjaBosh';
+import Banner from '@/components/ui/Banner';
+import { MINIMUM_ORDER_CENTS, RESTAURANT } from '@/config/restaurant';
+import { useNetworkState } from '@/hooks/use-network-state';
+import { useRestaurant } from '@/lib/restaurant';
+import { formatEuro } from '@/lib';
 import { createOrderFromCart } from '@/lib/orders';
+import { supabase } from '@/lib/supabase';
+import { radius, spacing, useAppTheme } from '@/theme';
+import { effectivePriceCents, type FulfillmentType } from '@/types';
+
+type CheckoutField = 'name' | 'phone' | 'address';
+
+function createIdempotencyKey(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === 'function') {
+    return cryptoApi.randomUUID();
+  }
+
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, character => {
+    const random = Math.floor(Math.random() * 16);
+    const value = character === 'x' ? random : (random & 0x3) | 0x8;
+    return value.toString(16);
+  });
+}
+
+function friendlyOrderError(message: string): string {
+  const normalized = message.toLocaleLowerCase('sq');
+
+  if (normalized.includes('restoranti') && normalized.includes('mbyll')) {
+    return 'Restoranti është mbyllur. Porosia nuk u dërgua.';
+  }
+  if (normalized.includes('minimum') || normalized.includes('porosia minimale')) {
+    return `Porosia minimale është ${formatEuro(MINIMUM_ORDER_CENTS)}.`;
+  }
+  if (
+    normalized.includes('disponueshëm') ||
+    normalized.includes('disponueshme') ||
+    normalized.includes('unavailable')
+  ) {
+    return 'Një produkt në shportë nuk është më i disponueshëm. Hiqe nga shporta dhe provo përsëri.';
+  }
+  if (normalized.includes('internet') || normalized.includes('network') || normalized.includes('fetch')) {
+    return 'Porosia nuk u dërgua. Kontrollo lidhjen me internetin dhe provo përsëri.';
+  }
+  if (normalized.includes('emri')) return 'Emri duhet të ketë të paktën 2 karaktere.';
+  if (normalized.includes('telefon')) return 'Telefoni duhet të përmbajë të paktën 8 shifra.';
+  if (normalized.includes('adres')) return 'Adresa duhet të ketë të paktën 5 karaktere.';
+  if (normalized.includes('kyçur') || normalized.includes('hyr')) {
+    return 'Hyr në llogari për të përfunduar porosinë.';
+  }
+
+  return 'Porosia nuk u dërgua për shkak të një gabimi të panjohur. Provo përsëri.';
+}
 
 export default function CheckoutScreen() {
-  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { isAuthenticated, loading: authLoading, user } = useAuth();
   const { items, clearCart, subtotalCents, isHydrated } = useCart();
+  const { isConnected } = useNetworkState();
+  const restaurant = useRestaurant();
+  const theme = useAppTheme();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
-  const [notes, setNotes] = useState('');
+  const [instructions, setInstructions] = useState('');
+  const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>('delivery');
+  const [saveAddress, setSaveAddress] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [profileNotice, setProfileNotice] = useState<string | null>(null);
+  const [touched, setTouched] = useState<Record<CheckoutField, boolean>>({
+    name: false,
+    phone: false,
+    address: false,
+  });
   const submittingRef = useRef(false);
-  const idempotencyRef = useRef<string | undefined>(undefined);
+  const idempotencyRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
+  const cartFingerprint = useMemo(
+    () =>
+      JSON.stringify(
+        items.map(item => [
+          item.id,
+          item.quantity,
+          effectivePriceCents(item),
+          item.note?.trim() ?? '',
+        ])
+      ),
+    [items]
+  );
   const deliveryFeeCents = RESTAURANT.deliveryFeeCents;
   const totalCents = subtotalCents + deliveryFeeCents;
+  const isClosed = restaurant.settings?.is_open === false;
+  const unavailableItems = items.filter(item => !item.isAvailable);
 
-  const canSubmit = useMemo(
-    () => isHydrated && items.length > 0 && !submitting,
-    [isHydrated, items.length, submitting]
-  );
+  const nameError =
+    touched.name && Array.from(name.trim()).length < 2
+      ? 'Emri duhet të ketë të paktën 2 karaktere.'
+      : null;
+  const phoneError =
+    touched.phone && phone.replace(/\D/g, '').length < 8
+      ? 'Telefoni duhet të përmbajë të paktën 8 shifra.'
+      : null;
+  const addressError =
+    fulfillmentType === 'delivery' &&
+    touched.address &&
+    Array.from(address.trim()).length < 5
+      ? 'Adresa duhet të ketë të paktën 5 karaktere.'
+      : null;
+  const formIsValid =
+    Array.from(name.trim()).length >= 2 &&
+    phone.replace(/\D/g, '').length >= 8 &&
+    (fulfillmentType === 'pickup' || Array.from(address.trim()).length >= 5);
 
-  const validateForm = () => {
-    if (Array.from(name.trim()).length < 2) {
-      setFormError('Emri duhet të ketë të paktën 2 karaktere.');
-      return false;
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const userId = user.id;
+
+    async function loadProfile() {
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('full_name, phone, default_address')
+          .eq('id', userId)
+          .maybeSingle();
+
+        if (!active) return;
+        if (error) {
+          setProfileNotice('Të dhënat e profilit nuk u ngarkuan. Mund t’i plotësosh vetë.');
+          return;
+        }
+
+        if (!data) return;
+        setName(current => (current.trim() ? current : data.full_name?.trim() ?? ''));
+        setPhone(current => (current.trim() ? current : data.phone?.trim() ?? ''));
+        setAddress(current => (current.trim() ? current : data.default_address?.trim() ?? ''));
+      } catch {
+        if (active) {
+          setProfileNotice('Të dhënat e profilit nuk u ngarkuan. Mund t’i plotësosh vetë.');
+        }
+      }
     }
-    if (!phone.trim() || phone.replace(/\D/g, '').length < 8) {
-      setFormError('Telefoni duhet të përmbajë të paktën 8 shifra.');
-      return false;
-    }
-    if (Array.from(address.trim()).length < 5) {
-      setFormError('Adresa duhet të ketë të paktën 5 karaktere.');
-      return false;
-    }
-    setFormError(null);
-    return true;
+
+    void loadProfile();
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  const markTouched = (field: CheckoutField) => {
+    setTouched(current => ({ ...current, [field]: true }));
   };
 
-  const handleSubmit = async () => {
-    if (submittingRef.current) return;
-    if (authLoading) return;
-    if (!isAuthenticated) {
-      Alert.alert('Kërkohet hyrja', 'Hyr për të vazhduar me porosinë.', [
-        { text: 'Anulo', style: 'cancel' },
-        { text: 'Hyr', onPress: () => router.push({ pathname: '/login', params: { redirect: '/checkout' } }) },
-      ]);
-      return;
-    }
-    if (items.length === 0) {
-      setFormError('Shporta është bosh. Shto produkte para se të porositësh.');
-      return;
-    }
-    if (!validateForm()) return;
+  const canSubmit =
+    isHydrated &&
+    items.length > 0 &&
+    subtotalCents >= MINIMUM_ORDER_CENTS &&
+    formIsValid &&
+    !submitting &&
+    isConnected &&
+    !restaurant.loading &&
+    !restaurant.error &&
+    restaurant.settings !== null &&
+    !isClosed &&
+    unavailableItems.length === 0;
 
-    const idempotencyKey =
-      idempotencyRef.current ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    idempotencyRef.current = idempotencyKey;
+  useEffect(() => {
+    if (idempotencyRef.current?.fingerprint !== cartFingerprint) {
+      idempotencyRef.current = null;
+    }
+  }, [cartFingerprint]);
+
+  const handleSubmit = async () => {
+    if (submittingRef.current || !canSubmit) return;
 
     submittingRef.current = true;
     setSubmitting(true);
     setFormError(null);
+
+    const currentAttempt =
+      idempotencyRef.current?.fingerprint === cartFingerprint
+        ? idempotencyRef.current
+        : { fingerprint: cartFingerprint, key: createIdempotencyKey() };
+    idempotencyRef.current = currentAttempt;
+
     try {
       const result = await createOrderFromCart({
         items,
-        customerName: name,
-        customerPhone: phone,
-        deliveryAddress: address,
-        deliveryInstructions: notes,
-        idempotencyKey,
+        customerName: name.trim(),
+        customerPhone: phone.trim(),
+        deliveryAddress: fulfillmentType === 'delivery' ? address.trim() : '',
+        deliveryInstructions: instructions.trim() || undefined,
+        fulfillmentType,
+        idempotencyKey: currentAttempt.key,
       });
 
       if (!result.ok) {
-        setFormError(result.error);
+        setFormError(friendlyOrderError(result.error));
         return;
       }
 
+      idempotencyRef.current = null;
+      let addressSaveFailed = false;
+      if (saveAddress && fulfillmentType === 'delivery' && user) {
+        try {
+          const { error } = await supabase
+            .from('profiles')
+            .update({ default_address: address.trim() })
+            .eq('id', user.id);
+          addressSaveFailed = error !== null;
+        } catch {
+          addressSaveFailed = true;
+        }
+      }
+
       const cartCleared = await clearCart();
-      idempotencyRef.current = undefined;
       const openOrder = () =>
         router.replace({ pathname: '/order/[id]', params: { id: result.orderId } });
+      const warnings: string[] = [];
 
-      if (cartCleared) {
-        openOrder();
-      } else {
+      if (!cartCleared) warnings.push('Shporta nuk u pastrua në pajisje.');
+      if (addressSaveFailed) warnings.push('Adresa nuk u ruajt në profil.');
+
+      if (warnings.length > 0) {
         Alert.alert(
           'Porosia u regjistrua',
-          'Porosia u krijua, por shporta nuk mund të pastrohej në pajisje.',
+          warnings.join(' '),
           [{ text: 'Shiko porosinë', onPress: openOrder }]
         );
+      } else {
+        openOrder();
       }
     } catch (error) {
-      setFormError(
-        error instanceof Error
-          ? error.message
-          : 'Porosia nuk u dërgua. Kontrollo lidhjen dhe provo përsëri.'
-      );
+      const message = error instanceof Error ? error.message : '';
+      setFormError(friendlyOrderError(message));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
     }
   };
 
-  if (!authLoading && !isAuthenticated) {
+  if (authLoading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.authGate}>
-          <Text style={styles.title}>Pagesa</Text>
-          <Text style={styles.authText}>Duhet të hysh për të përfunduar porosinë.</Text>
-          <Pressable style={styles.confirmButton} onPress={() => router.push('/login')}>
-            <Text style={styles.confirmText}>Hyr</Text>
-          </Pressable>
-        </View>
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+        <ActivityIndicator size="large" color={theme.primary} />
       </SafeAreaView>
     );
   }
 
+  if (!isAuthenticated) {
+    return <Redirect href={{ pathname: '/login', params: { redirect: '/checkout' } }} />;
+  }
+
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.container}
+      >
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.backButton}>
-            <Text style={styles.backText}>←</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Kthehu"
+            onPress={() => router.back()}
+            style={[styles.backButton, { backgroundColor: theme.surface }]}
+          >
+            <Ionicons name="arrow-back" size={22} color={theme.text} />
           </Pressable>
-          <Text style={styles.title}>Pagesa</Text>
-          <View style={styles.dotButton} />
+          <Text style={[styles.title, { color: theme.text }]}>Përfundo porosinë</Text>
+          <View style={styles.headerSpacer} />
         </View>
 
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {items.length === 0 ? (
-            <View style={styles.sectionCard}>
-              <Text style={styles.sectionTitle}>Shporta është bosh</Text>
-              <Text style={styles.authText}>Shto produkte për të vazhduar me porosinë.</Text>
-              <Pressable style={styles.confirmButton} onPress={() => router.replace('/(tabs)/home')}>
-                <Text style={styles.confirmText}>Kthehu te menyja</Text>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          {!isConnected ? (
+            <Banner
+              message="Nuk ka lidhje me internetin. Lidhu me internetin për të bërë porosinë."
+            />
+          ) : null}
+          {isClosed ? <Banner message="Restoranti është mbyllur." /> : null}
+          {restaurant.error && !restaurant.settings ? (
+            <View>
+              <Banner message="Nuk mund të kontrollohet gjendja e restorantit. Provo përsëri." />
+              <Pressable onPress={restaurant.refetch} style={styles.retryButton}>
+                <Text style={[styles.retryText, { color: theme.primary }]}>Provo përsëri</Text>
               </Pressable>
             </View>
+          ) : null}
+          {profileNotice ? <Banner message={profileNotice} variant="info" /> : null}
+          {items.length > 0 && subtotalCents < MINIMUM_ORDER_CENTS ? (
+            <Banner
+              message={`Porosia minimale është ${formatEuro(MINIMUM_ORDER_CENTS)}.`}
+            />
+          ) : null}
+          {unavailableItems.length > 0 ? (
+            <Banner
+              message="Një produkt në shportë nuk është më i disponueshëm. Hiqe nga shporta dhe provo përsëri."
+            />
+          ) : null}
+
+          {items.length === 0 ? (
+            <GjendjaBosh
+              title="Shporta është bosh"
+              description="Shto produkte për të vazhduar me porosinë."
+              buttonText="Shiko menynë"
+              onPress={() => router.replace('/(tabs)/home')}
+            />
           ) : (
             <>
-              <View style={styles.sectionCard}>
-                <Text style={styles.sectionTitle}>Mënyra e pagesës</Text>
-                <View style={[styles.paymentOption, styles.paymentOptionActive]}>
-                  <View style={[styles.radio, styles.radioActive]} />
-                  <Text style={styles.paymentText}>Para në dorë gjatë dorëzimit</Text>
+              <View style={[styles.sectionCard, { backgroundColor: theme.surface }]}>
+                <Text style={[styles.sectionTitle, { color: theme.text }]}>Marrja e porosisë</Text>
+                <View style={styles.fulfillmentOptions}>
+                  {([
+                    ['delivery', 'Dërgesë'],
+                    ['pickup', 'Marrje në lokal'],
+                  ] as const).map(([type, label]) => {
+                    const selected = fulfillmentType === type;
+                    return (
+                      <Pressable
+                        key={type}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: selected }}
+                        onPress={() => {
+                          setFulfillmentType(type);
+                          setFormError(null);
+                        }}
+                        style={[
+                          styles.fulfillmentOption,
+                          {
+                            backgroundColor: selected ? theme.offerSurface : theme.chip,
+                            borderColor: selected ? theme.primary : theme.border,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name={selected ? 'radio-button-on' : 'radio-button-off'}
+                          size={20}
+                          color={selected ? theme.primary : theme.textMuted}
+                        />
+                        <Text style={[styles.fulfillmentText, { color: theme.text }]}>
+                          {label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
                 </View>
               </View>
 
-              <View style={styles.sectionCard}>
-                <Text style={styles.sectionTitle}>Dorëzimi</Text>
-                <View style={styles.addressBox}>
+              <View style={[styles.sectionCard, { backgroundColor: theme.surface }]}>
+                <Text style={[styles.sectionTitle, { color: theme.text }]}>Pagesa</Text>
+                <View
+                  style={[
+                    styles.paymentOption,
+                    { backgroundColor: theme.chip, borderColor: theme.border },
+                  ]}
+                >
+                  <Ionicons name="cash-outline" size={22} color={theme.primary} />
+                  <Text style={[styles.paymentText, { color: theme.text }]}>
+                    Para në dorë
+                  </Text>
+                </View>
+              </View>
+
+              <View style={[styles.sectionCard, { backgroundColor: theme.surface }]}>
+                <Text style={[styles.sectionTitle, { color: theme.text }]}>
+                  Të dhënat e klientit
+                </Text>
+                <View style={styles.inputGroup}>
                   <TextInput
+                    accessibilityLabel="Emri i plotë"
                     value={name}
                     onChangeText={value => {
                       setName(value);
                       setFormError(null);
                     }}
+                    onBlur={() => markTouched('name')}
                     placeholder="Emri i plotë"
-                    style={styles.input}
+                    placeholderTextColor={theme.textMuted}
+                    style={[
+                      styles.input,
+                      { backgroundColor: theme.chip, color: theme.text, borderColor: theme.border },
+                    ]}
+                    returnKeyType="next"
                   />
+                  {nameError ? <Text style={[styles.fieldError, { color: theme.danger }]}>{nameError}</Text> : null}
+
                   <TextInput
+                    accessibilityLabel="Telefoni"
                     value={phone}
                     onChangeText={value => {
                       setPhone(value);
                       setFormError(null);
                     }}
+                    onBlur={() => markTouched('phone')}
                     placeholder="Telefoni"
+                    placeholderTextColor={theme.textMuted}
                     keyboardType="phone-pad"
-                    style={styles.input}
+                    style={[
+                      styles.input,
+                      { backgroundColor: theme.chip, color: theme.text, borderColor: theme.border },
+                    ]}
+                    returnKeyType={fulfillmentType === 'delivery' ? 'next' : 'done'}
                   />
+                  {phoneError ? <Text style={[styles.fieldError, { color: theme.danger }]}>{phoneError}</Text> : null}
+
+                  {fulfillmentType === 'delivery' ? (
+                    <>
+                      <TextInput
+                        accessibilityLabel="Adresa e dorëzimit"
+                        value={address}
+                        onChangeText={value => {
+                          setAddress(value);
+                          setFormError(null);
+                        }}
+                        onBlur={() => markTouched('address')}
+                        placeholder="Adresa e dorëzimit"
+                        placeholderTextColor={theme.textMuted}
+                        style={[
+                          styles.input,
+                          { backgroundColor: theme.chip, color: theme.text, borderColor: theme.border },
+                        ]}
+                        returnKeyType="next"
+                      />
+                      {addressError ? <Text style={[styles.fieldError, { color: theme.danger }]}>{addressError}</Text> : null}
+
+                      <Pressable
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: saveAddress }}
+                        onPress={() => setSaveAddress(current => !current)}
+                        style={styles.saveAddressOption}
+                      >
+                        <Ionicons
+                          name={saveAddress ? 'checkbox' : 'square-outline'}
+                          size={20}
+                          color={saveAddress ? theme.primary : theme.textMuted}
+                        />
+                        <Text style={[styles.saveAddressText, { color: theme.textSecondary }]}>
+                          Ruaj adresën në profil
+                        </Text>
+                      </Pressable>
+                    </>
+                  ) : null}
+
                   <TextInput
-                    value={address}
-                    onChangeText={value => {
-                      setAddress(value);
-                      setFormError(null);
-                    }}
-                    placeholder="Adresa e dorëzimit"
-                    style={styles.input}
-                  />
-                  <TextInput
-                    value={notes}
-                    onChangeText={setNotes}
+                    accessibilityLabel="Udhëzime shtesë"
+                    value={instructions}
+                    onChangeText={setInstructions}
                     placeholder="Udhëzime shtesë (opsionale)"
-                    style={styles.input}
+                    placeholderTextColor={theme.textMuted}
+                    style={[
+                      styles.input,
+                      { backgroundColor: theme.chip, color: theme.text, borderColor: theme.border },
+                    ]}
                   />
                 </View>
               </View>
 
-              <View style={styles.sectionCard}>
-                <Text style={styles.sectionTitle}>Përmbledhja e porosisë</Text>
+              <View style={[styles.sectionCard, { backgroundColor: theme.surface }]}>
+                <Text style={[styles.sectionTitle, { color: theme.text }]}>
+                  Përmbledhja e porosisë
+                </Text>
                 {items.map(item => (
                   <View key={item.id} style={styles.orderRow}>
-                    <Text style={styles.orderLabel}>
-                      {item.name} × {item.quantity}
+                    <View style={styles.orderDetails}>
+                      <Text style={[styles.orderLabel, { color: theme.text }]}>
+                        {item.name} × {item.quantity}
+                      </Text>
+                      {item.note?.trim() ? (
+                        <Text style={[styles.noteText, { color: theme.textSecondary }]}>
+                          Shënim: {item.note.trim()}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Text style={[styles.orderValue, { color: theme.text }]}>
+                      {formatEuro(effectivePriceCents(item) * item.quantity)}
                     </Text>
-                    <Text style={styles.orderValue}>{formatMoney(item.priceCents * item.quantity)}</Text>
                   </View>
                 ))}
-                <View style={styles.totalLine}>
-                  <Text style={styles.label}>Nëntotali</Text>
-                  <Text>{formatMoney(subtotalCents)}</Text>
+                <View style={[styles.totalLine, { borderColor: theme.border }]}>
+                  <Text style={[styles.label, { color: theme.textSecondary }]}>Nëntotali</Text>
+                  <Text style={{ color: theme.text }}>{formatEuro(subtotalCents)}</Text>
                 </View>
                 <View style={styles.totalLine}>
-                  <Text style={styles.label}>Dërgesa</Text>
-                  <Text>{formatMoney(deliveryFeeCents)}</Text>
+                  <Text style={[styles.label, { color: theme.textSecondary }]}>Dërgesa</Text>
+                  <Text style={{ color: theme.text }}>{formatEuro(deliveryFeeCents)}</Text>
                 </View>
-                <View style={[styles.totalLine, styles.totalLineStrong]}>
-                  <Text style={styles.labelStrong}>Totali</Text>
-                  <Text style={styles.totalStrong}>{formatMoney(totalCents)}</Text>
+                <View style={[styles.totalLine, styles.totalLineStrong, { borderColor: theme.border }]}>
+                  <Text style={[styles.labelStrong, { color: theme.text }]}>Totali</Text>
+                  <Text style={[styles.totalStrong, { color: theme.text }]}>
+                    {formatEuro(totalCents)}
+                  </Text>
                 </View>
               </View>
             </>
           )}
-          {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+
+          {formError ? <Banner message={formError} /> : null}
         </ScrollView>
 
         {items.length > 0 ? (
-          <View style={styles.bottomBar}>
-            <Text style={styles.bottomTotal}>{formatMoney(totalCents)}</Text>
+          <View
+            style={[
+              styles.bottomBar,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
             <Pressable
+              accessibilityRole="button"
               onPress={handleSubmit}
               disabled={!canSubmit}
-              style={[styles.confirmButton, (!canSubmit || submitting) && styles.confirmButtonDisabled]}
+              style={[
+                styles.confirmButton,
+                { backgroundColor: theme.primary },
+                !canSubmit && styles.confirmButtonDisabled,
+              ]}
             >
-              <Text style={styles.confirmText}>
-                {submitting ? 'Duke dërguar...' : 'Konfirmo porosinë →'}
+              {submitting ? (
+                <ActivityIndicator size="small" color={theme.onPrimary} />
+              ) : null}
+              <Text style={[styles.confirmText, { color: theme.onPrimary }]}>
+                {submitting ? 'Duke dërguar…' : `Konfirmo porosinë · ${formatEuro(totalCents)}`}
               </Text>
             </Pressable>
           </View>
@@ -251,69 +551,93 @@ export default function CheckoutScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F4F4F6' },
+  safeArea: { flex: 1 },
   container: { flex: 1 },
-  authGate: { flex: 1, padding: 24, justifyContent: 'center', gap: 12 },
-  authText: { color: '#4b5563', fontSize: 16 },
-  formError: { color: '#b91c1c', marginBottom: 16, fontWeight: '600' },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 14,
+    paddingHorizontal: spacing.screen,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
   },
   backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#fff',
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backText: { fontSize: 24, color: '#111827' },
-  title: { fontSize: 22, fontWeight: '800', color: '#111827' },
-  dotButton: { width: 36 },
-  content: { padding: 20, paddingBottom: 120 },
-  sectionCard: { backgroundColor: '#fff', borderRadius: 22, padding: 18, marginBottom: 18 },
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: '#111827', marginBottom: 12 },
-  paymentOption: {
+  title: { fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  headerSpacer: { width: 40 },
+  content: { padding: spacing.screen, paddingBottom: 140 },
+  sectionCard: { borderRadius: radius.xl, padding: spacing.lg, marginBottom: spacing.lg },
+  sectionTitle: { fontSize: 17, fontWeight: '800', marginBottom: spacing.md },
+  fulfillmentOptions: { flexDirection: 'row', gap: spacing.sm },
+  fulfillmentOption: {
+    flex: 1,
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8F8F8',
-    borderRadius: 14,
-    padding: 12,
-    gap: 12,
+    justifyContent: 'center',
+    gap: spacing.xs,
   },
-  paymentOptionActive: { backgroundColor: '#fff5ef', borderColor: '#EE6C3A', borderWidth: 1 },
-  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: '#9ca3af' },
-  radioActive: { borderColor: '#111827', backgroundColor: '#111827' },
-  paymentText: { flex: 1, fontWeight: '700', color: '#111827' },
-  addressBox: { marginTop: 4, gap: 12 },
-  input: { backgroundColor: '#F5F5F5', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12, color: '#111827' },
-  orderRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  orderLabel: { color: '#374151', flex: 1, paddingRight: 8 },
-  orderValue: { color: '#111827', fontWeight: '700' },
-  totalLine: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
-  totalLineStrong: { borderTopWidth: 1, borderTopColor: '#E5E7EB', paddingTop: 12 },
-  label: { color: '#4b5563' },
-  labelStrong: { color: '#111827', fontWeight: '800' },
-  totalStrong: { color: '#111827', fontWeight: '800' },
+  fulfillmentText: { fontSize: 14, fontWeight: '700' },
+  paymentOption: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  paymentText: { flex: 1, fontWeight: '700' },
+  inputGroup: { gap: spacing.sm },
+  input: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  fieldError: { marginTop: -spacing.xs, fontSize: 12 },
+  saveAddressOption: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
+  saveAddressText: { fontSize: 14 },
+  orderRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md, marginBottom: spacing.md },
+  orderDetails: { flex: 1 },
+  orderLabel: { fontWeight: '600' },
+  noteText: { marginTop: spacing.xs, fontSize: 13 },
+  orderValue: { fontWeight: '700' },
+  totalLine: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.md },
+  totalLineStrong: { borderTopWidth: 1, paddingTop: spacing.md },
+  label: {},
+  labelStrong: { fontWeight: '800' },
+  totalStrong: { fontWeight: '800' },
+  retryButton: { alignSelf: 'flex-start', marginTop: -spacing.md, marginBottom: spacing.lg },
+  retryText: { fontWeight: '700' },
   bottomBar: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: '#0f172a',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    borderTopWidth: 1,
+    paddingHorizontal: spacing.screen,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
   },
-  bottomTotal: { color: '#fff', fontSize: 18, fontWeight: '800' },
-  confirmButton: { backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 12 },
-  confirmButtonDisabled: { opacity: 0.7 },
-  confirmText: { color: '#0f172a', fontWeight: '800' },
+  confirmButton: {
+    minHeight: 52,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  confirmButtonDisabled: { opacity: 0.5 },
+  confirmText: { fontWeight: '800', textAlign: 'center', fontSize: 15 },
 });

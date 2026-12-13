@@ -1,10 +1,10 @@
 /**
  * Burimi i vetëm i konfigurimit të restorantit (emër placeholder deri të zgjedhet partneri zyrtar).
- * Produktet vijnë nga Supabase. Tarifa e dërgesës: 100 cent = 1.00 €, në përputhje me
- * `v_delivery_fee := 100` te `supabase/migrations/phase4/05_create_order_function.sql`.
+ * Produktet vijnë nga Supabase.
  */
 
 export const RESTAURANT_ID = 'local-restaurant';
+export const MINIMUM_ORDER_CENTS = 500;
 
 /** Alias i vjetër — i njëjti identifikues shporte. */
 export const SINGLE_RESTAURANT_ID = RESTAURANT_ID;
@@ -41,7 +41,7 @@ export const RESTAURANT_CONFIG: RestaurantConfig = {
     'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=700&q=80',
   discount: 0,
   openHours: '10:00–23:00',
-  deliveryFeeCents: 100,
+  deliveryFeeCents: 0,
   description:
     'Menu demonstruese për porosi në shtëpi. Emri dhe identiteti vizual do të përditësohen kur të zgjedhet restoranti partner.',
 };
