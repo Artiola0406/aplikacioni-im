@@ -44,7 +44,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint",
+    "lint": "npm run check:assets && expo lint",
+    "check:assets": "node ./scripts/check-assets.mjs",
     "typecheck": "tsc --noEmit"
   },
   "private": true

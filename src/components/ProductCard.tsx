@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import ProductImage from '@/components/ProductImage';
+import ProductImage from '@/components/ui/ProductImage';
 import { effectivePriceCents, formatEuro } from '@/lib';
 import { radius, shadows, spacing, useTheme } from '@/theme';
 import type { Product } from '@/types';
@@ -47,7 +47,10 @@ export default function ProductCard({ item, onPress, onAdd }: Props) {
       ]}
     >
       <View>
-        <ProductImage uri={item.imageUrl || item.image} borderRadius={radius.medium} />
+        <ProductImage
+          imageUrl={item.imageUrl || item.image}
+          style={{ width: '100%', aspectRatio: 1, borderRadius: radius.medium }}
+        />
         {isOffer ? (
           <View style={[styles.offerBadge, { backgroundColor: theme.primary }]}>
             <Text style={[styles.offerBadgeText, { color: theme.onPrimary }]}>Ofertë</Text>

@@ -72,6 +72,9 @@ GJUHA: vetëm shqip standard (jo gegë, jo fjalë angleze në UI). Monedha €, 
 MARKA: portokalli #F2600C (kryesore), e kuqe #D92D20 (theks). Tema e çelët dhe e errët sipas
 telefonit (useColorScheme), me skedar qendror src/theme/. Logoja: assets/images/logo.png (pa shkrim).
 Çdo ngjyrë merret nga theme; asnjë ngjyrë e fiksuar në ekrane.
+Logoja: vetëm assets/images/logo.png. Mos krijo kopje ose emra të tjerë (logo.png.png etj.).
+AppLogo ekziston vetëm te src/components/ui/AppLogo.tsx; importohet nga '@/components/ui'. Mos krijo komponentë UI të dyfishtë jashtë src/components/ui.
+Para se të krijosh një komponent të përbashkët, kontrollo nëse ekziston te src/components/ui.
 
 ROLET: customer, restaurant_admin, driver. Korrieri regjistrohet si klient dhe admini e bën
 korrier me email (RPC set_user_role). Asnjëherë service-role key në aplikacion.
