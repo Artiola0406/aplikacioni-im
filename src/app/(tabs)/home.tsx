@@ -1,139 +1,256 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
 
-import MenuItemCard from '@/components/MenuItemCard';
+import AppLogo from '@/components/AppLogo';
 import FloatingCartBar from '@/components/FloatingCartBar';
 import GjendjaBosh from '@/components/GjendjaBosh';
 import GjendjaGabim from '@/components/GjendjaGabim';
-import GjendjaNgarkimi from '@/components/GjendjaNgarkimi';
 import GjendjaPaRrjet from '@/components/GjendjaPaRrjet';
-import { RESTAURANT_CONFIG, SINGLE_RESTAURANT_ID } from '@/config/restaurant';
+import ProductCard, { ProductCardSkeleton } from '@/components/ProductCard';
+import { shpjegoGabiminSupabase } from '@/auth/hyrja';
+import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
-import { useProducts } from '@/hooks/use-products';
 import { useNetworkState } from '@/hooks/use-network-state';
-import type { MenuItem } from '@/types';
+import { supabase } from '@/lib/supabase';
+import { useRestaurant } from '@/lib/restaurant';
+import { radius, spacing, useAppTheme } from '@/theme';
+import type { Product } from '@/types';
+import { productListSelect, productRowToMenuItem, type ProductRow } from '@/types/product';
 
-export default function HomeMenuScreen() {
-  const restaurant = RESTAURANT_CONFIG;
-  const [selectedCategory, setSelectedCategory] = useState<string>('Të gjitha');
-  const [liked, setLiked] = useState(false);
+const ALL_CATEGORY = 'Të gjitha';
+const APP_NAME = 'Porosia';
+const NUM_COLUMNS = 2;
+
+export default function HomeScreen() {
+  const theme = useAppTheme();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORY);
+  const [search, setSearch] = useState('');
+
   const { addItem, subtotalCents, itemCount } = useCart();
-  const { products, loading, error, refetch } = useProducts();
   const { isConnected, refresh: refreshNetwork } = useNetworkState();
+  const { settings: restaurantSettings } = useRestaurant();
+
+  const [reloadTick, setReloadTick] = useState(0);
+
+  const refetchProducts = useCallback(() => {
+    setReloadTick(v => v + 1);
+  }, []);
+
+  useEffect(() => {
+    let aktiv = true;
+
+    async function ngarko() {
+      setLoading(true);
+      setError(null);
+      const { data, error: dbError } = await supabase
+        .from('products')
+        .select(productListSelect)
+        .order('category', { ascending: true })
+        .order('name', { ascending: true });
+
+      if (!aktiv) return;
+
+      if (dbError) {
+        setError(shpjegoGabiminSupabase(dbError.message));
+        setProducts([]);
+      } else {
+        setProducts((data as ProductRow[]).map(productRowToMenuItem));
+      }
+      setLoading(false);
+      setRefreshing(false);
+    }
+
+    void ngarko();
+    return () => {
+      aktiv = false;
+    };
+  }, [reloadTick]);
+
+  const onRefresh = useCallback(() => {
+    refreshNetwork();
+    setRefreshing(true);
+    setReloadTick(v => v + 1);
+  }, [refreshNetwork]);
 
   const categories = useMemo(() => {
-    const unique = new Set<string>(['Të gjitha']);
-    products.forEach(item => unique.add(item.category));
-    return Array.from(unique);
+    const unique = new Set<string>();
+    products.forEach(p => {
+      if (p.category) unique.add(p.category);
+    });
+    return [ALL_CATEGORY, ...Array.from(unique).sort((a, b) => a.localeCompare(b, 'sq'))];
   }, [products]);
 
-  const visibleItems = useMemo(() => {
-    if (selectedCategory === 'Të gjitha') return products;
-    return products.filter(item => item.category === selectedCategory);
-  }, [products, selectedCategory]);
+  const visibleProducts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return products.filter(item => {
+      const catOk = selectedCategory === ALL_CATEGORY || item.category === selectedCategory;
+      const nameOk = !q || item.name.toLowerCase().includes(q);
+      return catOk && nameOk;
+    });
+  }, [products, search, selectedCategory]);
 
-  const handleAddItem = (item: MenuItem) => {
-    addItem(item, SINGLE_RESTAURANT_ID);
+  const restaurantClosed = restaurantSettings?.is_open === false;
+
+  const openProduct = (item: Product) => {
+    router.push({ pathname: '/artikull/[id]', params: { id: item.id } });
   };
 
-  const openProduct = (item: MenuItem) => {
-    router.push({ pathname: '/artikull/[id]', params: { id: item.id } });
+  const handleAdd = (item: Product) => {
+    if (!item.isAvailable) return;
+    addItem(item, SINGLE_RESTAURANT_ID);
   };
 
   if (!isConnected && !loading && products.length === 0) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <GjendjaPaRrjet onRetry={() => { refreshNetwork(); refetch(); }} />
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+        <GjendjaPaRrjet
+          onRetry={() => {
+            refreshNetwork();
+            refetchProducts();
+          }}
+        />
       </SafeAreaView>
     );
   }
 
   if (loading && products.length === 0) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <GjendjaNgarkimi label="Po ngarkohet menuja..." />
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+        <View style={styles.header}>
+          <AppLogo size={44} />
+          <Text style={[styles.appTitle, { color: theme.text }]}>{APP_NAME}</Text>
+        </View>
+        <View style={styles.skeletonGrid}>
+          {Array.from({ length: 6 }).map((_, i) => (
+            <View key={i} style={styles.gridCell}>
+              <ProductCardSkeleton />
+            </View>
+          ))}
+        </View>
       </SafeAreaView>
     );
   }
 
   if (error && products.length === 0) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <GjendjaGabim message={error} onRetry={refetch} />
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+        <GjendjaGabim message={error} onRetry={refetchProducts} />
       </SafeAreaView>
     );
   }
 
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content}>
-        {!isConnected ? (
-          <View style={styles.offlineBanner}>
-            <Text style={styles.offlineBannerText}>Pa lidhje interneti — disa funksione mund të mos punojnë</Text>
-          </View>
-        ) : null}
-
-        <View style={styles.heroWrap}>
-          <Image source={{ uri: restaurant.image }} style={styles.heroImage} contentFit="cover" />
-          <View style={styles.heroOverlay} />
-          <View style={styles.heroBadge}>
-            <Text style={styles.heroBadgeText}>-{restaurant.discount}% ZBRITJE</Text>
-          </View>
-          <View style={styles.heroTextWrap}>
-            <Text style={styles.name}>{restaurant.name}</Text>
-            <Text style={styles.tags}>{restaurant.cuisine.join(' · ')}</Text>
-            <View style={styles.metaRow}>
-              <Text style={styles.metaPill}>⏱ {restaurant.etaMinutes}</Text>
-              <Text style={styles.metaPill}>★ {restaurant.rating}</Text>
-              <Text style={styles.metaPill}>{restaurant.distanceKm.toFixed(1)} km</Text>
-            </View>
-          </View>
-          <Pressable onPress={() => setLiked(v => !v)} style={styles.likeButton}>
-            <Text style={styles.circleText}>{liked ? '♥' : '♡'}</Text>
-          </Pressable>
+  const listHeader = (
+    <View>
+      {!isConnected ? (
+        <View style={[styles.offlineBanner, { backgroundColor: theme.accent }]}>
+          <Text style={[styles.offlineText, { color: theme.onPrimary }]}>
+            Pa lidhje interneti — disa funksione mund të mos punojnë
+          </Text>
         </View>
+      ) : null}
 
-        <View style={styles.whiteCard}>
-          <Text style={styles.descriptionTitle}>Përshkruaj</Text>
-          <Text style={styles.description}>{restaurant.description}</Text>
-          <View style={styles.openRow}>
-            <Text style={styles.openHour}>🕒 Hapur tani · {restaurant.openHours}</Text>
-          </View>
+      {restaurantClosed ? (
+        <View style={[styles.closedBanner, { backgroundColor: theme.dangerSurface, borderColor: theme.accent }]}>
+          <Text style={[styles.closedText, { color: theme.accent }]}>Restoranti është mbyllur</Text>
+        </View>
+      ) : null}
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-            {categories.map(category => (
-              <Pressable
-                key={category}
-                style={[styles.categoryChip, selectedCategory === category && styles.categoryChipActive]}
-                onPress={() => setSelectedCategory(category)}
+      <View style={styles.header}>
+        <AppLogo size={44} />
+        <Text style={[styles.appTitle, { color: theme.text }]}>{APP_NAME}</Text>
+      </View>
+
+      <TextInput
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Kërko sipas emrit..."
+        placeholderTextColor={theme.textMuted}
+        style={[
+          styles.search,
+          {
+            backgroundColor: theme.surface,
+            borderColor: theme.border,
+            color: theme.text,
+          },
+        ]}
+        autoCorrect={false}
+        clearButtonMode="while-editing"
+      />
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+        {categories.map(category => {
+          const active = selectedCategory === category;
+          return (
+            <Pressable
+              key={category}
+              onPress={() => setSelectedCategory(category)}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: active ? theme.primary : theme.chip,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.chipText,
+                  { color: active ? theme.onPrimary : theme.chipText },
+                ]}
               >
-                <Text style={[styles.categoryText, selectedCategory === category && styles.categoryTextActive]}>
-                  {category}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-
-          <View style={styles.menuList}>
-            {visibleItems.length === 0 ? (
-              <GjendjaBosh
-                icon="restaurant-outline"
-                title="Menu bosh"
-                description="Nuk ka produkte në këtë kategori. Provo një kategori tjetër ose kontrollo Supabase."
-              />
-            ) : (
-              visibleItems.map(item => (
-                <Pressable key={item.id} onPress={() => openProduct(item)}>
-                  <MenuItemCard item={item} onAdd={handleAddItem} />
-                </Pressable>
-              ))
-            )}
-          </View>
-        </View>
+                {category}
+              </Text>
+            </Pressable>
+          );
+        })}
       </ScrollView>
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+      <FlatList
+        data={visibleProducts}
+        keyExtractor={item => item.id}
+        numColumns={NUM_COLUMNS}
+        columnWrapperStyle={styles.row}
+        contentContainerStyle={styles.listContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void onRefresh()}
+            tintColor={theme.primary}
+            colors={[theme.primary]}
+          />
+        }
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={
+          <GjendjaBosh
+            icon="restaurant-outline"
+            title="Nuk ka produkte në këtë kategori"
+            description="Provo një kategori tjetër ose ndrysho kërkimin."
+          />
+        }
+        renderItem={({ item }) => (
+          <View style={styles.gridCell}>
+            <ProductCard item={item} onPress={() => openProduct(item)} onAdd={handleAdd} />
+          </View>
+        )}
+      />
 
       {itemCount > 0 ? (
         <FloatingCartBar
@@ -147,85 +264,77 @@ export default function HomeMenuScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F4F4F6' },
-  content: { paddingBottom: 120 },
-  offlineBanner: {
-    backgroundColor: '#DC2626',
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    marginHorizontal: 18,
-    marginTop: 8,
-    marginBottom: 4,
+  safe: { flex: 1 },
+  listContent: {
+    paddingHorizontal: spacing.screen,
+    paddingBottom: 130,
   },
-  offlineBannerText: { color: '#fff', fontWeight: '700', textAlign: 'center', fontSize: 13 },
-  heroWrap: { position: 'relative', height: 260 },
-  heroImage: { width: '100%', height: '100%' },
-  heroOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.26)',
-  },
-  likeButton: {
-    position: 'absolute',
-    top: 26,
-    right: 16,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.26)',
+  header: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: spacing.md,
+    marginTop: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  appTitle: {
+    fontSize: 26,
+    fontWeight: '800',
+  },
+  search: {
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    fontSize: 15,
+    marginBottom: spacing.md,
+  },
+  chipsRow: {
+    gap: spacing.sm,
+    paddingBottom: spacing.lg,
+  },
+  chip: {
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  chipText: {
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  row: {
+    gap: spacing.md,
+  },
+  gridCell: {
+    flex: 1,
+    maxWidth: '50%',
+  },
+  skeletonGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: spacing.screen,
+    gap: spacing.md,
+  },
+  offlineBanner: {
+    borderRadius: radius.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
+  },
+  offlineText: {
+    fontWeight: '700',
+    textAlign: 'center',
+    fontSize: 13,
+  },
+  closedBanner: {
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.4)',
-    zIndex: 2,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
   },
-  circleText: { color: '#fff', fontSize: 24, fontWeight: '700' },
-  heroBadge: {
-    position: 'absolute',
-    top: 26,
-    right: 64,
-    zIndex: 2,
-    backgroundColor: '#EE6C3A',
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+  closedText: {
+    fontWeight: '800',
+    textAlign: 'center',
+    fontSize: 14,
   },
-  heroBadgeText: { color: '#fff', fontWeight: '800' },
-  heroTextWrap: { position: 'absolute', left: 18, right: 18, bottom: 18, zIndex: 2 },
-  name: { fontSize: 32, fontWeight: '800', color: '#fff', marginBottom: 6 },
-  tags: { color: '#fff', opacity: 0.9, marginBottom: 10 },
-  metaRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  metaPill: {
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    color: '#fff',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    overflow: 'hidden',
-    fontSize: 12,
-  },
-  whiteCard: {
-    backgroundColor: '#fff',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    marginTop: -22,
-    paddingLeft: 18,
-    paddingRight: 18,
-    paddingTop: 18,
-    paddingBottom: 28,
-  },
-  descriptionTitle: { fontSize: 18, fontWeight: '800', color: '#111827', marginBottom: 6 },
-  description: { color: '#6B7280', fontSize: 13, lineHeight: 20 },
-  openRow: { marginTop: 12 },
-  openHour: { color: '#111827', fontWeight: '600' },
-  chipsRow: { marginTop: 18, paddingBottom: 8, gap: 8 },
-  categoryChip: { backgroundColor: '#F3F4F6', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10 },
-  categoryChipActive: { backgroundColor: '#111827' },
-  categoryText: { color: '#374151', fontWeight: '700' },
-  categoryTextActive: { color: '#fff' },
-  menuList: { marginTop: 18 },
 });
