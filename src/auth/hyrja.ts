@@ -1,5 +1,3 @@
-// Ky modul lidh format e aplikacionit me Supabase Auth.
-// Kthen rezultate të qarta dhe mesazhe gabimi në shqip.
 import type { Session } from '@supabase/supabase-js';
 
 import { supabase } from '@/lib/supabase';
@@ -35,43 +33,70 @@ function mesazhAuth(error: { code?: string; message: string }): string {
   ) {
     return 'Fjalëkalimi është shumë i dobët. Zgjidh një fjalëkalim më të fortë.';
   }
+  if (
+    code === 'otp_expired' ||
+    code === 'token_expired' ||
+    message.includes('token has expired') ||
+    message.includes('otp expired')
+  ) {
+    return 'Kodi ka skaduar. Kërko një kod të ri dhe provo përsëri.';
+  }
+  if (
+    code === 'invalid_otp' ||
+    code === 'otp_disabled' ||
+    message.includes('invalid token') ||
+    message.includes('invalid otp')
+  ) {
+    return 'Kodi është i pasaktë. Kontrollo kodin dhe provo përsëri.';
+  }
   if (/network|fetch|offline|timeout|connection/.test(message)) {
     return 'Nuk ka lidhje me internetin. Kontrollo rrjetin dhe provo përsëri.';
   }
 
-  return 'Veprimi nuk u krye. Provo përsëri.';
+  return 'Ndodhi një gabim i papritur. Provo përsëri.';
+}
+
+function gabimiIPanjohur(error: unknown): string {
+  return mesazhAuth({
+    message: error instanceof Error ? error.message : 'unknown error',
+  });
 }
 
 export async function regjistrohu(
   email: string,
   password: string,
-  emriPlote?: string
-): Promise<RezultatiHyrjes<Session | null>> {
+  emriPlote: string,
+  telefoni?: string
+): Promise<RezultatiHyrjes<Session>> {
   try {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: emriPlote?.trim()
-        ? { data: { full_name: emriPlote.trim() } }
-        : undefined,
+      options: {
+        data: {
+          full_name: emriPlote.trim(),
+          phone: telefoni?.trim() || null,
+        },
+      },
     });
 
     if (error) return { ok: false, error: mesazhAuth(error) };
+    if (!data.session) {
+      return {
+        ok: false,
+        error: 'Regjistrimi nuk u përfundua. Provo përsëri.',
+      };
+    }
     return { ok: true, data: data.session };
   } catch (error) {
-    return {
-      ok: false,
-      error: mesazhAuth({
-        message: error instanceof Error ? error.message : 'network error',
-      }),
-    };
+    return { ok: false, error: gabimiIPanjohur(error) };
   }
 }
 
 export async function kyçu(
   email: string,
   password: string
-): Promise<RezultatiHyrjes<Session | null>> {
+): Promise<RezultatiHyrjes<Session>> {
   try {
     const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
@@ -80,16 +105,55 @@ export async function kyçu(
 
     if (error) return { ok: false, error: mesazhAuth(error) };
     if (!data.session) {
-      return { ok: false, error: 'Hyrja nuk krijoi një sesion. Provo përsëri.' };
+      return { ok: false, error: 'Hyrja nuk u përfundua. Provo përsëri.' };
     }
     return { ok: true, data: data.session };
   } catch (error) {
-    return {
-      ok: false,
-      error: mesazhAuth({
-        message: error instanceof Error ? error.message : 'network error',
-      }),
-    };
+    return { ok: false, error: gabimiIPanjohur(error) };
+  }
+}
+
+export async function dergoKodRikuperimi(
+  email: string
+): Promise<RezultatiHyrjes<void>> {
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+    if (error) return { ok: false, error: mesazhAuth(error) };
+    return { ok: true, data: undefined };
+  } catch (error) {
+    return { ok: false, error: gabimiIPanjohur(error) };
+  }
+}
+
+export async function verifikoKodRikuperimi(
+  email: string,
+  token: string
+): Promise<RezultatiHyrjes<Session>> {
+  try {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: email.trim(),
+      token: token.trim(),
+      type: 'recovery',
+    });
+    if (error) return { ok: false, error: mesazhAuth(error) };
+    if (!data.session) {
+      return { ok: false, error: 'Kodi nuk u verifikua. Kërko një kod të ri.' };
+    }
+    return { ok: true, data: data.session };
+  } catch (error) {
+    return { ok: false, error: gabimiIPanjohur(error) };
+  }
+}
+
+export async function caktoFjalekalimTeRi(
+  password: string
+): Promise<RezultatiHyrjes<void>> {
+  try {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) return { ok: false, error: mesazhAuth(error) };
+    return { ok: true, data: undefined };
+  } catch (error) {
+    return { ok: false, error: gabimiIPanjohur(error) };
   }
 }
 
@@ -99,12 +163,7 @@ export async function dil(): Promise<RezultatiHyrjes<void>> {
     if (error) return { ok: false, error: mesazhAuth(error) };
     return { ok: true, data: undefined };
   } catch (error) {
-    return {
-      ok: false,
-      error: mesazhAuth({
-        message: error instanceof Error ? error.message : 'network error',
-      }),
-    };
+    return { ok: false, error: gabimiIPanjohur(error) };
   }
 }
 
@@ -114,12 +173,7 @@ export async function lexoSesioni(): Promise<RezultatiHyrjes<Session | null>> {
     if (error) return { ok: false, error: mesazhAuth(error) };
     return { ok: true, data: data.session };
   } catch (error) {
-    return {
-      ok: false,
-      error: mesazhAuth({
-        message: error instanceof Error ? error.message : 'network error',
-      }),
-    };
+    return { ok: false, error: gabimiIPanjohur(error) };
   }
 }
 
