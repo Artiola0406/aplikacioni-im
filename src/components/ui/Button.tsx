@@ -1,0 +1,61 @@
+import { ActivityIndicator, Pressable, StyleSheet, Text, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+
+import { radius, spacing, typography, useTheme } from '@/theme';
+
+type Props = Omit<PressableProps, 'children' | 'style'> & {
+  title: string;
+  variant?: 'primary' | 'secondary' | 'danger';
+  loading?: boolean;
+  style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
+};
+
+export default function Button({
+  title,
+  variant = 'primary',
+  loading = false,
+  disabled = false,
+  style,
+  textStyle,
+  ...pressableProps
+}: Props) {
+  const theme = useTheme();
+  const isDisabled = disabled || loading;
+  const backgroundColor =
+    variant === 'primary' ? theme.primary : variant === 'danger' ? theme.error : theme.surfaceMuted;
+  const color = variant === 'secondary' ? theme.primary : theme.onPrimary;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      disabled={isDisabled}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor, opacity: isDisabled ? 0.55 : pressed ? 0.82 : 1 },
+        style,
+      ]}
+      {...pressableProps}
+    >
+      {loading ? <ActivityIndicator color={color} /> : null}
+      <Text style={[styles.label, { color }, textStyle]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    minHeight: 48,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.medium,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  label: {
+    fontSize: typography.size.body,
+    fontWeight: typography.weight.bold,
+  },
+});

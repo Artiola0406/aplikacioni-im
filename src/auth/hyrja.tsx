@@ -1,20 +1,16 @@
 // Ky komponent paraqet formularin e hyrjes me email dhe fjalëkalim.
 // Kontrollon të dhënat dhe shfaq gabimet pa përsëritur logjikën te ekrani.
 import { useState, type ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Button, Input } from '@/components/ui';
+import { spacing, typography, useTheme } from '@/theme';
 import { kyçu } from './hyrja';
 
 const emailValide = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function HyrjaForm({ beforeSubmit }: { beforeSubmit?: ReactNode }) {
+  const theme = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -44,91 +40,46 @@ export default function HyrjaForm({ beforeSubmit }: { beforeSubmit?: ReactNode }
 
   return (
     <View>
-      <View style={styles.field}>
-        <Text style={styles.label}>Email</Text>
-        <View style={styles.inputWrap}>
-          <Text style={styles.icon}>✉️</Text>
-          <TextInput
-            value={email}
-            onChangeText={setEmail}
-            placeholder="example@email.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            style={styles.input}
-          />
-        </View>
-      </View>
+      <Input
+        label="Email"
+        icon="mail-outline"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="example@email.com"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        containerStyle={styles.field}
+      />
+      <Input
+        label="Fjalëkalimi"
+        icon="lock-closed-outline"
+        trailingIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
+        trailingAccessibilityLabel={showPassword ? 'Fsheh fjalëkalimin' : 'Shfaq fjalëkalimin'}
+        onTrailingIconPress={() => setShowPassword(value => !value)}
+        value={password}
+        onChangeText={setPassword}
+        placeholder="••••••••"
+        secureTextEntry={!showPassword}
+        autoCapitalize="none"
+        containerStyle={styles.field}
+      />
 
-      <View style={styles.field}>
-        <Text style={styles.label}>Fjalëkalimi</Text>
-        <View style={styles.inputWrap}>
-          <Text style={styles.icon}>🔒</Text>
-          <TextInput
-            value={password}
-            onChangeText={setPassword}
-            placeholder="••••••••"
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            style={styles.input}
-          />
-          <Pressable
-            onPress={() => setShowPassword(value => !value)}
-            style={styles.eyeButton}
-            accessibilityRole="button"
-            accessibilityLabel={showPassword ? 'Fsheh fjalëkalimin' : 'Shfaq fjalëkalimin'}
-          >
-            <Text style={styles.eyeText}>{showPassword ? '🙈' : '👁️'}</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={[styles.error, { color: theme.error }]}>{error}</Text> : null}
       {beforeSubmit}
 
-      <Pressable
+      <Button
+        title={submitting ? 'Duke hyrë...' : 'Hyr'}
         onPress={handleLogin}
-        disabled={submitting}
-        style={[styles.primaryButton, submitting && styles.disabledButton]}
-      >
-        {submitting ? (
-          <View style={styles.loadingContent}>
-            <ActivityIndicator color="#fff" />
-            <Text style={styles.primaryButtonText}>Duke hyrë...</Text>
-          </View>
-        ) : (
-          <Text style={styles.primaryButtonText}>Hyr</Text>
-        )}
-      </Pressable>
+        loading={submitting}
+        style={styles.primaryButton}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { marginBottom: 18 },
-  label: { fontSize: 15, fontWeight: '600', color: '#374151', marginBottom: 8 },
-  inputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F5F5F5',
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: '#EEE',
-  },
-  icon: { fontSize: 18, marginRight: 8 },
-  input: { flex: 1, fontSize: 16, paddingVertical: 14, color: '#111827' },
-  eyeButton: { padding: 6 },
-  eyeText: { fontSize: 18 },
-  error: { color: '#b91c1c', fontSize: 14, marginBottom: 14 },
-  loadingContent: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  primaryButton: {
-    backgroundColor: '#EE6C3A',
-    paddingVertical: 16,
-    borderRadius: 18,
-    alignItems: 'center',
-    marginBottom: 18,
-  },
-  primaryButtonText: { color: '#fff', fontWeight: '800', fontSize: 16 },
-  disabledButton: { opacity: 0.6 },
+  field: { marginBottom: spacing.md },
+  error: { fontSize: typography.size.small, marginBottom: spacing.md },
+  primaryButton: { marginBottom: spacing.md },
 });

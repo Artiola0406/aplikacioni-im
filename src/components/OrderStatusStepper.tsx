@@ -1,16 +1,19 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ORDER_STATUS_LABELS, ORDER_TRACKING_STEPS, type OrderStatus } from '@/types';
+import { radius, spacing, typography, useTheme } from '@/theme';
 
 type Props = {
   status: OrderStatus;
 };
 
 export default function OrderStatusStepper({ status }: Props) {
+  const theme = useTheme();
+
   if (status === 'cancelled') {
     return (
-      <View style={styles.cancelled}>
-        <Text style={styles.cancelledText}>{ORDER_STATUS_LABELS.cancelled}</Text>
+      <View style={[styles.cancelled, { backgroundColor: theme.errorSurface }]}>
+        <Text style={[styles.cancelledText, { color: theme.error }]}>{ORDER_STATUS_LABELS.cancelled}</Text>
       </View>
     );
   }
@@ -26,10 +29,10 @@ export default function OrderStatusStepper({ status }: Props) {
         return (
           <View key={step} style={styles.row}>
             <View style={styles.rail}>
-              <View style={[styles.dot, done && styles.dotDone]} />
-              {!isLast ? <View style={[styles.line, index < currentIndex && styles.lineDone]} /> : null}
+              <View style={[styles.dot, { backgroundColor: theme.surfaceMuted, borderColor: theme.border }, done && { backgroundColor: theme.primary, borderColor: theme.primary}]} />
+              {!isLast ? <View style={[styles.line, { backgroundColor: theme.border }, index < currentIndex && { backgroundColor: theme.primary }]} /> : null}
             </View>
-            <Text style={[styles.label, done && styles.labelDone]}>{ORDER_STATUS_LABELS[step]}</Text>
+            <Text style={[styles.label, { color: done ? theme.text : theme.textSecondary }, done && styles.labelDone]}>{ORDER_STATUS_LABELS[step]}</Text>
           </View>
         );
       })}
@@ -38,27 +41,22 @@ export default function OrderStatusStepper({ status }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginBottom: 16 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 4 },
+  wrap: { marginBottom: spacing.md },
+  row: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: spacing.xs },
   rail: { width: 28, alignItems: 'center' },
   dot: {
     width: 12,
     height: 12,
-    borderRadius: 6,
-    backgroundColor: '#E5E7EB',
+    borderRadius: radius.round,
     borderWidth: 2,
-    borderColor: '#D1D5DB',
   },
-  dotDone: { backgroundColor: '#EE6C3A', borderColor: '#EE6C3A' },
-  line: { width: 2, flex: 1, minHeight: 20, backgroundColor: '#E5E7EB', marginVertical: 2 },
-  lineDone: { backgroundColor: '#EE6C3A' },
-  label: { flex: 1, color: '#9CA3AF', fontSize: 14, paddingTop: 0 },
-  labelDone: { color: '#111827', fontWeight: '700' },
+  line: { width: 2, flex: 1, minHeight: 20, marginVertical: spacing.xxs },
+  label: { flex: 1, fontSize: typography.size.small, paddingTop: 0 },
+  labelDone: { fontWeight: '700' },
   cancelled: {
-    backgroundColor: '#FEF2F2',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 16,
+    borderRadius: radius.medium,
+    padding: spacing.sm,
+    marginBottom: spacing.md,
   },
-  cancelledText: { color: '#b91c1c', fontWeight: '800', textAlign: 'center' },
+  cancelledText: { fontWeight: '800', textAlign: 'center' },
 });

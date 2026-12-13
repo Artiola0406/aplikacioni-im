@@ -15,8 +15,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import HyrjaForm from '@/auth/hyrja.tsx';
 import { useSesioni } from '@/auth/sesioni';
 import PostLoginRedirect from '@/components/PostLoginRedirect';
+import AppLogo from '@/components/ui/AppLogo';
+import { radius, shadows, spacing, typography, type ThemeColors, useTheme } from '@/theme';
 
 export default function LoginScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const { session } = useSesioni();
   const { redirect } = useLocalSearchParams<{ redirect?: string | string[] }>();
   const [rememberMe, setRememberMe] = useState(true);
@@ -30,7 +34,7 @@ export default function LoginScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View style={styles.hero}>
-            <View style={styles.heroBubble}><Text style={styles.heroEmoji}>🍕</Text></View>
+            <View style={styles.heroBubble}><AppLogo size={94} /></View>
             <Text style={styles.title}>Mirë se erdhe</Text>
           </View>
 
@@ -80,61 +84,59 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F7E6D4' },
+function createStyles(theme: ThemeColors) {
+  return StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: theme.background },
   container: { flex: 1 },
   scrollContent: { flexGrow: 1, justifyContent: 'flex-end' },
-  hero: { paddingTop: 30, paddingBottom: 20, alignItems: 'center' },
+  hero: { paddingTop: spacing.xl, paddingBottom: spacing.md, alignItems: 'center' },
   heroBubble: {
     width: 120,
     height: 120,
-    backgroundColor: '#F4D6B8',
-    borderRadius: 36,
+    backgroundColor: theme.primarySurface,
+    borderRadius: radius.extraLarge,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 18,
+    marginBottom: spacing.md,
   },
-  heroEmoji: { fontSize: 52 },
-  title: { fontSize: 30, fontWeight: '800', color: '#141414', marginBottom: 8 },
-  subtitle: { fontSize: 15, color: '#6b7280' },
+  title: { fontSize: typography.size.title, fontWeight: '800', color: theme.text, marginBottom: spacing.sm },
+  subtitle: { fontSize: typography.size.small, color: theme.textSecondary },
   card: {
-    backgroundColor: '#fff',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 30,
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    elevation: 8,
+    backgroundColor: theme.surface,
+    borderTopLeftRadius: radius.extraLarge,
+    borderTopRightRadius: radius.extraLarge,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
+    ...shadows.small,
   },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
   checkboxRow: { flexDirection: 'row', alignItems: 'center' },
   checkbox: {
     width: 18,
     height: 18,
-    borderRadius: 5,
+    borderRadius: radius.small,
     borderWidth: 1.5,
-    borderColor: '#EE6C3A',
-    marginRight: 8,
+    borderColor: theme.primary,
+    marginRight: spacing.sm,
   },
-  checkboxChecked: { backgroundColor: '#EE6C3A', borderColor: '#EE6C3A' },
-  checkText: { color: '#374151', fontSize: 13 },
-  linkText: { color: '#EE6C3A', fontSize: 13, fontWeight: '700' },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 18 },
-  line: { flex: 1, height: 1, backgroundColor: '#E5E7EB' },
-  orText: { color: '#6B7280', paddingHorizontal: 12, fontSize: 12 },
-  socialRow: { flexDirection: 'row', gap: 12 },
+  checkboxChecked: { backgroundColor: theme.primary, borderColor: theme.primary },
+  checkText: { color: theme.textSecondary, fontSize: 13 },
+  linkText: { color: theme.primary, fontSize: 13, fontWeight: '700' },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
+  line: { flex: 1, height: 1, backgroundColor: theme.border },
+  orText: { color: theme.textSecondary, paddingHorizontal: spacing.sm, fontSize: typography.size.caption },
+  socialRow: { flexDirection: 'row', gap: spacing.sm },
   socialButton: {
     flex: 1,
-    paddingVertical: 14,
-    borderRadius: 12,
-    backgroundColor: '#F2F2F2',
+    paddingVertical: spacing.sm,
+    borderRadius: radius.medium,
+    backgroundColor: theme.surfaceMuted,
     alignItems: 'center',
   },
-  socialText: { color: '#1F2937', fontWeight: '700' },
-  signupText: { textAlign: 'center', marginTop: 22, color: '#374151' },
-  highlightText: { color: '#EE6C3A', fontWeight: '800' },
-  visitorLink: { marginTop: 12, alignItems: 'center' },
-});
+  socialText: { color: theme.text, fontWeight: '700' },
+  signupText: { textAlign: 'center', marginTop: spacing.lg, color: theme.textSecondary },
+  highlightText: { color: theme.primary, fontWeight: '800' },
+  visitorLink: { marginTop: spacing.sm, alignItems: 'center' },
+  });
+}

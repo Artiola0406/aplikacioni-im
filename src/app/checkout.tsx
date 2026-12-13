@@ -8,17 +8,20 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/context/auth-context';
 import { useCart } from '@/context/cart-context';
+import { Banner, Button, Card, Input } from '@/components/ui';
 import { formatMoney, RESTAURANT } from '@/config/restaurant';
 import { createOrderFromCart } from '@/lib/orders';
+import { radius, spacing, type ThemeColors, typography, useTheme } from '@/theme';
 
 export default function CheckoutScreen() {
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const { isAuthenticated, loading: authLoading } = useAuth();
   const { items, clearCart, subtotalCents, isHydrated } = useCart();
   const [name, setName] = useState('');
@@ -125,9 +128,7 @@ export default function CheckoutScreen() {
         <View style={styles.authGate}>
           <Text style={styles.title}>Pagesa</Text>
           <Text style={styles.authText}>Duhet të hysh për të përfunduar porosinë.</Text>
-          <Pressable style={styles.confirmButton} onPress={() => router.push('/login')}>
-            <Text style={styles.confirmText}>Hyr</Text>
-          </Pressable>
+          <Button title="Hyr" onPress={() => router.push('/login')} />
         </View>
       </SafeAreaView>
     );
@@ -146,64 +147,62 @@ export default function CheckoutScreen() {
 
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {items.length === 0 ? (
-            <View style={styles.sectionCard}>
+            <Card style={styles.sectionCard}>
               <Text style={styles.sectionTitle}>Shporta është bosh</Text>
               <Text style={styles.authText}>Shto produkte për të vazhduar me porosinë.</Text>
-              <Pressable style={styles.confirmButton} onPress={() => router.replace('/(tabs)/home')}>
-                <Text style={styles.confirmText}>Kthehu te menyja</Text>
-              </Pressable>
-            </View>
+              <Button title="Kthehu te menyja" onPress={() => router.replace('/(tabs)/home')} />
+            </Card>
           ) : (
             <>
-              <View style={styles.sectionCard}>
+              <Card style={styles.sectionCard}>
                 <Text style={styles.sectionTitle}>Mënyra e pagesës</Text>
                 <View style={[styles.paymentOption, styles.paymentOptionActive]}>
                   <View style={[styles.radio, styles.radioActive]} />
                   <Text style={styles.paymentText}>Para në dorë gjatë dorëzimit</Text>
                 </View>
-              </View>
+              </Card>
 
-              <View style={styles.sectionCard}>
+              <Card style={styles.sectionCard}>
                 <Text style={styles.sectionTitle}>Dorëzimi</Text>
                 <View style={styles.addressBox}>
-                  <TextInput
+                  <Input
+                    label="Emri i plotë"
                     value={name}
                     onChangeText={value => {
                       setName(value);
                       setFormError(null);
                     }}
-                    placeholder="Emri i plotë"
-                    style={styles.input}
+                    placeholder="Shkruani emrin"
                   />
-                  <TextInput
+                  <Input
+                    label="Telefoni"
                     value={phone}
                     onChangeText={value => {
                       setPhone(value);
                       setFormError(null);
                     }}
-                    placeholder="Telefoni"
+                    placeholder="Shkruani numrin e telefonit"
                     keyboardType="phone-pad"
-                    style={styles.input}
                   />
-                  <TextInput
+                  <Input
+                    label="Adresa e dorëzimit"
                     value={address}
                     onChangeText={value => {
                       setAddress(value);
                       setFormError(null);
                     }}
-                    placeholder="Adresa e dorëzimit"
-                    style={styles.input}
+                    placeholder="Shkruani adresën"
                   />
-                  <TextInput
+                  <Input
+                    label="Udhëzime shtesë (opsionale)"
                     value={notes}
                     onChangeText={setNotes}
-                    placeholder="Udhëzime shtesë (opsionale)"
-                    style={styles.input}
+                    placeholder="Shkruani udhëzimet"
                   />
                 </View>
-              </View>
+              </Card>
 
-              <View style={styles.sectionCard}>
+              <Card style={styles.sectionCard}>
                 <Text style={styles.sectionTitle}>Përmbledhja e porosisë</Text>
                 {items.map(item => (
                   <View key={item.id} style={styles.orderRow}>
@@ -225,24 +224,22 @@ export default function CheckoutScreen() {
                   <Text style={styles.labelStrong}>Totali</Text>
                   <Text style={styles.totalStrong}>{formatMoney(totalCents)}</Text>
                 </View>
-              </View>
+              </Card>
             </>
           )}
-          {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+          {formError ? <Banner message={formError} variant="error" /> : null}
         </ScrollView>
 
         {items.length > 0 ? (
           <View style={styles.bottomBar}>
             <Text style={styles.bottomTotal}>{formatMoney(totalCents)}</Text>
-            <Pressable
+            <Button
+              title={submitting ? 'Duke dërguar...' : 'Konfirmo porosinë'}
               onPress={handleSubmit}
               disabled={!canSubmit}
-              style={[styles.confirmButton, (!canSubmit || submitting) && styles.confirmButtonDisabled]}
-            >
-              <Text style={styles.confirmText}>
-                {submitting ? 'Duke dërguar...' : 'Konfirmo porosinë →'}
-              </Text>
-            </Pressable>
+              loading={submitting}
+              style={styles.confirmButton}
+            />
           </View>
         ) : null}
       </KeyboardAvoidingView>
@@ -250,70 +247,70 @@ export default function CheckoutScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F4F4F6' },
+function createStyles(theme: ThemeColors) {
+  return StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: theme.background },
   container: { flex: 1 },
-  authGate: { flex: 1, padding: 24, justifyContent: 'center', gap: 12 },
-  authText: { color: '#4b5563', fontSize: 16 },
-  formError: { color: '#b91c1c', marginBottom: 16, fontWeight: '600' },
+  authGate: { flex: 1, padding: spacing.lg, justifyContent: 'center', gap: spacing.sm },
+  authText: { color: theme.textSecondary, fontSize: typography.size.body },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 14,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
   },
   backButton: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    backgroundColor: '#fff',
+    borderRadius: radius.round,
+    backgroundColor: theme.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backText: { fontSize: 24, color: '#111827' },
-  title: { fontSize: 22, fontWeight: '800', color: '#111827' },
+  backText: { fontSize: 24, color: theme.text },
+  title: { fontSize: 22, fontWeight: '800', color: theme.text },
   dotButton: { width: 36 },
-  content: { padding: 20, paddingBottom: 120 },
-  sectionCard: { backgroundColor: '#fff', borderRadius: 22, padding: 18, marginBottom: 18 },
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: '#111827', marginBottom: 12 },
+  content: { padding: spacing.md, paddingBottom: 120 },
+  sectionCard: { marginBottom: spacing.md, gap: spacing.sm },
+  sectionTitle: { fontSize: 18, fontWeight: '800', color: theme.text, marginBottom: spacing.sm },
   paymentOption: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8F8F8',
-    borderRadius: 14,
-    padding: 12,
-    gap: 12,
+    backgroundColor: theme.surfaceMuted,
+    borderRadius: radius.medium,
+    padding: spacing.sm,
+    gap: spacing.sm,
   },
-  paymentOptionActive: { backgroundColor: '#fff5ef', borderColor: '#EE6C3A', borderWidth: 1 },
-  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: '#9ca3af' },
-  radioActive: { borderColor: '#111827', backgroundColor: '#111827' },
-  paymentText: { flex: 1, fontWeight: '700', color: '#111827' },
-  addressBox: { marginTop: 4, gap: 12 },
-  input: { backgroundColor: '#F5F5F5', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12, color: '#111827' },
-  orderRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  orderLabel: { color: '#374151', flex: 1, paddingRight: 8 },
-  orderValue: { color: '#111827', fontWeight: '700' },
-  totalLine: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
-  totalLineStrong: { borderTopWidth: 1, borderTopColor: '#E5E7EB', paddingTop: 12 },
-  label: { color: '#4b5563' },
-  labelStrong: { color: '#111827', fontWeight: '800' },
-  totalStrong: { color: '#111827', fontWeight: '800' },
+  paymentOptionActive: { backgroundColor: theme.primarySurface, borderColor: theme.primary, borderWidth: 1 },
+  radio: { width: 18, height: 18, borderRadius: radius.round, borderWidth: 1.5, borderColor: theme.border },
+  radioActive: { borderColor: theme.primary, backgroundColor: theme.primary },
+  paymentText: { flex: 1, fontWeight: '700', color: theme.text },
+  addressBox: { marginTop: spacing.xs, gap: spacing.sm },
+  orderRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.sm },
+  orderLabel: { color: theme.textSecondary, flex: 1, paddingRight: spacing.sm },
+  orderValue: { color: theme.text, fontWeight: '700' },
+  totalLine: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.sm },
+  totalLineStrong: { borderTopWidth: 1, borderTopColor: theme.border, paddingTop: spacing.sm },
+  label: { color: theme.textSecondary },
+  labelStrong: { color: theme.text, fontWeight: '800' },
+  totalStrong: { color: theme.text, fontWeight: '800' },
   bottomBar: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: '#0f172a',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    backgroundColor: theme.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: theme.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  bottomTotal: { color: '#fff', fontSize: 18, fontWeight: '800' },
-  confirmButton: { backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 12 },
-  confirmButtonDisabled: { opacity: 0.7 },
-  confirmText: { color: '#0f172a', fontWeight: '800' },
-});
+  bottomTotal: { color: theme.text, fontSize: 18, fontWeight: '800' },
+  confirmButton: { paddingHorizontal: spacing.sm },
+  });
+}

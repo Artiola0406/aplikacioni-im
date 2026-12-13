@@ -4,26 +4,28 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { SesioniProvider, useSesioni } from '@/auth/sesioni';
 import { CartProvider, useCart } from '@/context/cart-context';
+import { radius, spacing, useTheme } from '@/theme';
 
 function RootStack() {
+  const theme = useTheme();
   const { session, loading, error, riprovo } = useSesioni();
   const { isHydrated, hydrationError, retryHydration } = useCart();
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.loading}>
-        <ActivityIndicator size="large" color="#EE6C3A" />
-        <Text style={styles.loadingText}>Po verifikohet sesioni...</Text>
+      <SafeAreaView style={[styles.loading, { backgroundColor: theme.background }]}>
+        <ActivityIndicator size="large" color={theme.primary} />
+        <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Po verifikohet sesioni...</Text>
       </SafeAreaView>
     );
   }
 
   if (error) {
     return (
-      <SafeAreaView style={styles.loading}>
-        <Text style={styles.errorText}>{error}</Text>
-        <Pressable onPress={riprovo} style={styles.retryButton}>
-          <Text style={styles.retryText}>Provo përsëri</Text>
+      <SafeAreaView style={[styles.loading, { backgroundColor: theme.background }]}>
+        <Text style={[styles.errorText, { color: theme.error }]}>{error}</Text>
+        <Pressable onPress={riprovo} style={[styles.retryButton, { backgroundColor: theme.primary }]}>
+          <Text style={[styles.retryText, { color: theme.onPrimary }]}>Provo përsëri</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -31,10 +33,10 @@ function RootStack() {
 
   if (hydrationError) {
     return (
-      <SafeAreaView style={styles.loading}>
-        <Text style={styles.errorText}>{hydrationError}</Text>
-        <Pressable onPress={retryHydration} style={styles.retryButton}>
-          <Text style={styles.retryText}>Provo përsëri</Text>
+      <SafeAreaView style={[styles.loading, { backgroundColor: theme.background }]}>
+        <Text style={[styles.errorText, { color: theme.error }]}>{hydrationError}</Text>
+        <Pressable onPress={retryHydration} style={[styles.retryButton, { backgroundColor: theme.primary }]}>
+          <Text style={[styles.retryText, { color: theme.onPrimary }]}>Provo përsëri</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -42,9 +44,9 @@ function RootStack() {
 
   if (!isHydrated) {
     return (
-      <SafeAreaView style={styles.loading}>
-        <ActivityIndicator size="large" color="#EE6C3A" />
-        <Text style={styles.loadingText}>Po ngarkohet shporta...</Text>
+      <SafeAreaView style={[styles.loading, { backgroundColor: theme.background }]}>
+        <ActivityIndicator size="large" color={theme.primary} />
+        <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Po ngarkohet shporta...</Text>
       </SafeAreaView>
     );
   }
@@ -59,7 +61,6 @@ function RootStack() {
       <Stack.Screen name="order/[id]" />
       <Stack.Screen name="(admin)" options={{ headerShown: false }} />
       <Stack.Screen name="(courier)" options={{ headerShown: false }} />
-      <Stack.Screen name="explore" />
       <Stack.Screen name="login" />
       <Stack.Screen name="register" />
       <Stack.Protected guard={session !== null}>
@@ -87,11 +88,10 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
-    backgroundColor: '#fff',
+    padding: spacing.lg,
   },
-  loadingText: { marginTop: 12, color: '#374151', fontSize: 16 },
-  errorText: { color: '#b91c1c', fontSize: 16, textAlign: 'center', marginBottom: 16 },
-  retryButton: { backgroundColor: '#EE6C3A', borderRadius: 12, padding: 12 },
-  retryText: { color: '#fff', fontWeight: '700' },
+  loadingText: { marginTop: spacing.sm, fontSize: 16 },
+  errorText: { fontSize: 16, textAlign: 'center', marginBottom: spacing.md },
+  retryButton: { borderRadius: radius.medium, padding: spacing.sm },
+  retryText: { fontWeight: '700' },
 });

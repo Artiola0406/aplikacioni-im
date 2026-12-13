@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
+import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,12 +8,16 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import GjendjaBosh from '@/components/GjendjaBosh';
 import GjendjaGabim from '@/components/GjendjaGabim';
+import { Badge, Banner, Button, Card } from '@/components/ui';
 import { formatMoney } from '@/config/restaurant';
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
+import { radius, spacing, typography, useTheme } from '@/theme';
 import { ORDER_STATUS_LABELS, type OrderRow } from '@/types';
 
 export default function MyOrdersScreen() {
+  const theme = useTheme();
+  const tabBarHeight = useBottomTabBarHeight();
   const { isAuthenticated, user, loading: authLoading } = useAuth();
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -107,9 +112,9 @@ export default function MyOrdersScreen() {
 
   if (authLoading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#EE6C3A" />
+          <ActivityIndicator size="large" color={theme.primary} />
         </View>
       </SafeAreaView>
     );
@@ -117,28 +122,26 @@ export default function MyOrdersScreen() {
 
   if (!isAuthenticated) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.container}>
-          <Text style={styles.title}>Porositë e mia</Text>
-          <View style={styles.card}>
-            <Text style={styles.muted}>Hyr për të parë porositë e tua.</Text>
-            <Pressable style={styles.button} onPress={() => router.push('/login')}>
-              <Text style={styles.buttonText}>Hyr</Text>
-            </Pressable>
-          </View>
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+        <View style={[styles.container, { paddingBottom: tabBarHeight + spacing.md }]}>
+          <Text style={[styles.title, { color: theme.text }]}>Porositë e mia</Text>
+          <Card style={styles.card}>
+            <Text style={{ color: theme.textSecondary }}>Hyr për të parë porositë e tua.</Text>
+            <Button title="Hyr" onPress={() => router.push('/login')} />
+          </Card>
         </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-        <Text style={styles.title}>Porositë e mia</Text>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <View style={[styles.container, { paddingBottom: tabBarHeight + spacing.md }]}>
+        <Text style={[styles.title, { color: theme.text }]}>Porositë e mia</Text>
         {loading ? (
           <View style={styles.center}>
-            <ActivityIndicator size="large" color="#EE6C3A" />
-            <Text style={styles.muted}>Po ngarkohen porositë...</Text>
+            <ActivityIndicator size="large" color={theme.primary} />
+            <Text style={{ color: theme.textSecondary }}>Po ngarkohen porositë...</Text>
           </View>
         ) : error ? (
           <GjendjaGabim message={error} onRetry={() => void loadOrders(true)} />
@@ -151,9 +154,9 @@ export default function MyOrdersScreen() {
             ListHeaderComponent={
               <View style={styles.listHeader}>
                 <Pressable onPress={() => void loadOrders(false)} disabled={refreshing}>
-                  <Text style={styles.refresh}>Rifresko porositë</Text>
+                  <Text style={[styles.refresh, { color: theme.primary }]}>Rifresko porositë</Text>
                 </Pressable>
-                {realtimeHint ? <Text style={styles.error}>{realtimeHint}</Text> : null}
+                {realtimeHint ? <Banner message={realtimeHint} variant="warning" /> : null}
               </View>
             }
             ListEmptyComponent={
@@ -164,15 +167,15 @@ export default function MyOrdersScreen() {
             }
             renderItem={({ item }) => (
               <Pressable
-                style={styles.orderCard}
+                style={[styles.orderCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
                 onPress={() => router.push({ pathname: '/order/[id]', params: { id: item.id } })}
               >
                 <View style={styles.row}>
-                  <Text style={styles.orderId}>#{item.id.slice(0, 8).toUpperCase()}</Text>
-                  <Text style={styles.status}>{ORDER_STATUS_LABELS[item.status]}</Text>
+                  <Text style={[styles.orderId, { color: theme.text }]}>#{item.id.slice(0, 8).toUpperCase()}</Text>
+                  <Badge label={ORDER_STATUS_LABELS[item.status]} tone="primary" />
                 </View>
-                <Text style={styles.muted}>{new Date(item.created_at).toLocaleString('sq-AL')}</Text>
-                <Text style={styles.total}>{formatMoney(item.total_cents)}</Text>
+                <Text style={{ color: theme.textSecondary }}>{new Date(item.created_at).toLocaleString('sq-AL')}</Text>
+                <Text style={[styles.total, { color: theme.text }]}>{formatMoney(item.total_cents)}</Text>
               </Pressable>
             )}
           />
@@ -183,20 +186,15 @@ export default function MyOrdersScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F4F4F6' },
-  container: { flex: 1, padding: 20, paddingBottom: 110 },
+  safeArea: { flex: 1 },
+  container: { flex: 1, padding: spacing.md },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  listHeader: { marginBottom: 12 },
-  refresh: { color: '#EE6C3A', fontWeight: '700', paddingVertical: 8 },
-  title: { fontSize: 28, fontWeight: '800', color: '#111827', marginBottom: 16 },
-  card: { backgroundColor: '#fff', borderRadius: 18, padding: 20, gap: 12 },
-  muted: { color: '#6B7280' },
-  button: { backgroundColor: '#111827', borderRadius: 12, padding: 12, alignItems: 'center' },
-  buttonText: { color: '#fff', fontWeight: '700' },
-  error: { color: '#b91c1c', marginTop: 12 },
-  orderCard: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 10 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  orderId: { fontWeight: '800', color: '#111827' },
-  status: { color: '#EE6C3A', fontWeight: '700' },
-  total: { marginTop: 8, fontSize: 18, fontWeight: '800', color: '#111827' },
+  listHeader: { marginBottom: spacing.sm, gap: spacing.sm },
+  refresh: { fontWeight: '700', paddingVertical: spacing.sm },
+  title: { fontSize: typography.size.title, fontWeight: '800', marginBottom: spacing.md },
+  card: { gap: spacing.md },
+  orderCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.large, padding: spacing.md, marginBottom: spacing.sm },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs },
+  orderId: { fontWeight: '800' },
+  total: { marginTop: spacing.sm, fontSize: 18, fontWeight: '800' },
 });
