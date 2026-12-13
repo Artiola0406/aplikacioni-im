@@ -1,42 +1,58 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import {
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
 
-import QuantityStepper from '@/components/QuantityStepper';
-import GjendjaBosh from '@/components/GjendjaBosh';
 import GjendjaGabim from '@/components/GjendjaGabim';
-import { RESTAURANT_CONFIG } from '@/config/restaurant';
-import { formatMoney } from '@/lib/money';
+import { Banner, Button, Card, EmptyState, Input, LoadingState, ProductImage } from '@/components/ui';
+import { MINIMUM_ORDER_CENTS } from '@/config/restaurant';
 import { useAuth } from '@/context/auth-context';
 import { useCart } from '@/context/cart-context';
+import { effectivePriceCents, formatEuro } from '@/lib';
+import { radius, spacing, typography, useTheme } from '@/theme';
+
+const MAX_QTY = 20;
+const MAX_NOTE_LENGTH = 200;
 
 export default function CartScreen() {
+  const theme = useTheme();
   const { isAuthenticated } = useAuth();
   const {
     items,
     updateQuantity,
     removeItem,
+    setItemNote,
     subtotalCents,
     isHydrated,
     persistenceError,
     retryPersistence,
   } = useCart();
-  const deliveryFeeCents = RESTAURANT_CONFIG.deliveryFeeCents;
-  const totalCents = subtotalCents + deliveryFeeCents;
-  const restaurantName =
-    items.length > 0 && items[0].restaurantId ? RESTAURANT_CONFIG.name : undefined;
+
+  const [noteEditor, setNoteEditor] = useState<{ id: string; text: string } | null>(null);
+
+  const totalCents = subtotalCents;
+  const meetsMinimum = subtotalCents >= MINIMUM_ORDER_CENTS;
+  const remainingCents = Math.max(0, MINIMUM_ORDER_CENTS - subtotalCents);
 
   if (!isHydrated) {
     return (
-      <SafeAreaView style={[styles.safeArea, styles.loading]}>
-        <ActivityIndicator size="large" color="#EE6C3A" />
-        <Text style={styles.loadingText}>Po ngarkohet shporta...</Text>
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+        <LoadingState label="Po ngarkohet shporta..." />
       </SafeAreaView>
     );
   }
 
   const continueToCheckout = () => {
+    if (!meetsMinimum) return;
     if (!isAuthenticated) {
       Alert.alert('Kërkohet hyrja', 'Hyr ose regjistrohu për të përfunduar porosinë.', [
         { text: 'Anulo', style: 'cancel' },
@@ -48,111 +64,249 @@ export default function CartScreen() {
     router.push('/checkout');
   };
 
-  const confirmRemove = (itemId: string) => {
-    Alert.alert(
-      'Je i sigurt?',
-      'Dëshironi ta hiqni këtë artikull nga shporta?',
-      [
-        { text: 'Anulo', style: 'cancel' },
-        { text: 'Hiqe', style: 'destructive', onPress: () => removeItem(itemId) },
-      ]
-    );
+  const confirmRemove = (itemId: string, name: string) => {
+    Alert.alert('Hiq artikullin', `Dëshiron ta heqësh «${name}» nga shporta?`, [
+      { text: 'Anulo', style: 'cancel' },
+      { text: 'Hiqe', style: 'destructive', onPress: () => removeItem(itemId) },
+    ]);
+  };
+
+  const saveNote = () => {
+    if (!noteEditor) return;
+    setItemNote(noteEditor.id, noteEditor.text.trim().slice(0, MAX_NOTE_LENGTH));
+    setNoteEditor(null);
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backButton}><Text style={styles.backText}>←</Text></Pressable>
-        <Text style={styles.title}>Shporta</Text>
-        <View style={styles.spacer} />
-      </View>
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+      <Text style={[styles.title, { color: theme.text }]}>Shporta</Text>
 
       <ScrollView contentContainerStyle={styles.content}>
         {persistenceError ? (
           <GjendjaGabim message={persistenceError} onRetry={() => void retryPersistence()} />
         ) : null}
+
         {items.length === 0 ? (
-          <GjendjaBosh
+          <EmptyState
             icon="cart-outline"
             title="Shporta është bosh"
-            description="Shtoni ushqim nga restorantet pranë jush."
-            buttonText="Shfleto restorantet"
+            description="Shto produkte nga menuja dhe kthehu këtu për të vazhduar porosinë."
+            buttonText="Shiko menynë"
             onPress={() => router.push('/(tabs)/home')}
           />
         ) : (
           <>
-            {restaurantName ? <Text style={styles.restaurantName}>{restaurantName}</Text> : null}
-            {items.map(item => (
-              <View key={item.id} style={styles.itemRow}>
-                <Image source={{ uri: item.image }} style={styles.image} contentFit="cover" />
-                <View style={styles.itemBody}>
-                  <Text style={styles.name}>{item.name}</Text>
-                  <Text style={styles.price}>{formatMoney(item.priceCents)}</Text>
-                  <View style={styles.itemFooter}>
-                    <QuantityStepper
-                      value={item.quantity}
-                      onDecrement={() => updateQuantity(item.id, -1)}
-                      onIncrement={() => updateQuantity(item.id, 1)}
+            {items.map(item => {
+              const lineCents = effectivePriceCents(item) * item.quantity;
+              return (
+                <Card key={item.id} style={styles.itemCard}>
+                  <View style={styles.itemRow}>
+                    <ProductImage
+                      imageUrl={item.imageUrl ?? item.image}
+                      style={styles.thumb}
+                      iconSize={28}
                     />
-                    <Pressable onPress={() => confirmRemove(item.id)}>
-                      <Text style={styles.remove}>Hiqe</Text>
+                    <View style={styles.itemBody}>
+                      <Text style={[styles.itemName, { color: theme.text }]}>{item.name}</Text>
+                      <Pressable
+                        onPress={() => setNoteEditor({ id: item.id, text: item.note ?? '' })}
+                        style={[styles.noteTap, { backgroundColor: theme.surfaceMuted }]}
+                      >
+                        <Text style={[styles.noteLabel, { color: theme.textSecondary }]}>Shënim</Text>
+                        <Text style={[styles.noteText, { color: theme.text }]} numberOfLines={2}>
+                          {item.note?.trim() ? item.note : 'Prek për të shtuar shënim'}
+                        </Text>
+                      </Pressable>
+                      <Text style={[styles.linePrice, { color: theme.primary }]}>{formatEuro(lineCents)}</Text>
+                    </View>
+                    <Pressable
+                      onPress={() => confirmRemove(item.id, item.name)}
+                      style={styles.deleteBtn}
+                      accessibilityLabel="Hiq nga shporta"
+                    >
+                      <Ionicons name="trash-outline" size={22} color={theme.error} />
                     </Pressable>
                   </View>
-                </View>
-              </View>
-            ))}
 
-            <View style={styles.summaryCard}>
-              <View style={styles.summaryRow}><Text style={styles.label}>Nëntotali</Text><Text>{formatMoney(subtotalCents)}</Text></View>
-              <View style={styles.summaryRow}><Text style={styles.label}>Dërgesa</Text><Text>{formatMoney(deliveryFeeCents)}</Text></View>
-              <View style={[styles.summaryRow, styles.totalRow]}><Text style={styles.totalLabel}>Totali</Text><Text style={styles.totalValue}>{formatMoney(totalCents)}</Text></View>
-            </View>
+                  <View style={styles.qtyRow}>
+                    <Text style={[styles.qtyCaption, { color: theme.textSecondary }]}>Sasia</Text>
+                    <View style={[styles.stepper, { backgroundColor: theme.surfaceMuted }]}>
+                      <Pressable
+                        onPress={() => updateQuantity(item.id, -1)}
+                        style={styles.stepBtn}
+                        accessibilityLabel="Zvogëlo"
+                      >
+                        <Text style={[styles.stepBtnText, { color: theme.text }]}>−</Text>
+                      </Pressable>
+                      <Text style={[styles.stepValue, { color: theme.text }]}>{item.quantity}</Text>
+                      <Pressable
+                        onPress={() => {
+                          if (item.quantity < MAX_QTY) updateQuantity(item.id, 1);
+                        }}
+                        disabled={item.quantity >= MAX_QTY}
+                        style={[styles.stepBtn, item.quantity >= MAX_QTY ? styles.stepBtnDisabled : null]}
+                        accessibilityLabel="Rrit"
+                      >
+                        <Text style={[styles.stepBtnText, { color: theme.text }]}>+</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                </Card>
+              );
+            })}
+
+            <Card style={styles.summary}>
+              <View style={styles.summaryRow}>
+                <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Nëntotali</Text>
+                <Text style={[styles.summaryValue, { color: theme.text }]}>{formatEuro(subtotalCents)}</Text>
+              </View>
+              <View style={styles.summaryRow}>
+                <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Dërgesa</Text>
+                <Text style={[styles.summaryValue, { color: theme.text }]}>Falas</Text>
+              </View>
+              <View style={[styles.summaryRow, styles.totalRow, { borderTopColor: theme.border }]}>
+                <Text style={[styles.totalLabel, { color: theme.text }]}>Totali</Text>
+                <Text style={[styles.totalValue, { color: theme.text }]}>{formatEuro(totalCents)}</Text>
+              </View>
+            </Card>
+
+            {!meetsMinimum ? (
+              <Banner
+                variant="warning"
+                message={`Shto edhe ${formatEuro(remainingCents)} për të arritur porosinë minimale`}
+              />
+            ) : null}
           </>
         )}
       </ScrollView>
 
       {items.length > 0 ? (
-        <View style={styles.bottomBar}>
-          <Text style={styles.bottomTotal}>{formatMoney(totalCents)}</Text>
-          <Pressable onPress={continueToCheckout} style={styles.button}>
-            <Text style={styles.buttonText}>Vazhdo me porosinë</Text>
-          </Pressable>
+        <View style={[styles.bottomBar, { backgroundColor: theme.text, borderTopColor: theme.border }]}>
+          <Text style={[styles.bottomTotal, { color: theme.onPrimary }]}>{formatEuro(totalCents)}</Text>
+          <Button
+            title="Vazhdo te porosia"
+            variant="secondary"
+            onPress={continueToCheckout}
+            disabled={!meetsMinimum}
+            style={styles.checkoutBtn}
+          />
         </View>
       ) : null}
+
+      <Modal visible={noteEditor !== null} transparent animationType="slide" onRequestClose={() => setNoteEditor(null)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable
+            style={[StyleSheet.absoluteFill, styles.modalScrim, { backgroundColor: theme.text }]}
+            onPress={() => setNoteEditor(null)}
+            accessibilityLabel="Mbyll"
+          />
+          <View style={[styles.modalCard, { backgroundColor: theme.surface }]}>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>Shënim për porosinë</Text>
+            <Input
+              label="Shënim"
+              value={noteEditor?.text ?? ''}
+              onChangeText={text =>
+                setNoteEditor(prev => (prev ? { ...prev, text: text.slice(0, MAX_NOTE_LENGTH) } : prev))
+              }
+              placeholder="p.sh. pa qepë"
+              multiline
+              maxLength={MAX_NOTE_LENGTH}
+            />
+            <View style={styles.modalActions}>
+              <Button title="Anulo" variant="secondary" onPress={() => setNoteEditor(null)} style={styles.modalBtn} />
+              <Button title="Ruaj" onPress={saveNote} style={styles.modalBtn} />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F4F4F6' },
-  loading: { justifyContent: 'center', alignItems: 'center', gap: 12 },
-  loadingText: { color: '#374151', fontSize: 16 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10 },
-  backButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  backText: { fontSize: 24 },
-  title: { fontSize: 22, fontWeight: '800', color: '#111827' },
-  spacer: { width: 36 },
-  content: { padding: 18, paddingBottom: 120 },
-  restaurantName: { fontSize: 20, fontWeight: '800', color: '#111827', marginBottom: 12 },
-  emptyState: { backgroundColor: '#fff', borderRadius: 20, padding: 28, alignItems: 'center', marginTop: 80 },
-  emptyText: { color: '#111827', fontSize: 18, marginBottom: 16 },
-  emptyButton: { backgroundColor: '#111827', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 12 },
-  emptyButtonText: { color: '#fff', fontWeight: '700' },
-  itemRow: { backgroundColor: '#fff', borderRadius: 18, padding: 12, flexDirection: 'row', gap: 12, marginBottom: 12 },
-  image: { width: 76, height: 76, borderRadius: 16 },
-  itemBody: { flex: 1 },
-  name: { fontSize: 17, fontWeight: '700', color: '#111827' },
-  price: { color: '#6B7280', marginTop: 4 },
-  itemFooter: { marginTop: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  remove: { color: '#dc2626', fontWeight: '700' },
-  summaryCard: { backgroundColor: '#fff', borderRadius: 18, padding: 18, marginTop: 12 },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-  label: { color: '#4b5563' },
-  totalRow: { borderTopWidth: 1, borderTopColor: '#E5E7EB', paddingTop: 12, marginTop: 6 },
-  totalLabel: { fontWeight: '800', color: '#111827' },
-  totalValue: { fontWeight: '800', color: '#111827' },
-  bottomBar: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#0f172a', paddingHorizontal: 20, paddingVertical: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  bottomTotal: { color: '#fff', fontSize: 18, fontWeight: '800' },
-  button: { backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
-  buttonText: { color: '#111827', fontWeight: '800' },
+  safe: { flex: 1 },
+  title: {
+    fontSize: typography.size.title,
+    fontWeight: typography.weight.bold,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
+  },
+  content: { padding: spacing.md, paddingBottom: 140, gap: spacing.md },
+  itemCard: { gap: spacing.sm },
+  itemRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
+  thumb: { width: 72, height: 72, borderRadius: radius.medium },
+  itemBody: { flex: 1, gap: spacing.xs },
+  itemName: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
+  noteTap: { borderRadius: radius.small, padding: spacing.sm },
+  noteLabel: { fontSize: typography.size.caption, fontWeight: typography.weight.medium },
+  noteText: { fontSize: typography.size.small, marginTop: 2 },
+  linePrice: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold, marginTop: spacing.xs },
+  deleteBtn: { padding: spacing.xs },
+  qtyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  qtyCaption: { fontSize: typography.size.small, fontWeight: typography.weight.medium },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: radius.round,
+    paddingHorizontal: spacing.xs,
+  },
+  stepBtn: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepBtnDisabled: { opacity: 0.35 },
+  stepBtnText: { fontSize: 20, fontWeight: typography.weight.bold },
+  stepValue: {
+    minWidth: 32,
+    textAlign: 'center',
+    fontSize: typography.size.body,
+    fontWeight: typography.weight.bold,
+  },
+  summary: { gap: spacing.sm },
+  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  summaryLabel: { fontSize: typography.size.body },
+  summaryValue: { fontSize: typography.size.body, fontWeight: typography.weight.medium },
+  totalRow: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.sm, marginTop: spacing.xs },
+  totalLabel: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
+  totalValue: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
+  bottomBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    paddingBottom: spacing.lg,
+    gap: spacing.md,
+  },
+  bottomTotal: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
+  checkoutBtn: { flexShrink: 0 },
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    padding: spacing.md,
+  },
+  modalScrim: { opacity: 0.45 },
+  modalCard: {
+    borderRadius: radius.large,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  modalTitle: {
+    fontSize: typography.size.subtitle,
+    fontWeight: typography.weight.bold,
+    marginBottom: spacing.xs,
+  },
+  modalActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  modalBtn: { flex: 1 },
 });
