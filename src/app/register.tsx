@@ -13,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { regjistrohu } from '@/auth/hyrja';
 import { useSesioni } from '@/auth/sesioni';
 import PostLoginRedirect from '@/components/PostLoginRedirect';
-import AppLogo from '@/components/ui/AppLogo';
+import { AppLogo } from '@/components/ui';
 import Banner from '@/components/ui/Banner';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';

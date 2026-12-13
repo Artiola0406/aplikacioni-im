@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import AppLogo from '@/components/AppLogo';
+import { AppLogo } from '@/components/ui';
 import FloatingCartBar from '@/components/FloatingCartBar';
 import GjendjaBosh from '@/components/GjendjaBosh';
 import GjendjaGabim from '@/components/GjendjaGabim';

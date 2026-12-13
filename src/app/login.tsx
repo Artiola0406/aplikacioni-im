@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import HyrjaForm from '@/auth/hyrja.tsx';
 import { useSesioni } from '@/auth/sesioni';
 import PostLoginRedirect from '@/components/PostLoginRedirect';
-import AppLogo from '@/components/ui/AppLogo';
+import { AppLogo } from '@/components/ui';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
 export default function LoginScreen() {
