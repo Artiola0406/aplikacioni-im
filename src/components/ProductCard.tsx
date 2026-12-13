@@ -1,0 +1,172 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import ProductImage from '@/components/ProductImage';
+import { effectivePriceCents, formatEuro } from '@/lib';
+import { radius, shadow, spacing, useAppTheme } from '@/theme';
+import type { Product } from '@/types';
+
+type Item = Product & { image?: string };
+
+type Props = {
+  item: Item;
+  onPress: () => void;
+  onAdd: (item: Item) => void;
+};
+
+export function ProductCardSkeleton() {
+  const theme = useAppTheme();
+  return (
+    <View style={[styles.card, shadow.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <View style={[styles.skeletonImage, { backgroundColor: theme.skeleton }]} />
+      <View style={[styles.skeletonLine, styles.skeletonLineWide, { backgroundColor: theme.skeleton }]} />
+      <View style={[styles.skeletonLine, { backgroundColor: theme.skeletonHighlight }]} />
+      <View style={[styles.skeletonLine, styles.skeletonLineShort, { backgroundColor: theme.skeleton }]} />
+    </View>
+  );
+}
+
+export default function ProductCard({ item, onPress, onAdd }: Props) {
+  const theme = useAppTheme();
+  const unavailable = !item.isAvailable;
+  const isOffer = item.isOffer && item.offerPriceCents !== null;
+  const effective = effectivePriceCents(item);
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.card,
+        shadow.card,
+        {
+          backgroundColor: theme.surface,
+          borderColor: theme.border,
+          opacity: unavailable ? 0.55 : 1,
+        },
+        pressed && !unavailable ? styles.pressed : null,
+      ]}
+    >
+      <View>
+        <ProductImage uri={item.imageUrl || item.image} borderRadius={radius.md} />
+        {isOffer ? (
+          <View style={[styles.offerBadge, { backgroundColor: theme.primary }]}>
+            <Text style={[styles.offerBadgeText, { color: theme.onPrimary }]}>Ofertë</Text>
+          </View>
+        ) : null}
+        {unavailable ? (
+          <View style={[styles.unavailableBadge, { backgroundColor: theme.unavailable }]}>
+            <Text style={[styles.unavailableText, { color: theme.onPrimary }]}>Nuk ka</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
+        {item.name}
+      </Text>
+      <Text style={[styles.description, { color: theme.textSecondary }]} numberOfLines={2}>
+        {item.description}
+      </Text>
+
+      <View style={styles.footer}>
+        <View style={styles.priceCol}>
+          {isOffer ? (
+            <Text style={[styles.oldPrice, { color: theme.textMuted }]}>
+              {formatEuro(item.priceCents)}
+            </Text>
+          ) : null}
+          <Text style={[styles.price, { color: isOffer ? theme.primary : theme.text }]}>
+            {formatEuro(effective)}
+          </Text>
+        </View>
+        {!unavailable ? (
+          <Pressable
+            onPress={() => onAdd(item)}
+            style={[styles.addBtn, { backgroundColor: theme.primary }]}
+            accessibilityLabel="Shto në shportë"
+          >
+            <Ionicons name="add" size={22} color={theme.onPrimary} />
+          </Pressable>
+        ) : (
+          <View style={styles.addPlaceholder} />
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    flex: 1,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  pressed: { transform: [{ scale: 0.98 }] },
+  name: {
+    marginTop: spacing.sm,
+    fontSize: 14,
+    fontWeight: '700',
+    minHeight: 36,
+  },
+  description: {
+    fontSize: 12,
+    lineHeight: 16,
+    minHeight: 32,
+    marginTop: 2,
+  },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    marginTop: spacing.sm,
+  },
+  priceCol: { flex: 1, paddingRight: spacing.xs },
+  oldPrice: {
+    fontSize: 11,
+    textDecorationLine: 'line-through',
+    fontWeight: '600',
+  },
+  price: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  addBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addPlaceholder: { width: 36, height: 36 },
+  offerBadge: {
+    position: 'absolute',
+    top: spacing.xs,
+    left: spacing.xs,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+  },
+  offerBadgeText: { fontSize: 10, fontWeight: '800' },
+  unavailableBadge: {
+    position: 'absolute',
+    top: spacing.xs,
+    right: spacing.xs,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+  },
+  unavailableText: { fontSize: 10, fontWeight: '700' },
+  skeletonImage: {
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: radius.md,
+  },
+  skeletonLine: {
+    height: 10,
+    borderRadius: radius.sm,
+    marginTop: spacing.sm,
+  },
+  skeletonLineWide: { width: '85%' },
+  skeletonLineShort: { width: '45%', marginBottom: spacing.sm },
+});

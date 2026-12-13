@@ -77,7 +77,6 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: 'Profili',
         }}
       />
-      <Tabs.Screen name="menu" options={{ href: null }} />
       <Tabs.Screen name="orders" options={{ href: null }} />
     </Tabs>
   );
