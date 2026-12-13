@@ -1,22 +1,33 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
 
+import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import GjendjaGabim from '@/components/GjendjaGabim';
-import { formatMoney } from '@/lib/money';
-import { getProductById } from '@/lib/products';
-import { RESTAURANT_CONFIG, SINGLE_RESTAURANT_ID } from '@/config/restaurant';
+import { Badge, Button, Input, LoadingState, ProductImage } from '@/components/ui';
+import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
-import type { MenuItem } from '@/types';
+import { effectivePriceCents, formatEuro } from '@/lib';
+import { supabase } from '@/lib/supabase';
+import { radius, spacing, typography, useTheme } from '@/theme';
+import type { Product } from '@/types';
+import { productListSelect, productRowToMenuItem, type ProductRow } from '@/types/product';
+
+const MIN_QTY = 1;
+const MAX_QTY = 20;
+const MAX_NOTE_LENGTH = 200;
 
 export default function DetajetProduktit() {
+  const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { addItem, items, updateQuantity } = useCart();
-  const [produkt, setProdukt] = useState<MenuItem | null>(null);
+  const { addItem, items, updateQuantity, setItemNote } = useCart();
+  const [produkt, setProdukt] = useState<Product | null>(null);
   const [dukeNgarkuar, setDukeNgarkuar] = useState(true);
   const [gabimi, setGabimi] = useState<string | null>(null);
+  const [quantity, setQuantity] = useState(MIN_QTY);
+  const [note, setNote] = useState('');
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     let aktiv = true;
@@ -29,128 +40,261 @@ export default function DetajetProduktit() {
       }
 
       setDukeNgarkuar(true);
-      const result = await getProductById(id);
+      setGabimi(null);
+      const { data, error } = await supabase
+        .from('products')
+        .select(productListSelect)
+        .eq('id', id)
+        .maybeSingle();
+
       if (!aktiv) return;
 
-      if (result.ok) {
-        setProdukt(result.item);
-        setGabimi(null);
-      } else {
+      if (error) {
+        setGabimi(shpjegoGabiminSupabase(error.message));
         setProdukt(null);
-        setGabimi(result.message);
+      } else if (!data) {
+        setGabimi('Produkti nuk u gjet.');
+        setProdukt(null);
+      } else {
+        setProdukt(productRowToMenuItem(data as ProductRow));
       }
       setDukeNgarkuar(false);
     }
 
-    ngarko();
+    void ngarko();
     return () => {
       aktiv = false;
     };
-  }, [id]);
+  }, [id, reloadTick]);
 
-  const cartQty = produkt ? items.find(i => i.id === produkt.id)?.quantity ?? 0 : 0;
+  const ingredients =
+    produkt && produkt.ingredients.trim()
+      ? produkt.ingredients
+          .split(/[,;]+/)
+          .map(part => part.trim())
+          .filter(Boolean)
+      : [];
 
-  const handleAdd = () => {
-    if (!produkt) return;
-    addItem(produkt, SINGLE_RESTAURANT_ID);
+  const unitCents = produkt ? effectivePriceCents(produkt) : 0;
+  const isOffer = produkt?.isOffer === true && produkt.offerPriceCents !== null;
+  const lineTotalCents = unitCents * quantity;
+
+  const handleAddToCart = () => {
+    if (!produkt || !produkt.isAvailable) return;
+
+    const trimmedNote = note.trim().slice(0, MAX_NOTE_LENGTH);
+    const existing = items.find(item => item.id === produkt.id);
+
+    if (!existing) {
+      addItem(produkt, SINGLE_RESTAURANT_ID);
+      if (quantity > 1) {
+        updateQuantity(produkt.id, quantity - 1);
+      }
+    } else {
+      updateQuantity(produkt.id, quantity);
+    }
+
+    setItemNote(produkt.id, trimmedNote);
+
+    Alert.alert(
+      'U shtua në shportë',
+      `${quantity}× ${produkt.name}`,
+      [{ text: 'Në rregull', onPress: () => router.replace('/(tabs)/home') }]
+    );
   };
+
+  const decQty = () => setQuantity(v => Math.max(MIN_QTY, v - 1));
+  const incQty = () => setQuantity(v => Math.min(MAX_QTY, v + 1));
 
   if (dukeNgarkuar) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
         <Stack.Screen options={{ title: 'Produkti', headerShown: true }} />
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color="#EE6C3A" />
-        </View>
+        <LoadingState label="Po ngarkohet produkti..." />
       </SafeAreaView>
     );
   }
 
   if (gabimi || !produkt) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
         <Stack.Screen options={{ title: 'Produkti', headerShown: true }} />
-        <View style={styles.center}>
-          <GjendjaGabim message={gabimi ?? 'Produkti nuk u gjet.'} />
+        <View style={styles.centered}>
+          <GjendjaGabim
+            message={gabimi ?? 'Produkti nuk u gjet.'}
+            onRetry={() => setReloadTick(t => t + 1)}
+          />
         </View>
       </SafeAreaView>
     );
   }
 
+  const addTitle = produkt.isAvailable
+    ? `Shto në shportë · ${formatEuro(lineTotalCents)}`
+    : 'Nuk është i disponueshëm';
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
       <Stack.Screen options={{ title: produkt.name, headerShown: true }} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Image source={{ uri: produkt.image }} style={styles.image} contentFit="cover" />
-        <Text style={styles.emri}>{produkt.name}</Text>
-        <Text style={styles.kategoria}>{produkt.category}</Text>
-        <Text style={styles.pershkrimi}>{produkt.description || RESTAURANT_CONFIG.description}</Text>
-        <Text style={styles.cmimi}>{formatMoney(produkt.priceCents)}</Text>
+        <ProductImage
+          imageUrl={produkt.imageUrl}
+          style={styles.heroImage}
+          iconSize={48}
+        />
 
-        {cartQty > 0 ? (
-          <View style={styles.qtyRow}>
-            <Pressable
-              style={styles.qtyButton}
-              onPress={() => updateQuantity(produkt.id, -1)}
-            >
-              <Text style={styles.qtyButtonText}>−</Text>
-            </Pressable>
-            <Text style={styles.qtyValue}>{cartQty} në shportë</Text>
-            <Pressable
-              style={styles.qtyButton}
-              onPress={() => updateQuantity(produkt.id, 1)}
-            >
-              <Text style={styles.qtyButtonText}>+</Text>
-            </Pressable>
+        <Text style={[styles.name, { color: theme.text }]}>{produkt.name}</Text>
+        <Badge label={produkt.category} tone="primary" style={styles.categoryBadge} />
+
+        {produkt.description ? (
+          <Text style={[styles.description, { color: theme.textSecondary }]}>{produkt.description}</Text>
+        ) : null}
+
+        {ingredients.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Përbërësit</Text>
+            {ingredients.map(item => (
+              <View key={item} style={styles.ingredientRow}>
+                <Text style={[styles.bullet, { color: theme.primary }]}>•</Text>
+                <Text style={[styles.ingredientText, { color: theme.textSecondary }]}>{item}</Text>
+              </View>
+            ))}
           </View>
-        ) : (
-          <Pressable style={styles.addButton} onPress={handleAdd}>
-            <Text style={styles.addButtonText}>+ Shto në shportë</Text>
-          </Pressable>
-        )}
+        ) : null}
 
-        <Pressable style={styles.cartLink} onPress={() => router.push('/(tabs)/cart')}>
-          <Text style={styles.cartLinkText}>Shko te shporta</Text>
-        </Pressable>
+        <View style={styles.priceRow}>
+          {isOffer ? (
+            <Text style={[styles.oldPrice, { color: theme.textSecondary }]}>
+              {formatEuro(produkt.priceCents)}
+            </Text>
+          ) : null}
+          <Text style={[styles.price, { color: isOffer ? theme.primary : theme.text }]}>
+            {formatEuro(unitCents)}
+          </Text>
+          {isOffer ? <Badge label="Ofertë" tone="primary" /> : null}
+        </View>
+
+        <Text style={[styles.qtyLabel, { color: theme.text }]}>Sasia</Text>
+        <View style={[styles.qtyRow, { backgroundColor: theme.surfaceMuted }]}>
+          <Pressable
+            onPress={decQty}
+            disabled={quantity <= MIN_QTY}
+            style={[styles.qtyBtn, { backgroundColor: theme.text, opacity: quantity <= MIN_QTY ? 0.35 : 1 }]}
+            accessibilityLabel="Zvogëlo sasinë"
+          >
+            <Text style={[styles.qtyBtnText, { color: theme.onPrimary }]}>−</Text>
+          </Pressable>
+          <Text style={[styles.qtyValue, { color: theme.text }]}>{quantity}</Text>
+          <Pressable
+            onPress={incQty}
+            disabled={quantity >= MAX_QTY}
+            style={[styles.qtyBtn, { backgroundColor: theme.text, opacity: quantity >= MAX_QTY ? 0.35 : 1 }]}
+            accessibilityLabel="Rrit sasinë"
+          >
+            <Text style={[styles.qtyBtnText, { color: theme.onPrimary }]}>+</Text>
+          </Pressable>
+        </View>
+
+        <Input
+          label="Shënim (p.sh. pa qepë)"
+          value={note}
+          onChangeText={text => setNote(text.slice(0, MAX_NOTE_LENGTH))}
+          placeholder="Opsionale"
+          multiline
+          maxLength={MAX_NOTE_LENGTH}
+          containerStyle={styles.noteField}
+        />
+        <Text style={[styles.noteCount, { color: theme.textSecondary }]}>
+          {note.length}/{MAX_NOTE_LENGTH}
+        </Text>
       </ScrollView>
+
+      <View style={[styles.footer, { backgroundColor: theme.surface, borderTopColor: theme.border }]}>
+        <Button
+          title={addTitle}
+          onPress={handleAddToCart}
+          disabled={!produkt.isAvailable}
+          style={styles.addButton}
+        />
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#fff' },
-  center: { flex: 1, justifyContent: 'center', padding: 20 },
-  content: { padding: 20, paddingBottom: 40 },
-  image: { width: '100%', height: 220, borderRadius: 20, marginBottom: 16 },
-  emri: { fontSize: 28, fontWeight: '800', color: '#111827', marginBottom: 4 },
-  kategoria: { fontSize: 16, color: '#6B7280', marginBottom: 12 },
-  pershkrimi: { fontSize: 16, lineHeight: 24, color: '#374151', marginBottom: 16 },
-  cmimi: { fontSize: 24, fontWeight: '800', color: '#6f1d1b', marginBottom: 20 },
-  addButton: {
-    backgroundColor: '#0f172a',
-    borderRadius: 999,
-    paddingVertical: 14,
-    alignItems: 'center',
+  safe: { flex: 1 },
+  centered: { flex: 1, justifyContent: 'center', padding: spacing.md },
+  content: { padding: spacing.md, paddingBottom: spacing.xl },
+  heroImage: {
+    width: '100%',
+    height: 240,
+    borderRadius: radius.large,
+    marginBottom: spacing.md,
   },
-  addButtonText: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  name: {
+    fontSize: typography.size.title,
+    fontWeight: typography.weight.bold,
+    marginBottom: spacing.sm,
+  },
+  categoryBadge: { marginBottom: spacing.md },
+  description: {
+    fontSize: typography.size.body,
+    lineHeight: 22,
+    marginBottom: spacing.md,
+  },
+  section: { marginBottom: spacing.md },
+  sectionTitle: {
+    fontSize: typography.size.subtitle,
+    fontWeight: typography.weight.bold,
+    marginBottom: spacing.sm,
+  },
+  ingredientRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, marginBottom: spacing.xs },
+  bullet: { fontSize: typography.size.body, lineHeight: 22 },
+  ingredientText: { flex: 1, fontSize: typography.size.body, lineHeight: 22 },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  oldPrice: {
+    fontSize: typography.size.body,
+    textDecorationLine: 'line-through',
+    fontWeight: typography.weight.medium,
+  },
+  price: {
+    fontSize: typography.size.title,
+    fontWeight: typography.weight.bold,
+  },
+  qtyLabel: {
+    fontSize: typography.size.subtitle,
+    fontWeight: typography.weight.bold,
+    marginBottom: spacing.sm,
+  },
   qtyRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#F3F4F6',
-    borderRadius: 16,
-    padding: 12,
+    borderRadius: radius.medium,
+    padding: spacing.sm,
+    marginBottom: spacing.md,
   },
-  qtyButton: {
+  qtyBtn: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: '#111827',
+    borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  qtyButtonText: { color: '#fff', fontSize: 22, fontWeight: '700' },
-  qtyValue: { fontWeight: '700', color: '#111827' },
-  cartLink: { marginTop: 20, alignItems: 'center' },
-  cartLinkText: { color: '#EE6C3A', fontWeight: '700', fontSize: 16 },
+  qtyBtnText: { fontSize: 22, fontWeight: typography.weight.bold },
+  qtyValue: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
+  noteField: { marginTop: spacing.sm },
+  noteCount: { textAlign: 'right', fontSize: typography.size.caption, marginTop: spacing.xs },
+  footer: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    padding: spacing.md,
+    paddingBottom: spacing.lg,
+  },
+  addButton: { width: '100%' },
 });
