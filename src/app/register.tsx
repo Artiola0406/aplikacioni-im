@@ -17,11 +17,11 @@ import AppLogo from '@/components/ui/AppLogo';
 import Banner from '@/components/ui/Banner';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
-import { radius, spacing, useAppTheme } from '@/theme';
+import { radius, spacing, typography, useTheme } from '@/theme';
 
 export default function RegisterScreen() {
   const { session } = useSesioni();
-  const theme = useAppTheme();
+  const theme = useTheme();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -84,8 +84,8 @@ export default function RegisterScreen() {
               Plotëso të dhënat për të vazhduar.
             </Text>
           </View>
-          <View style={[styles.card, { backgroundColor: theme.surface, borderRadius: radius.xl }]}>
-            {error ? <Banner message={error} /> : null}
+          <View style={[styles.card, { backgroundColor: theme.surface, borderRadius: radius.extraLarge }]}>
+            {error ? <Banner message={error} variant="error" /> : null}
             <Input
               label="Emri"
               icon="person-outline"
@@ -145,9 +145,9 @@ export default function RegisterScreen() {
               autoComplete="new-password"
               textContentType="newPassword"
               error={fieldErrors.password}
-              rightIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
-              rightAccessibilityLabel={showPassword ? 'Fsheh fjalëkalimin' : 'Shfaq fjalëkalimin'}
-              onRightPress={() => setShowPassword(value => !value)}
+              trailingIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
+              trailingAccessibilityLabel={showPassword ? 'Fsheh fjalëkalimin' : 'Shfaq fjalëkalimin'}
+              onTrailingIconPress={() => setShowPassword(value => !value)}
             />
             <Input
               label="Konfirmo fjalëkalimin"
@@ -183,11 +183,11 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   container: { flex: 1 },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: spacing.screen },
+  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: spacing.md },
   hero: { alignItems: 'center', gap: spacing.md, marginBottom: spacing.xl },
-  title: { fontSize: 30, fontWeight: '800' },
-  subtitle: { fontSize: 15, textAlign: 'center' },
-  card: { padding: spacing.xl, gap: spacing.sm },
+  title: { fontSize: typography.size.title, fontWeight: '800' },
+  subtitle: { fontSize: typography.size.body, textAlign: 'center' },
+  card: { padding: spacing.lg, gap: spacing.sm },
   signupText: { textAlign: 'center', marginTop: spacing.md },
   highlightText: { fontWeight: '800' },
 });

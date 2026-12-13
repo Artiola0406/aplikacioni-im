@@ -46,7 +46,7 @@ export default function HyrjaForm() {
 
   return (
     <View style={styles.form}>
-      {error ? <Banner message={error} /> : null}
+      {error ? <Banner message={error} variant="error" /> : null}
       <Input
         label="Email"
         icon="mail-outline"
@@ -80,9 +80,9 @@ export default function HyrjaForm() {
         autoComplete="password"
         textContentType="password"
         error={passwordError}
-        rightIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
-        rightAccessibilityLabel={showPassword ? 'Fsheh fjalëkalimin' : 'Shfaq fjalëkalimin'}
-        onRightPress={() => setShowPassword(value => !value)}
+        trailingIcon={showPassword ? 'eye-off-outline' : 'eye-outline'}
+        trailingAccessibilityLabel={showPassword ? 'Fsheh fjalëkalimin' : 'Shfaq fjalëkalimin'}
+        onTrailingIconPress={() => setShowPassword(value => !value)}
         onSubmitEditing={handleLogin}
         returnKeyType="done"
       />

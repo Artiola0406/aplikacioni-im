@@ -25,7 +25,7 @@ import { useRestaurant } from '@/lib/restaurant';
 import { formatEuro } from '@/lib';
 import { createOrderFromCart } from '@/lib/orders';
 import { supabase } from '@/lib/supabase';
-import { radius, spacing, useAppTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { effectivePriceCents, type FulfillmentType } from '@/types';
 
 type CheckoutField = 'name' | 'phone' | 'address';
@@ -77,7 +77,7 @@ export default function CheckoutScreen() {
   const { items, clearCart, subtotalCents, isHydrated } = useCart();
   const { isConnected } = useNetworkState();
   const restaurant = useRestaurant();
-  const theme = useAppTheme();
+  const theme = useTheme();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
@@ -349,7 +349,7 @@ export default function CheckoutScreen() {
                         style={[
                           styles.fulfillmentOption,
                           {
-                            backgroundColor: selected ? theme.offerSurface : theme.chip,
+                            backgroundColor: selected ? theme.primarySurface : theme.surfaceMuted,
                             borderColor: selected ? theme.primary : theme.border,
                           },
                         ]}
@@ -357,7 +357,7 @@ export default function CheckoutScreen() {
                         <Ionicons
                           name={selected ? 'radio-button-on' : 'radio-button-off'}
                           size={20}
-                          color={selected ? theme.primary : theme.textMuted}
+                          color={selected ? theme.primary : theme.textSecondary}
                         />
                         <Text style={[styles.fulfillmentText, { color: theme.text }]}>
                           {label}
@@ -373,7 +373,7 @@ export default function CheckoutScreen() {
                 <View
                   style={[
                     styles.paymentOption,
-                    { backgroundColor: theme.chip, borderColor: theme.border },
+                    { backgroundColor: theme.surfaceMuted, borderColor: theme.border },
                   ]}
                 >
                   <Ionicons name="cash-outline" size={22} color={theme.primary} />
@@ -397,14 +397,14 @@ export default function CheckoutScreen() {
                     }}
                     onBlur={() => markTouched('name')}
                     placeholder="Emri i plotë"
-                    placeholderTextColor={theme.textMuted}
+                    placeholderTextColor={theme.textSecondary}
                     style={[
                       styles.input,
-                      { backgroundColor: theme.chip, color: theme.text, borderColor: theme.border },
+                      { backgroundColor: theme.surfaceMuted, color: theme.text, borderColor: theme.border },
                     ]}
                     returnKeyType="next"
                   />
-                  {nameError ? <Text style={[styles.fieldError, { color: theme.danger }]}>{nameError}</Text> : null}
+                  {nameError ? <Text style={[styles.fieldError, { color: theme.error }]}>{nameError}</Text> : null}
 
                   <TextInput
                     accessibilityLabel="Telefoni"
@@ -415,15 +415,15 @@ export default function CheckoutScreen() {
                     }}
                     onBlur={() => markTouched('phone')}
                     placeholder="Telefoni"
-                    placeholderTextColor={theme.textMuted}
+                    placeholderTextColor={theme.textSecondary}
                     keyboardType="phone-pad"
                     style={[
                       styles.input,
-                      { backgroundColor: theme.chip, color: theme.text, borderColor: theme.border },
+                      { backgroundColor: theme.surfaceMuted, color: theme.text, borderColor: theme.border },
                     ]}
                     returnKeyType={fulfillmentType === 'delivery' ? 'next' : 'done'}
                   />
-                  {phoneError ? <Text style={[styles.fieldError, { color: theme.danger }]}>{phoneError}</Text> : null}
+                  {phoneError ? <Text style={[styles.fieldError, { color: theme.error }]}>{phoneError}</Text> : null}
 
                   {fulfillmentType === 'delivery' ? (
                     <>
@@ -436,14 +436,14 @@ export default function CheckoutScreen() {
                         }}
                         onBlur={() => markTouched('address')}
                         placeholder="Adresa e dorëzimit"
-                        placeholderTextColor={theme.textMuted}
+                        placeholderTextColor={theme.textSecondary}
                         style={[
                           styles.input,
-                          { backgroundColor: theme.chip, color: theme.text, borderColor: theme.border },
+                          { backgroundColor: theme.surfaceMuted, color: theme.text, borderColor: theme.border },
                         ]}
                         returnKeyType="next"
                       />
-                      {addressError ? <Text style={[styles.fieldError, { color: theme.danger }]}>{addressError}</Text> : null}
+                      {addressError ? <Text style={[styles.fieldError, { color: theme.error }]}>{addressError}</Text> : null}
 
                       <Pressable
                         accessibilityRole="checkbox"
@@ -454,7 +454,7 @@ export default function CheckoutScreen() {
                         <Ionicons
                           name={saveAddress ? 'checkbox' : 'square-outline'}
                           size={20}
-                          color={saveAddress ? theme.primary : theme.textMuted}
+                          color={saveAddress ? theme.primary : theme.textSecondary}
                         />
                         <Text style={[styles.saveAddressText, { color: theme.textSecondary }]}>
                           Ruaj adresën në profil
@@ -468,10 +468,10 @@ export default function CheckoutScreen() {
                     value={instructions}
                     onChangeText={setInstructions}
                     placeholder="Udhëzime shtesë (opsionale)"
-                    placeholderTextColor={theme.textMuted}
+                    placeholderTextColor={theme.textSecondary}
                     style={[
                       styles.input,
-                      { backgroundColor: theme.chip, color: theme.text, borderColor: theme.border },
+                      { backgroundColor: theme.surfaceMuted, color: theme.text, borderColor: theme.border },
                     ]}
                   />
                 </View>
@@ -557,28 +557,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: spacing.screen,
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
     paddingBottom: spacing.md,
   },
   backButton: {
     width: 40,
     height: 40,
-    borderRadius: radius.pill,
+    borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
   },
   title: { fontSize: 20, fontWeight: '800', textAlign: 'center' },
   headerSpacer: { width: 40 },
-  content: { padding: spacing.screen, paddingBottom: 140 },
-  sectionCard: { borderRadius: radius.xl, padding: spacing.lg, marginBottom: spacing.lg },
+  content: { padding: spacing.md, paddingBottom: 140 },
+  sectionCard: { borderRadius: radius.large, padding: spacing.md, marginBottom: spacing.md },
   sectionTitle: { fontSize: 17, fontWeight: '800', marginBottom: spacing.md },
   fulfillmentOptions: { flexDirection: 'row', gap: spacing.sm },
   fulfillmentOption: {
     flex: 1,
     minHeight: 48,
     borderWidth: 1,
-    borderRadius: radius.md,
+    borderRadius: radius.medium,
     paddingHorizontal: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
   paymentOption: {
     minHeight: 48,
     borderWidth: 1,
-    borderRadius: radius.md,
+    borderRadius: radius.medium,
     paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
@@ -600,7 +600,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: 48,
     borderWidth: 1,
-    borderRadius: radius.md,
+    borderRadius: radius.medium,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
@@ -625,13 +625,13 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     borderTopWidth: 1,
-    paddingHorizontal: spacing.screen,
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
   },
   confirmButton: {
     minHeight: 52,
-    borderRadius: radius.pill,
+    borderRadius: radius.round,
     paddingHorizontal: spacing.md,
     flexDirection: 'row',
     justifyContent: 'center',

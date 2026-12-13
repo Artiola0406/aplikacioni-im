@@ -1,8 +1,9 @@
 // Ky komponent e mbyll sesionin aktual përmes Supabase Auth.
 // Gjatë kërkesës çaktivizon butonin dhe shfaq gabimin në shqip.
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { Alert, type StyleProp, type ViewStyle } from 'react-native';
 
+import Button from '@/components/ui/Button';
 import { dil } from './hyrja';
 
 export default function ButoniDil({
@@ -42,24 +43,13 @@ export default function ButoniDil({
   }
 
   return (
-    <Pressable
+    <Button
+      title={submitting ? 'Duke dalë...' : 'Dil'}
       onPress={handlePress}
+      variant="danger"
+      loading={submitting}
       disabled={submitting}
-      style={[styles.button, submitting && styles.disabled, style]}
-    >
-      <Text style={styles.label}>{submitting ? 'Duke dalë...' : 'Dil'}</Text>
-    </Pressable>
+      style={style}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    marginTop: 'auto',
-    backgroundColor: '#111827',
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  label: { color: '#fff', fontWeight: '800' },
-  disabled: { opacity: 0.6 },
-});

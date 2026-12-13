@@ -6,12 +6,12 @@ import HyrjaForm from '@/auth/hyrja.tsx';
 import { useSesioni } from '@/auth/sesioni';
 import PostLoginRedirect from '@/components/PostLoginRedirect';
 import AppLogo from '@/components/ui/AppLogo';
-import { radius, spacing, useAppTheme } from '@/theme';
+import { radius, spacing, typography, useTheme } from '@/theme';
 
 export default function LoginScreen() {
   const { session } = useSesioni();
   const { redirect } = useLocalSearchParams<{ redirect?: string | string[] }>();
-  const theme = useAppTheme();
+  const theme = useTheme();
 
   if (session) {
     return <PostLoginRedirect redirect={redirect} />;
@@ -26,7 +26,7 @@ export default function LoginScreen() {
             <Text style={[styles.title, { color: theme.text }]}>Mirë se erdhe</Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Hyr në llogarinë tënde</Text>
           </View>
-          <View style={[styles.card, { backgroundColor: theme.surface, borderRadius: radius.xl }]}>
+          <View style={[styles.card, { backgroundColor: theme.surface, borderRadius: radius.extraLarge }]}>
             <HyrjaForm />
             <Link href="/harrova-fjalekalimin" style={[styles.link, { color: theme.primary }]}>
               Harrova fjalëkalimin
@@ -47,11 +47,11 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   container: { flex: 1 },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: spacing.screen },
-  hero: { alignItems: 'center', gap: spacing.md, marginBottom: spacing.xxl },
-  title: { fontSize: 30, fontWeight: '800' },
-  subtitle: { fontSize: 15 },
-  card: { padding: spacing.xl, gap: spacing.lg },
+  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: spacing.md },
+  hero: { alignItems: 'center', gap: spacing.md, marginBottom: spacing.xl },
+  title: { fontSize: typography.size.title, fontWeight: '800' },
+  subtitle: { fontSize: typography.size.body },
+  card: { padding: spacing.lg, gap: spacing.md },
   link: { fontSize: 14, fontWeight: '700', textAlign: 'right' },
   signupText: { textAlign: 'center', marginTop: spacing.sm },
   highlightText: { fontWeight: '800' },

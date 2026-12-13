@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { useAppTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 type Props = {
   uri: string | null | undefined;
@@ -23,7 +23,7 @@ function isHttpUrl(value: string): boolean {
 }
 
 export default function ProductImage({ uri, style, borderRadius = 12 }: Props) {
-  const theme = useAppTheme();
+  const theme = useTheme();
   const [failed, setFailed] = useState(false);
   const showPlaceholder = failed || !uri || !isHttpUrl(uri);
 
@@ -31,12 +31,12 @@ export default function ProductImage({ uri, style, borderRadius = 12 }: Props) {
     <View
       style={[
         styles.frame,
-        { borderRadius, backgroundColor: theme.chip },
+        { borderRadius, backgroundColor: theme.surfaceMuted },
         style,
       ]}
     >
       {showPlaceholder ? (
-        <Ionicons name="fast-food-outline" size={28} color={theme.textMuted} />
+        <Ionicons name="fast-food-outline" size={28} color={theme.textSecondary} />
       ) : (
         <Image
           source={{ uri: uri.trim() }}

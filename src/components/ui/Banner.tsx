@@ -1,47 +1,33 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { radius, spacing, useAppTheme } from '@/theme';
+import { radius, spacing, typography, useTheme } from '@/theme';
 
 type Props = {
   message: string;
-  variant?: 'error' | 'success' | 'info';
+  title?: string;
+  variant?: 'info' | 'warning' | 'error';
 };
 
-export default function Banner({ message, variant = 'error' }: Props) {
-  const theme = useAppTheme();
-  const isError = variant === 'error';
+export default function Banner({ message, title, variant = 'info' }: Props) {
+  const theme = useTheme();
+  const color = variant === 'error' ? theme.error : variant === 'warning' ? theme.warning : theme.primary;
+  const icon = variant === 'error' ? 'alert-circle-outline' : variant === 'warning' ? 'warning-outline' : 'information-circle-outline';
 
   return (
-    <View
-      accessibilityRole="alert"
-      style={[
-        styles.banner,
-        {
-          backgroundColor: isError ? theme.dangerSurface : theme.surface,
-          borderColor: isError ? theme.danger : theme.border,
-        },
-      ]}
-    >
-      <Ionicons
-        name={isError ? 'alert-circle-outline' : 'information-circle-outline'}
-        size={20}
-        color={isError ? theme.danger : theme.primary}
-      />
-      <Text style={[styles.message, { color: theme.text }]}>{message}</Text>
+    <View style={[styles.banner, { backgroundColor: theme.surfaceMuted, borderColor: theme.border }]}>
+      <Ionicons name={icon} size={22} color={color} />
+      <View style={styles.content}>
+        {title ? <Text style={[styles.title, { color: theme.text }]}>{title}</Text> : null}
+        <Text style={[styles.message, { color: theme.text }]}>{message}</Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  message: { flex: 1, fontSize: 14, lineHeight: 20 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderRadius: radius.medium, padding: spacing.md },
+  content: { flex: 1, gap: spacing.xxs },
+  title: { fontSize: typography.size.small, fontWeight: typography.weight.bold },
+  message: { fontSize: typography.size.small },
 });
