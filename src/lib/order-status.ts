@@ -1,5 +1,55 @@
 import type { FulfillmentType, OrderStatus } from '@/types';
 
+const MONTHS_SQ = [
+  'janar',
+  'shkurt',
+  'mars',
+  'prill',
+  'maj',
+  'qershor',
+  'korrik',
+  'gusht',
+  'shtator',
+  'tetor',
+  'nëntor',
+  'dhjetor',
+] as const;
+
+export type StatusBadgeTone = 'neutral' | 'success' | 'warning' | 'danger' | 'primary';
+
+export function formatOrderCode(id: string, orderNumber?: number | null): string {
+  if (orderNumber != null) return `#${orderNumber}`;
+  return `#${id.slice(0, 6).toUpperCase()}`;
+}
+
+export function formatOrderDate(iso: string): string {
+  const date = new Date(iso);
+  const day = date.getDate();
+  const month = MONTHS_SQ[date.getMonth()] ?? '';
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${day} ${month}, ${hours}:${minutes}`;
+}
+
+export function getFulfillmentLabel(fulfillmentType: FulfillmentType): string {
+  return fulfillmentType === 'pickup' ? 'Marrje' : 'Dërgesë';
+}
+
+export function getStatusBadgeTone(status: OrderStatus): StatusBadgeTone {
+  switch (status) {
+    case 'pending':
+      return 'warning';
+    case 'preparing':
+    case 'ready_for_delivery':
+    case 'on_the_way':
+      return 'primary';
+    case 'delivered':
+      return 'success';
+    case 'cancelled':
+      return 'danger';
+  }
+}
+
 export type OrderStatusAction =
   | { type: 'advance'; status: OrderStatus; label: string }
   | { type: 'cancel'; status: 'cancelled'; label: 'Anulo porosinë' };

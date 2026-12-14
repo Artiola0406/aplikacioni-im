@@ -1,0 +1,284 @@
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { RealtimeChannel } from '@supabase/supabase-js';
+
+import GjendjaGabim from '@/components/GjendjaGabim';
+import OrderStatusStepper from '@/components/OrderStatusStepper';
+import { Button, Card, LoadingState } from '@/components/ui';
+import { formatMoney } from '@/config/restaurant';
+import {
+  formatOrderCode,
+  formatOrderDate,
+  getFulfillmentLabel,
+  getStatusLabel,
+} from '@/lib/order-status';
+import { cancelMyOrder, getOrder } from '@/lib/orders';
+import { getRestaurantSettings, type RestaurantSettings } from '@/lib/restaurant';
+import { supabase } from '@/lib/supabase';
+import { spacing, typography, useTheme } from '@/theme';
+import type { OrderItemRow, OrderRow } from '@/types';
+
+function normalizeId(raw: string | string[] | undefined): string | undefined {
+  if (raw === undefined) return undefined;
+  return Array.isArray(raw) ? raw[0] : raw;
+}
+
+export default function CustomerOrderDetailScreen() {
+  const theme = useTheme();
+  const { id: idParam } = useLocalSearchParams<{ id: string | string[] }>();
+  const id = normalizeId(idParam);
+  const [order, setOrder] = useState<OrderRow | null>(null);
+  const [items, setItems] = useState<OrderItemRow[]>([]);
+  const [restaurant, setRestaurant] = useState<RestaurantSettings | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const mountedRef = useRef(true);
+  const requestGenRef = useRef(0);
+
+  const loadOrder = useCallback(async () => {
+    if (!id) return;
+
+    const gen = ++requestGenRef.current;
+    const result = await getOrder(id);
+    if (!mountedRef.current || gen !== requestGenRef.current) return;
+
+    if (!result.ok) {
+      setError(result.error);
+      setOrder(null);
+      setItems([]);
+      return;
+    }
+
+    setError(null);
+    setOrder(result.order);
+    setItems(result.items);
+  }, [id]);
+
+  const loadRestaurant = useCallback(async () => {
+    const result = await getRestaurantSettings();
+    if (!mountedRef.current) return;
+    if (result.ok) setRestaurant(result.settings);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      mountedRef.current = true;
+      setLoading(true);
+      void (async () => {
+        await Promise.all([loadOrder(), loadRestaurant()]);
+        if (mountedRef.current) setLoading(false);
+      })();
+      return () => {
+        mountedRef.current = false;
+        requestGenRef.current += 1;
+      };
+    }, [loadOrder, loadRestaurant])
+  );
+
+  useEffect(() => {
+    if (!id) return;
+
+    let cancelled = false;
+    let channel: RealtimeChannel | null = null;
+
+    channel = supabase
+      .channel(`customer-order-detail-${id}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${id}` },
+        payload => {
+          if (cancelled || !payload.new || typeof payload.new !== 'object') return;
+          const row = payload.new as OrderRow;
+          if (row.status) {
+            setOrder(prev => (prev ? { ...prev, ...row } : row));
+          }
+        }
+      )
+      .subscribe();
+
+    const appSub = AppState.addEventListener('change', state => {
+      if (state === 'active') void loadOrder();
+    });
+
+    return () => {
+      cancelled = true;
+      if (channel) void supabase.removeChannel(channel);
+      appSub.remove();
+    };
+  }, [id, loadOrder]);
+
+  const confirmCancel = useCallback(() => {
+    if (!id || !order) return;
+
+    Alert.alert(
+      'Anulo porosinë',
+      'Je i sigurt që dëshiron ta anulosh këtë porosi?',
+      [
+        { text: 'Jo', style: 'cancel' },
+        {
+          text: 'Po, anuloje',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              setCancelling(true);
+              const result = await cancelMyOrder(id);
+              if (!mountedRef.current) return;
+              setCancelling(false);
+              if (result.ok) {
+                await loadOrder();
+                return;
+              }
+              Alert.alert('Nuk u anulua', result.error);
+              await loadOrder();
+            })();
+          },
+        },
+      ]
+    );
+  }, [id, loadOrder, order]);
+
+  if (!id) {
+    return (
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+        <GjendjaGabim message="Porosia nuk u gjet." />
+      </SafeAreaView>
+    );
+  }
+
+  if (loading) {
+    return (
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+        <LoadingState label="Po ngarkohet porosia..." />
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !order) {
+    return (
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+        <GjendjaGabim message={error ?? 'Porosia nuk u gjet.'} onRetry={() => void loadOrder()} />
+      </SafeAreaView>
+    );
+  }
+
+  const fulfillmentType = order.fulfillment_type ?? 'delivery';
+  const isDelivery = fulfillmentType === 'delivery';
+  const locationTitle = isDelivery ? 'Adresa e dërgesës' : 'Marrja në lokal';
+  const locationLines = isDelivery
+    ? [order.delivery_address, order.delivery_instructions].filter(Boolean)
+    : [restaurant?.address, restaurant?.phone ? `Tel: ${restaurant.phone}` : null].filter(
+        Boolean
+      ) as string[];
+
+  return (
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={['bottom']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={[styles.code, { color: theme.text }]}>{formatOrderCode(order.id)}</Text>
+        <Text style={[styles.statusTitle, { color: theme.text }]}>
+          {getStatusLabel(order.status, fulfillmentType)}
+        </Text>
+        <Text style={[styles.meta, { color: theme.textSecondary }]}>
+          {formatOrderDate(order.created_at)}
+        </Text>
+        <Text style={[styles.meta, { color: theme.textSecondary, marginBottom: spacing.md }]}>
+          {getFulfillmentLabel(fulfillmentType)}
+        </Text>
+
+        <OrderStatusStepper status={order.status} fulfillmentType={fulfillmentType} />
+
+        <Card style={styles.sectionCard}>
+          <Text style={[styles.section, { color: theme.text }]}>Produktet</Text>
+          {items.map(item => (
+            <View key={item.id} style={styles.itemRow}>
+              <View style={styles.itemMain}>
+                <Text style={[styles.itemName, { color: theme.text }]}>
+                  {item.product_name} × {item.quantity}
+                </Text>
+                {item.note ? (
+                  <Text style={[styles.itemNote, { color: theme.textSecondary }]}>
+                    {item.note}
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={[styles.itemPrice, { color: theme.text }]}>
+                {formatMoney(item.line_total_cents)}
+              </Text>
+            </View>
+          ))}
+          <View style={styles.totalRow}>
+            <Text style={{ color: theme.textSecondary }}>Nëntotali</Text>
+            <Text style={{ color: theme.text }}>{formatMoney(order.subtotal_cents)}</Text>
+          </View>
+          <View style={styles.totalRow}>
+            <Text style={{ color: theme.textSecondary }}>Dërgesa</Text>
+            <Text style={{ color: theme.text }}>{formatMoney(order.delivery_fee_cents)}</Text>
+          </View>
+          <View style={[styles.totalRow, styles.totalStrong, { borderTopColor: theme.border }]}>
+            <Text style={[styles.totalLabel, { color: theme.text }]}>Totali</Text>
+            <Text style={[styles.totalLabel, { color: theme.text }]}>
+              {formatMoney(order.total_cents)}
+            </Text>
+          </View>
+        </Card>
+
+        <Card style={styles.sectionCard}>
+          <Text style={[styles.section, { color: theme.text }]}>{locationTitle}</Text>
+          <Text style={[styles.line, { color: theme.text }]}>{order.customer_name}</Text>
+          <Text style={[styles.line, { color: theme.text }]}>{order.customer_phone}</Text>
+          {locationLines.length > 0 ? (
+            locationLines.map(line => (
+              <Text key={line} style={[styles.line, { color: theme.textSecondary }]}>
+                {line}
+              </Text>
+            ))
+          ) : (
+            <Text style={[styles.line, { color: theme.textSecondary }]}>
+              {isDelivery ? 'Adresa nuk është e regjistruar.' : 'Kontakti i restorantit nuk është i disponueshëm.'}
+            </Text>
+          )}
+        </Card>
+
+        {order.status === 'pending' ? (
+          <Button
+            title="Anulo porosinë"
+            variant="danger"
+            onPress={confirmCancel}
+            loading={cancelling}
+            style={styles.cancelBtn}
+          />
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1 },
+  content: { padding: spacing.md, paddingBottom: spacing.xl },
+  code: { fontSize: typography.size.small, fontWeight: '800', marginBottom: spacing.xxs },
+  statusTitle: { fontSize: typography.size.subtitle, fontWeight: '800' },
+  meta: { fontSize: typography.size.small, marginTop: spacing.xxs },
+  sectionCard: { marginBottom: spacing.md, gap: spacing.sm },
+  section: { fontWeight: '800', fontSize: typography.size.body },
+  itemRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  itemMain: { flex: 1, paddingRight: spacing.sm },
+  itemName: { fontSize: typography.size.body },
+  itemNote: { fontSize: typography.size.small, marginTop: spacing.xxs, fontStyle: 'italic' },
+  itemPrice: { fontWeight: '700' },
+  totalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: spacing.xs,
+  },
+  totalStrong: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  totalLabel: { fontWeight: '800', fontSize: typography.size.body },
+  line: { fontSize: typography.size.small, marginTop: spacing.xxs },
+  cancelBtn: { marginTop: spacing.sm },
+});
