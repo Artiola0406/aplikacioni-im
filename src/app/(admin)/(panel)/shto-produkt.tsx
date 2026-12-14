@@ -1,44 +1,68 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet } from 'react-native';
 
-import { shpjegoGabiminSupabase } from '@/auth/hyrja';
-import ProductForm, { type ProductFormValues } from '@/components/ProductForm';
-import { supabase } from '@/lib/supabase';
+import ProductForm, { emptyProductForm } from '@/components/ProductForm';
+import { LoadingState } from '@/components/ui';
+import {
+  createProduct,
+  listProductCategories,
+  type ProductUpsertInput,
+} from '@/lib/products';
+import { spacing, useTheme } from '@/theme';
 
 export default function AdminAddProductScreen() {
+  const theme = useTheme();
   const [busy, setBusy] = useState(false);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
 
-  const handleSubmit = async (values: ProductFormValues) => {
+  useEffect(() => {
+    let aktiv = true;
+    void (async () => {
+      const result = await listProductCategories();
+      if (!aktiv) return;
+      if (result.ok) setCategories(result.categories);
+      setLoadingCategories(false);
+    })();
+    return () => {
+      aktiv = false;
+    };
+  }, []);
+
+  const handleSubmit = useCallback(async (input: ProductUpsertInput) => {
     setBusy(true);
-    const price = Number(values.price.replace(',', '.'));
-    const { error } = await supabase.from('products').insert({
-      name: values.name.trim(),
-      description: values.description.trim(),
-      ingredients: values.ingredients.trim() || null,
-      price,
-      category: values.category.trim(),
-      image_url: values.imageUrl.trim() || null,
-      is_available: values.isAvailable,
-    });
+    const result = await createProduct(input);
     setBusy(false);
 
-    if (error) {
-      Alert.alert('Nuk u ruajt', shpjegoGabiminSupabase(error.message));
+    if (!result.ok) {
+      Alert.alert('Nuk u ruajt', result.message);
       return;
     }
 
-    Alert.alert('Sukses', 'Produkti u shtua.');
-    router.push('/(admin)/(panel)/products');
-  };
+    router.replace('/(admin)/(panel)/products');
+  }, []);
+
+  if (loadingCategories) {
+    return <LoadingState label="Po përgatitet forma..." />;
+  }
 
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <ProductForm submitLabel="Ruaj produktin" busy={busy} onSubmit={handleSubmit} />
+    <ScrollView
+      contentContainerStyle={[styles.content, { backgroundColor: theme.background }]}
+      keyboardShouldPersistTaps="handled"
+    >
+      <ProductForm
+        categories={categories}
+        initial={emptyProductForm(categories[0])}
+        submitLabel="Ruaj produktin"
+        busy={busy}
+        onSubmit={handleSubmit}
+      />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 40 },
+  content: { padding: spacing.md, paddingBottom: spacing.xxl },
 });
