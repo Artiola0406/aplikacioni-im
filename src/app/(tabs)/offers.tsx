@@ -1,88 +1,302 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import GjendjaBosh from '@/components/GjendjaBosh';
-import GjendjaGabim from '@/components/GjendjaGabim';
-import GjendjaNgarkimi from '@/components/GjendjaNgarkimi';
+import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import GjendjaPaRrjet from '@/components/GjendjaPaRrjet';
-import MenuItemCard from '@/components/MenuItemCard';
+import { Badge, Button, Card, EmptyState, ErrorState, ProductImage } from '@/components/ui';
 import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
-import { useProducts } from '@/hooks/use-products';
 import { useNetworkState } from '@/hooks/use-network-state';
-import type { MenuItem } from '@/types';
+import { formatEuro } from '@/lib';
+import { supabase } from '@/lib/supabase';
+import { radius, spacing, typography, useTheme } from '@/theme';
+import type { Product } from '@/types';
+import { productListSelect, productRowToMenuItem, type ProductRow } from '@/types/product';
 
-function isOfferCategory(category: string): boolean {
-  return category.toLowerCase().includes('oferta');
+function offerDiscountPercent(priceCents: number, offerPriceCents: number | null): number | null {
+  if (offerPriceCents === null || priceCents <= 0 || offerPriceCents >= priceCents) {
+    return null;
+  }
+  return Math.round(((priceCents - offerPriceCents) / priceCents) * 100);
+}
+
+function OfferCardSkeleton() {
+  const theme = useTheme();
+  return (
+    <Card style={styles.offerCard}>
+      <View style={[styles.skeletonImage, { backgroundColor: theme.surfaceMuted }]} />
+      <View style={[styles.skeletonLine, { backgroundColor: theme.surfaceMuted, width: '70%' }]} />
+      <View style={[styles.skeletonLine, { backgroundColor: theme.primarySurface, width: '45%' }]} />
+    </Card>
+  );
+}
+
+type OfferCardProps = {
+  item: Product;
+  onOpen: () => void;
+  onAdd: () => void;
+};
+
+function OfferCard({ item, onOpen, onAdd }: OfferCardProps) {
+  const theme = useTheme();
+  const offerCents = item.offerPriceCents;
+  const discount =
+    offerCents !== null ? offerDiscountPercent(item.priceCents, offerCents) : null;
+
+  return (
+    <Pressable onPress={onOpen} style={({ pressed }) => (pressed ? styles.cardPressed : null)}>
+      <Card style={styles.offerCard}>
+        <View style={styles.imageWrap}>
+          <ProductImage
+            imageUrl={item.imageUrl}
+            style={styles.offerImage}
+            iconSize={42}
+          />
+          {discount !== null && discount > 0 ? (
+            <Badge label={`-${discount}%`} tone="danger" style={styles.discountBadge} />
+          ) : null}
+        </View>
+
+        <Text style={[styles.offerName, { color: theme.text }]} numberOfLines={2}>
+          {item.name}
+        </Text>
+
+        <View style={styles.priceRow}>
+          {offerCents !== null ? (
+            <Text style={[styles.oldPrice, { color: theme.textSecondary }]}>
+              {formatEuro(item.priceCents)}
+            </Text>
+          ) : null}
+          <Text style={[styles.newPrice, { color: theme.primary }]}>
+            {formatEuro(offerCents ?? item.priceCents)}
+          </Text>
+        </View>
+
+        <Button
+          title="Shto në shportë"
+          onPress={onAdd}
+          style={styles.addButton}
+        />
+      </Card>
+    </Pressable>
+  );
 }
 
 export default function OffersScreen() {
-  const { isConnected, refresh } = useNetworkState();
-  const { products, loading, error, refetch } = useProducts();
+  const theme = useTheme();
+  const { isConnected, refresh: refreshNetwork } = useNetworkState();
   const { addItem } = useCart();
 
-  const offers = useMemo(
-    () => products.filter(item => isOfferCategory(item.category)),
-    [products]
-  );
+  const [offers, setOffers] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
-  const handleAddItem = (item: MenuItem) => {
+  const refetch = useCallback(() => {
+    setReloadTick(v => v + 1);
+  }, []);
+
+  useEffect(() => {
+    let aktiv = true;
+
+    async function ngarko() {
+      setLoading(true);
+      setError(null);
+
+      const { data, error: dbError } = await supabase
+        .from('products')
+        .select(productListSelect)
+        .eq('is_offer', true)
+        .eq('is_available', true)
+        .order('name', { ascending: true });
+
+      if (!aktiv) return;
+
+      if (dbError) {
+        setError(shpjegoGabiminSupabase(dbError.message));
+        setOffers([]);
+      } else {
+        const items = (data as ProductRow[])
+          .map(productRowToMenuItem)
+          .filter(
+            item =>
+              item.isOffer &&
+              item.offerPriceCents !== null &&
+              item.offerPriceCents < item.priceCents
+          );
+        setOffers(items);
+      }
+      setLoading(false);
+      setRefreshing(false);
+    }
+
+    void ngarko();
+    return () => {
+      aktiv = false;
+    };
+  }, [reloadTick]);
+
+  const onRefresh = useCallback(() => {
+    refreshNetwork();
+    setRefreshing(true);
+    setReloadTick(v => v + 1);
+  }, [refreshNetwork]);
+
+  const handleAdd = (item: Product) => {
     addItem(item, SINGLE_RESTAURANT_ID);
   };
 
-  const openProduct = (item: MenuItem) => {
+  const openProduct = (item: Product) => {
     router.push({ pathname: '/artikull/[id]', params: { id: item.id } });
   };
 
+  if (!isConnected && !loading && offers.length === 0) {
+    return (
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+        <Text style={[styles.headerTitle, { color: theme.text }]}>Ofertat e ditës</Text>
+        <GjendjaPaRrjet
+          onRetry={() => {
+            refreshNetwork();
+            refetch();
+          }}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  const listHeader = (
+    <View style={styles.header}>
+      <Text style={[styles.headerTitle, { color: theme.text }]}>Ofertat e ditës</Text>
+      {!isConnected ? (
+        <Text style={[styles.offlineHint, { color: theme.error }]}>
+          Pa lidhje interneti
+        </Text>
+      ) : null}
+    </View>
+  );
+
+  const listEmpty = () => {
+    if (loading && offers.length === 0) {
+      return (
+        <View style={styles.skeletonList}>
+          <OfferCardSkeleton />
+          <OfferCardSkeleton />
+        </View>
+      );
+    }
+    if (error && offers.length === 0) {
+      return <ErrorState message={error} onRetry={refetch} />;
+    }
+    return (
+      <EmptyState
+        icon="pricetag-outline"
+        title="Nuk ka oferta tani, kthehu më vonë"
+      />
+    );
+  };
+
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Oferta</Text>
-        <Text style={styles.subtitle}>Produkte me kategori që përmend «Oferta».</Text>
-
-        {!isConnected ? (
-          <GjendjaPaRrjet onRetry={() => { refresh(); refetch(); }} />
-        ) : loading && products.length === 0 ? (
-          <GjendjaNgarkimi label="Po ngarkohen ofertat..." />
-        ) : error && products.length === 0 ? (
-          <GjendjaGabim message={error} onRetry={refetch} />
-        ) : offers.length === 0 ? (
-          <GjendjaBosh
-            icon="pricetag-outline"
-            title="Nuk ka oferta aktive"
-            description="Shtoni produkte me kategori «Oferta» në Supabase ose shikoni menynë kryesore."
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+      <FlatList
+        data={offers}
+        keyExtractor={item => item.id}
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={theme.primary}
+            colors={[theme.primary]}
           />
-        ) : (
-          offers.map(item => (
-            <Pressable key={item.id} onPress={() => openProduct(item)}>
-              <MenuItemCard item={item} onAdd={handleAddItem} />
-            </Pressable>
-          ))
+        }
+        renderItem={({ item }) => (
+          <OfferCard
+            item={item}
+            onOpen={() => openProduct(item)}
+            onAdd={() => handleAdd(item)}
+          />
         )}
-
-        {offers.length === 0 && products.length > 0 ? (
-          <Pressable style={styles.linkButton} onPress={() => router.push('/(tabs)/home')}>
-            <Text style={styles.linkButtonText}>Shiko të gjithë menynë</Text>
-          </Pressable>
-        ) : null}
-      </ScrollView>
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F4F4F6' },
-  content: { paddingHorizontal: 18, paddingTop: 24, paddingBottom: 110 },
-  title: { fontSize: 30, fontWeight: '800', color: '#111827', marginBottom: 6 },
-  subtitle: { color: '#6B7280', marginBottom: 18, fontSize: 14 },
-  linkButton: {
-    marginTop: 16,
-    backgroundColor: '#111827',
-    borderRadius: 999,
-    paddingVertical: 14,
-    alignItems: 'center',
+  safe: { flex: 1 },
+  listContent: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: 120,
+    flexGrow: 1,
   },
-  linkButtonText: { color: '#fff', fontWeight: '800' },
+  header: {
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+    gap: spacing.xs,
+  },
+  headerTitle: {
+    fontSize: typography.size.title,
+    fontWeight: typography.weight.bold,
+  },
+  offlineHint: {
+    fontSize: typography.size.small,
+    fontWeight: typography.weight.semibold,
+  },
+  offerCard: {
+    marginBottom: spacing.md,
+    gap: spacing.md,
+  },
+  cardPressed: { opacity: 0.96 },
+  imageWrap: { position: 'relative' },
+  offerImage: {
+    width: '100%',
+    height: 200,
+    borderRadius: radius.medium,
+  },
+  discountBadge: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.sm,
+  },
+  offerName: {
+    fontSize: typography.size.subtitle,
+    fontWeight: typography.weight.bold,
+  },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  oldPrice: {
+    fontSize: typography.size.body,
+    textDecorationLine: 'line-through',
+    fontWeight: typography.weight.medium,
+  },
+  newPrice: {
+    fontSize: typography.size.title,
+    fontWeight: typography.weight.bold,
+  },
+  addButton: { marginTop: spacing.xs },
+  skeletonList: { gap: spacing.md, paddingTop: spacing.sm },
+  skeletonImage: {
+    width: '100%',
+    height: 200,
+    borderRadius: radius.medium,
+  },
+  skeletonLine: {
+    height: 14,
+    borderRadius: radius.small,
+  },
 });
