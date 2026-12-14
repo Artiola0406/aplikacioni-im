@@ -1,67 +1,153 @@
-import { router } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { shpjegoGabiminSupabase } from '@/auth/hyrja';
+import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
+import { getRestaurantSettings, setRestaurantOpen } from '@/lib/restaurant';
 import { supabase } from '@/lib/supabase';
+import { spacing, typography, useTheme } from '@/theme';
 
 export default function AdminDashboardScreen() {
-  const [counts, setCounts] = useState({ products: 0, pendingOrders: 0 });
+  const theme = useTheme();
+  const [counts, setCounts] = useState<{ products: number; pendingOrders: number } | null>(null);
+  const [isOpen, setIsOpen] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [toggling, setToggling] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    const [productsRes, pendingRes, settingsRes] = await Promise.all([
+      supabase.from('products').select('*', { count: 'exact', head: true }),
+      supabase
+        .from('orders')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending'),
+      getRestaurantSettings(),
+    ]);
+
+    if (productsRes.error || pendingRes.error) {
+      const msg = shpjegoGabiminSupabase(
+        productsRes.error?.message ?? pendingRes.error?.message ?? ''
+      );
+      setError(msg);
+      setCounts(null);
+      setIsOpen(null);
+      setLoading(false);
+      return;
+    }
+
+    if (!settingsRes.ok) {
+      setError(settingsRes.message);
+      setCounts(null);
+      setIsOpen(null);
+      setLoading(false);
+      return;
+    }
+
+    setCounts({
+      products: productsRes.count ?? 0,
+      pendingOrders: pendingRes.count ?? 0,
+    });
+    setIsOpen(settingsRes.settings.is_open);
+    setLoading(false);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-      async function load() {
-        const [{ count: products }, { count: pendingOrders }] = await Promise.all([
-          supabase.from('products').select('*', { count: 'exact', head: true }),
-          supabase.from('orders').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
-        ]);
-        if (!active) return;
-        setCounts({ products: products ?? 0, pendingOrders: pendingOrders ?? 0 });
-        setLoading(false);
-      }
       void load();
-      return () => {
-        active = false;
-      };
-    }, [])
+    }, [load])
   );
 
+  const applyOpenState = useCallback(
+    async (open: boolean) => {
+      setToggling(true);
+      const result = await setRestaurantOpen(open);
+      setToggling(false);
+      if (!result.ok) {
+        Alert.alert('Gabim', result.message);
+        return;
+      }
+      setIsOpen(open);
+    },
+    []
+  );
+
+  const onToggleRestaurant = useCallback(() => {
+    if (isOpen === null || toggling) return;
+
+    if (isOpen) {
+      Alert.alert(
+        'Mbyll restorantin',
+        'Klientët nuk do të mund të bëjnë porosi të reja derisa ta hapësh përsëri. Vazhdo?',
+        [
+          { text: 'Jo', style: 'cancel' },
+          {
+            text: 'Po, mbylle',
+            style: 'destructive',
+            onPress: () => void applyOpenState(false),
+          },
+        ]
+      );
+      return;
+    }
+
+    void applyOpenState(true);
+  }, [applyOpenState, isOpen, toggling]);
+
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.title}>URBAN BITE — Admin</Text>
-      {loading ? (
-        <ActivityIndicator color="#EE6C3A" />
-      ) : (
-        <View style={styles.grid}>
-          <View style={styles.card}>
-            <Text style={styles.cardValue}>{counts.products}</Text>
-            <Text style={styles.cardLabel}>Produkte</Text>
-          </View>
-          <View style={styles.card}>
-            <Text style={styles.cardValue}>{counts.pendingOrders}</Text>
-            <Text style={styles.cardLabel}>Në pritje</Text>
-          </View>
-        </View>
-      )}
-      <Pressable style={styles.button} onPress={() => router.push('/(admin)/(panel)/products')}>
-        <Text style={styles.buttonText}>Menaxho produktet</Text>
-      </Pressable>
-      <Pressable style={styles.button} onPress={() => router.push('/(admin)/(panel)/orders')}>
-        <Text style={styles.buttonText}>Shiko porositë</Text>
-      </Pressable>
-    </ScrollView>
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={[styles.title, { color: theme.text }]}>Paneli</Text>
+
+        {loading ? (
+          <LoadingState label="Po ngarkohet paneli..." />
+        ) : error ? (
+          <ErrorState message={error} onRetry={() => void load()} />
+        ) : (
+          <>
+            <View style={styles.grid}>
+              <Card style={styles.statCard}>
+                <Text style={[styles.cardValue, { color: theme.text }]}>
+                  {counts?.pendingOrders ?? 0}
+                </Text>
+                <Text style={[styles.cardLabel, { color: theme.textSecondary }]}>
+                  Porosi në pritje
+                </Text>
+              </Card>
+              <Card style={styles.statCard}>
+                <Text style={[styles.cardValue, { color: theme.text }]}>
+                  {counts?.products ?? 0}
+                </Text>
+                <Text style={[styles.cardLabel, { color: theme.textSecondary }]}>Produkte</Text>
+              </Card>
+            </View>
+
+            <Button
+              title={isOpen ? 'Restoranti është i hapur' : 'Restoranti është i mbyllur'}
+              variant={isOpen ? 'primary' : 'secondary'}
+              onPress={onToggleRestaurant}
+              loading={toggling}
+              style={styles.toggleBtn}
+            />
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 16 },
-  title: { fontSize: 24, fontWeight: '800', color: '#111827' },
-  grid: { flexDirection: 'row', gap: 12 },
-  card: { flex: 1, backgroundColor: '#fff', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#E5E7EB' },
-  cardValue: { fontSize: 28, fontWeight: '800', color: '#111827' },
-  cardLabel: { color: '#6B7280', marginTop: 4 },
-  button: { backgroundColor: '#111827', borderRadius: 12, padding: 14, alignItems: 'center' },
-  buttonText: { color: '#fff', fontWeight: '800' },
+  safe: { flex: 1 },
+  content: { padding: spacing.md, gap: spacing.md, flexGrow: 1 },
+  title: { fontSize: typography.size.title, fontWeight: typography.weight.bold },
+  grid: { flexDirection: 'row', gap: spacing.sm },
+  statCard: { flex: 1, alignItems: 'center', gap: spacing.xxs },
+  cardValue: { fontSize: typography.size.title, fontWeight: typography.weight.bold },
+  cardLabel: { fontSize: typography.size.small, textAlign: 'center' },
+  toggleBtn: { marginTop: spacing.sm },
 });
