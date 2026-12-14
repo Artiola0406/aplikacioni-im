@@ -1,4 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
+import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
@@ -10,17 +12,24 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, ProductImage } from '@/components/ui';
 import { effectivePriceCents, formatEuro } from '@/lib';
 import { deleteProduct, listAdminProducts, listProductCategories } from '@/lib/products';
 import type { Product } from '@/types';
-import { radius, spacing, typography, useTheme } from '@/theme';
+import { radius, shadows, spacing, typography, useTheme } from '@/theme';
 
 const ALL_CATEGORIES = 'Të gjitha';
 
+const FAB_EXTRA_HEIGHT = 52;
+
 export default function AdminProductsScreen() {
   const theme = useTheme();
+  const tabBarHeight = useBottomTabBarHeight();
+  const insets = useSafeAreaInsets();
+  const fabBottom = spacing.md + tabBarHeight;
+  const listBottomPadding = fabBottom + FAB_EXTRA_HEIGHT + spacing.md;
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,10 +108,36 @@ export default function AdminProductsScreen() {
 
   const filterChips = [ALL_CATEGORIES, ...categories];
 
+  const openAddProduct = () => {
+    router.push('/(admin)/shto-produkt');
+  };
+
+  const addProductFab = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Shto produkt"
+      onPress={openAddProduct}
+      style={({ pressed }) => [
+        styles.fab,
+        shadows.medium,
+        {
+          backgroundColor: theme.primary,
+          opacity: pressed ? 0.9 : 1,
+          bottom: fabBottom,
+          marginBottom: insets.bottom > 0 ? 0 : spacing.xs,
+        },
+      ]}
+    >
+      <Ionicons name="add" size={24} color={theme.onPrimary} />
+      <Text style={[styles.fabLabel, { color: theme.onPrimary }]}>Shto produkt</Text>
+    </Pressable>
+  );
+
   if (loading && products.length === 0) {
     return (
       <View style={[styles.container, { backgroundColor: theme.background }]}>
         <LoadingState label="Po ngarkohen produktet..." />
+        {addProductFab}
       </View>
     );
   }
@@ -149,7 +184,8 @@ export default function AdminProductsScreen() {
       <FlatList
         data={visible}
         keyExtractor={item => item.id}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingBottom: listBottomPadding }]}
+        style={styles.listFlex}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} colors={[theme.primary]} />
         }
@@ -204,6 +240,7 @@ export default function AdminProductsScreen() {
           );
         }}
       />
+      {addProductFab}
     </View>
   );
 }
@@ -221,7 +258,22 @@ const styles = StyleSheet.create({
   },
   chips: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.sm },
   chip: { borderRadius: radius.round, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  list: { padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.sm },
+  list: { padding: spacing.md, gap: spacing.sm },
+  listFlex: { flex: 1 },
+  fab: {
+    position: 'absolute',
+    right: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.round,
+  },
+  fabLabel: {
+    fontSize: typography.size.body,
+    fontWeight: typography.weight.bold,
+  },
   row: { flexDirection: 'row', gap: spacing.md },
   thumb: { width: 72, height: 72, borderRadius: radius.medium },
   rowBody: { flex: 1, gap: spacing.xs },

@@ -90,13 +90,6 @@ export default function AdminPanelTabs() {
           ),
         }}
       />
-      <Tabs.Screen
-        name="shto-produkt"
-        options={{
-          href: null,
-          title: 'Shto produkt',
-        }}
-      />
     </Tabs>
   );
 }
