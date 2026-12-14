@@ -37,6 +37,7 @@ export function resolvePostAuthHref(role: UserRole, redirectParam?: string | str
   const customerAllowed =
     pathOnly === '/checkout' ||
     pathOnly.startsWith('/order/') ||
+    pathOnly.startsWith('/(tabs)/orders/') ||
     pathOnly.startsWith('/artikull/') ||
     pathOnly.startsWith('/(tabs)/');
 

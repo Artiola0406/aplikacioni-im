@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -235,7 +235,7 @@ export default function CheckoutScreen() {
 
       const cartCleared = await clearCart();
       const openOrder = () =>
-        router.replace({ pathname: '/order/[id]', params: { id: result.orderId } });
+        router.replace(`/(tabs)/orders/${result.orderId}` as Href);
       const warnings: string[] = [];
 
       if (!cartCleared) warnings.push('Shporta nuk u pastrua në pajisje.');

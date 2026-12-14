@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { getStatusLabel, getStatusSteps } from '@/lib/order-status';
-import { ORDER_STATUS_LABELS, type FulfillmentType, type OrderStatus } from '@/types';
+import type { FulfillmentType, OrderStatus } from '@/types';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
 type Props = {
@@ -15,7 +15,9 @@ export default function OrderStatusStepper({ status, fulfillmentType = 'delivery
   if (status === 'cancelled') {
     return (
       <View style={[styles.cancelled, { backgroundColor: theme.errorSurface }]}>
-        <Text style={[styles.cancelledText, { color: theme.error }]}>{ORDER_STATUS_LABELS.cancelled}</Text>
+        <Text style={[styles.cancelledText, { color: theme.error }]}>
+          {getStatusLabel(status, fulfillmentType)}
+        </Text>
       </View>
     );
   }

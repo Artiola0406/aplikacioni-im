@@ -1,0 +1,172 @@
+import { router, useFocusEffect, type Href } from 'expo-router';
+import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import GjendjaGabim from '@/components/GjendjaGabim';
+import { Badge, Card, EmptyState } from '@/components/ui';
+import { formatMoney } from '@/config/restaurant';
+import { useAuth } from '@/context/auth-context';
+import {
+  formatOrderCode,
+  formatOrderDate,
+  getFulfillmentLabel,
+  getStatusBadgeTone,
+  getStatusLabel,
+} from '@/lib/order-status';
+import { getMyOrders } from '@/lib/orders';
+import { spacing, typography, useTheme } from '@/theme';
+import type { OrderRow } from '@/types';
+
+export default function MyOrdersScreen() {
+  const theme = useTheme();
+  const tabBarHeight = useBottomTabBarHeight();
+  const { isAuthenticated, loading: authLoading } = useAuth();
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const focusedRef = useRef(false);
+  const requestIdRef = useRef(0);
+
+  const loadOrders = useCallback(async (showLoading: boolean) => {
+    if (!focusedRef.current || !isAuthenticated) return;
+
+    const requestId = ++requestIdRef.current;
+    if (showLoading) setLoading(true);
+    else setRefreshing(true);
+
+    const result = await getMyOrders();
+
+    if (!focusedRef.current || requestId !== requestIdRef.current) return;
+
+    if (!result.ok) {
+      setError(result.error);
+    } else {
+      setError(null);
+      setOrders(result.orders);
+    }
+
+    if (focusedRef.current && requestId === requestIdRef.current) {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [isAuthenticated]);
+
+  useFocusEffect(
+    useCallback(() => {
+      focusedRef.current = true;
+      if (!isAuthenticated) {
+        setOrders([]);
+        setLoading(false);
+        return () => {
+          focusedRef.current = false;
+        };
+      }
+
+      void loadOrders(true);
+      return () => {
+        focusedRef.current = false;
+        requestIdRef.current += 1;
+      };
+    }, [isAuthenticated, loadOrders])
+  );
+
+  const openOrder = useCallback((orderId: string) => {
+    router.push(`/(tabs)/orders/${orderId}` as Href);
+  }, []);
+
+  if (authLoading) {
+    return (
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={theme.primary} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+        <View style={[styles.container, { paddingBottom: tabBarHeight + spacing.md }]}>
+          <Text style={[styles.title, { color: theme.text }]}>Porositë e mia</Text>
+          <EmptyState
+            icon="receipt-outline"
+            title="Hyr për të parë porositë"
+            description="Porositë e tua shfaqen këtu pasi të hysh në llogari."
+            buttonText="Hyr"
+            onPress={() => router.push('/login')}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <View style={[styles.container, { paddingBottom: tabBarHeight + spacing.md }]}>
+        <Text style={[styles.title, { color: theme.text }]}>Porositë e mia</Text>
+        {loading ? (
+          <View style={styles.center}>
+            <ActivityIndicator size="large" color={theme.primary} />
+            <Text style={{ color: theme.textSecondary }}>Po ngarkohen porositë...</Text>
+          </View>
+        ) : error ? (
+          <GjendjaGabim message={error} onRetry={() => void loadOrders(true)} />
+        ) : (
+          <FlatList
+            data={orders}
+            keyExtractor={item => item.id}
+            refreshing={refreshing}
+            onRefresh={() => void loadOrders(false)}
+            ListEmptyComponent={
+              <EmptyState
+                icon="receipt-outline"
+                title="Nuk ke porosi ende"
+                description="Porositë e tua do të shfaqen këtu."
+              />
+            }
+            renderItem={({ item }) => (
+              <Pressable onPress={() => openOrder(item.id)}>
+                <Card style={styles.orderCard}>
+                  <View style={styles.row}>
+                    <Text style={[styles.orderCode, { color: theme.text }]}>
+                      {formatOrderCode(item.id)}
+                    </Text>
+                    <Badge
+                      label={getStatusLabel(item.status, item.fulfillment_type)}
+                      tone={getStatusBadgeTone(item.status)}
+                    />
+                  </View>
+                  <Text style={[styles.meta, { color: theme.textSecondary }]}>
+                    {formatOrderDate(item.created_at)}
+                  </Text>
+                  <Text style={[styles.meta, { color: theme.textSecondary }]}>
+                    {getFulfillmentLabel(item.fulfillment_type)}
+                  </Text>
+                  <Text style={[styles.total, { color: theme.text }]}>
+                    {formatMoney(item.total_cents)}
+                  </Text>
+                </Card>
+              </Pressable>
+            )}
+          />
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1 },
+  container: { flex: 1, padding: spacing.md },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
+  title: { fontSize: typography.size.title, fontWeight: '800', marginBottom: spacing.md },
+  orderCard: { marginBottom: spacing.sm, gap: spacing.xs },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  orderCode: { fontWeight: '800', fontSize: typography.size.body },
+  meta: { fontSize: typography.size.small },
+  total: { marginTop: spacing.xs, fontSize: typography.size.subtitle, fontWeight: '800' },
+});

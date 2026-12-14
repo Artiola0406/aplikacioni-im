@@ -58,15 +58,6 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   cancelled: 'E anuluar',
 };
 
-/** Hapat e shfaqur në stepper për klientin (pa anulim). */
-export const ORDER_TRACKING_STEPS: OrderStatus[] = [
-  'pending',
-  'preparing',
-  'ready_for_delivery',
-  'on_the_way',
-  'delivered',
-];
-
 export type OrderRow = {
   id: string;
   user_id: string;
