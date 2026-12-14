@@ -1,86 +1,112 @@
-import { useLocalSearchParams, router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, ScrollView, StyleSheet } from 'react-native';
 
-import { shpjegoGabiminSupabase } from '@/auth/hyrja';
-import ProductForm, { productRowToForm, type ProductFormValues } from '@/components/ProductForm';
-import { supabase } from '@/lib/supabase';
-import type { ProductRow } from '@/types';
+import ProductForm, { productToFormValues } from '@/components/ProductForm';
+import { ErrorState, LoadingState } from '@/components/ui';
+import {
+  getAdminProductById,
+  listProductCategories,
+  updateProduct,
+  type ProductUpsertInput,
+} from '@/lib/products';
+import type { ProductFormValues } from '@/components/ProductForm';
+import { spacing, useTheme } from '@/theme';
 
 export default function AdminEditProductScreen() {
+  const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [initial, setInitial] = useState<ProductFormValues | null>(null);
+  const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    let aktiv = true;
+
     async function load() {
-      const { data, error } = await supabase.from('products').select('*').eq('id', id).maybeSingle();
-      if (error || !data) {
-        Alert.alert('Gabim', error ? shpjegoGabiminSupabase(error.message) : 'Produkti nuk u gjet.');
-        router.back();
+      if (!id) {
+        setLoadError('Produkti nuk u gjet.');
+        setLoading(false);
         return;
       }
-      setInitial(productRowToForm(data as ProductRow));
+
+      setLoading(true);
+      setLoadError(null);
+
+      const [productResult, categoriesResult] = await Promise.all([
+        getAdminProductById(id),
+        listProductCategories(),
+      ]);
+
+      if (!aktiv) return;
+
+      const cats = categoriesResult.ok ? categoriesResult.categories : [];
+      setCategories(cats);
+
+      if (!productResult.ok) {
+        setLoadError(productResult.message);
+        setInitial(null);
+      } else {
+        setInitial(productToFormValues(productResult.item, cats));
+      }
+
       setLoading(false);
     }
+
     void load();
+    return () => {
+      aktiv = false;
+    };
   }, [id]);
 
-  const handleSubmit = async (values: ProductFormValues) => {
-    setBusy(true);
-    const price = Number(values.price.replace(',', '.'));
-    const { error } = await supabase
-      .from('products')
-      .update({
-        name: values.name.trim(),
-        description: values.description.trim(),
-        ingredients: values.ingredients.trim() || null,
-        price,
-        category: values.category.trim(),
-        image_url: values.imageUrl.trim() || null,
-        is_available: values.isAvailable,
-      })
-      .eq('id', id);
-    setBusy(false);
+  const handleSubmit = useCallback(
+    async (input: ProductUpsertInput) => {
+      if (!id) return;
+      setBusy(true);
+      const result = await updateProduct(id, input);
+      setBusy(false);
 
-    if (error) {
-      Alert.alert('Nuk u ruajt', shpjegoGabiminSupabase(error.message));
-      return;
-    }
-    Alert.alert('Sukses', 'Ndryshimet u ruajtën.');
-    router.back();
-  };
+      if (!result.ok) {
+        Alert.alert('Nuk u ruajt', result.message);
+        return;
+      }
 
-  const handleDelete = async () => {
-    setBusy(true);
-    const { error } = await supabase.from('products').delete().eq('id', id);
-    setBusy(false);
-    if (error) {
-      Alert.alert('Nuk u fshi', shpjegoGabiminSupabase(error.message));
-      return;
-    }
-    Alert.alert('U fshi', 'Produkti u hoq nga menuja.');
-    router.replace('/(admin)/(panel)/products');
-  };
+      router.replace('/(admin)/(panel)/products');
+    },
+    [id]
+  );
 
-  if (loading || !initial) {
-    return <ActivityIndicator style={{ marginTop: 40 }} color="#EE6C3A" />;
+  if (loading) {
+    return <LoadingState label="Po ngarkohet produkti..." />;
+  }
+
+  if (loadError || !initial) {
+    return (
+      <ErrorState
+        message={loadError ?? 'Produkti nuk u gjet.'}
+        onRetry={() => router.replace('/(admin)/(panel)/products')}
+      />
+    );
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={[styles.content, { backgroundColor: theme.background }]}
+      keyboardShouldPersistTaps="handled"
+    >
       <ProductForm
+        categories={categories}
         initial={initial}
         submitLabel="Ruaj ndryshimet"
         busy={busy}
         onSubmit={handleSubmit}
-        onDelete={handleDelete}
       />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 40 },
+  content: { padding: spacing.md, paddingBottom: spacing.xxl },
 });

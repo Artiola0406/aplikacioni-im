@@ -1,193 +1,379 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  Alert,
+  Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
-import { isValidImageUrl } from '@/constants/product-images';
-import { PRODUCT_CATEGORIES } from '@/config/restaurant';
-import type { ProductRow } from '@/types';
+import { Button, Input, ProductImage } from '@/components/ui';
+import {
+  centsToEuroInput,
+  isValidImageUrl,
+  parseEuroToCents,
+  type ProductUpsertInput,
+} from '@/lib/products';
+import type { Product } from '@/types';
+import { radius, spacing, typography, useTheme } from '@/theme';
+
+export const NEW_CATEGORY_OPTION = 'Kategori e re';
 
 export type ProductFormValues = {
   name: string;
   description: string;
   ingredients: string;
-  price: string;
-  category: string;
+  priceEuro: string;
+  categorySelection: string;
+  newCategory: string;
   imageUrl: string;
   isAvailable: boolean;
+  isOffer: boolean;
+  offerPriceEuro: string;
 };
 
+type FieldKey = keyof ProductFormValues;
+
 type Props = {
+  categories: string[];
   initial?: Partial<ProductFormValues>;
   submitLabel: string;
   busy?: boolean;
-  onSubmit: (values: ProductFormValues) => Promise<void>;
-  onDelete?: () => Promise<void>;
+  onSubmit: (input: ProductUpsertInput) => Promise<void>;
 };
 
-export function emptyProductForm(): ProductFormValues {
+export function emptyProductForm(defaultCategory?: string): ProductFormValues {
   return {
     name: '',
     description: '',
     ingredients: '',
-    price: '',
-    category: PRODUCT_CATEGORIES[0],
+    priceEuro: '',
+    categorySelection: defaultCategory ?? NEW_CATEGORY_OPTION,
+    newCategory: '',
     imageUrl: '',
     isAvailable: true,
+    isOffer: false,
+    offerPriceEuro: '',
   };
 }
 
-export function productRowToForm(row: ProductRow): ProductFormValues {
+export function productToFormValues(product: Product, categories: string[]): ProductFormValues {
+  const inList = categories.includes(product.category);
   return {
-    name: row.name,
-    description: row.description ?? '',
-    ingredients: row.ingredients ?? '',
-    price: String(Number(row.price)),
-    category: row.category ?? PRODUCT_CATEGORIES[0],
-    imageUrl: row.image_url ?? '',
-    isAvailable: row.is_available,
+    name: product.name,
+    description: product.description,
+    ingredients: product.ingredients,
+    priceEuro: centsToEuroInput(product.priceCents),
+    categorySelection: inList ? product.category : NEW_CATEGORY_OPTION,
+    newCategory: inList ? '' : product.category,
+    imageUrl: product.imageUrl ?? '',
+    isAvailable: product.isAvailable,
+    isOffer: product.isOffer,
+    offerPriceEuro:
+      product.offerPriceCents !== null ? centsToEuroInput(product.offerPriceCents) : '',
   };
 }
 
-export default function ProductForm({ initial, submitLabel, busy, onSubmit, onDelete }: Props) {
-  const [values, setValues] = useState<ProductFormValues>({ ...emptyProductForm(), ...initial });
+function resolveCategory(values: ProductFormValues): string {
+  if (values.categorySelection === NEW_CATEGORY_OPTION) {
+    return values.newCategory.trim();
+  }
+  return values.categorySelection.trim();
+}
 
-  const validate = (): boolean => {
-    if (!values.name.trim()) {
-      Alert.alert('Gabim', 'Emri është i detyrueshëm.');
-      return false;
+export function validateProductForm(values: ProductFormValues): Partial<Record<FieldKey, string>> {
+  const errors: Partial<Record<FieldKey, string>> = {};
+
+  if (!values.name.trim()) {
+    errors.name = 'Emri është i detyrueshëm.';
+  } else if (values.name.trim().length > 120) {
+    errors.name = 'Emri nuk mund të kalojë 120 shkronja.';
+  }
+
+  if (!values.description.trim()) {
+    errors.description = 'Përshkrimi është i detyrueshëm.';
+  }
+
+  if (!values.ingredients.trim()) {
+    errors.ingredients = 'Përbërësit janë të detyrueshëm.';
+  }
+
+  const priceCents = parseEuroToCents(values.priceEuro);
+  if (priceCents === null) {
+    errors.priceEuro = 'Çmimi duhet të jetë një numër më i madh se zero.';
+  }
+
+  const category = resolveCategory(values);
+  if (!category) {
+    if (values.categorySelection === NEW_CATEGORY_OPTION) {
+      errors.newCategory = 'Shkruaj emrin e kategorisë së re.';
+    } else {
+      errors.categorySelection = 'Zgjidh një kategori.';
     }
-    const price = Number(values.price.replace(',', '.'));
-    if (!Number.isFinite(price) || price <= 0) {
-      Alert.alert('Gabim', 'Çmimi duhet të jetë më i madh se zero.');
-      return false;
+  }
+
+  if (!isValidImageUrl(values.imageUrl)) {
+    errors.imageUrl = 'Lidhja e fotos duhet të fillojë me http:// ose https://.';
+  }
+
+  if (values.isOffer) {
+    const offerCents = parseEuroToCents(values.offerPriceEuro);
+    if (offerCents === null) {
+      errors.offerPriceEuro = 'Çmimi me ofertë duhet të jetë më i madh se zero.';
+    } else if (priceCents !== null && offerCents >= priceCents) {
+      errors.offerPriceEuro = 'Çmimi me ofertë duhet të jetë më i vogël se çmimi i rregullt.';
     }
-    if (!values.category.trim()) {
-      Alert.alert('Gabim', 'Kategoria është e detyrueshme.');
-      return false;
-    }
-    if (!values.description.trim()) {
-      Alert.alert('Gabim', 'Përshkrimi është i detyrueshëm.');
-      return false;
-    }
-    if (!isValidImageUrl(values.imageUrl)) {
-      Alert.alert('Gabim', 'URL e imazhit nuk është e vlefshme.');
-      return false;
-    }
-    return true;
+  }
+
+  return errors;
+}
+
+export function formValuesToUpsertInput(values: ProductFormValues): ProductUpsertInput | null {
+  const errors = validateProductForm(values);
+  if (Object.keys(errors).length > 0) return null;
+
+  const priceCents = parseEuroToCents(values.priceEuro);
+  if (priceCents === null) return null;
+
+  let offerPriceCents: number | null = null;
+  if (values.isOffer) {
+    offerPriceCents = parseEuroToCents(values.offerPriceEuro);
+  }
+
+  return {
+    name: values.name.trim(),
+    description: values.description.trim(),
+    ingredients: values.ingredients.trim(),
+    priceCents,
+    category: resolveCategory(values),
+    imageUrl: values.imageUrl.trim() || null,
+    isAvailable: values.isAvailable,
+    isOffer: values.isOffer,
+    offerPriceCents,
   };
+}
+
+export default function ProductForm({
+  categories,
+  initial,
+  submitLabel,
+  busy = false,
+  onSubmit,
+}: Props) {
+  const theme = useTheme();
+  const [values, setValues] = useState<ProductFormValues>({
+    ...emptyProductForm(categories[0]),
+    ...initial,
+  });
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+
+  const categoryOptions = useMemo(
+    () => [...categories, NEW_CATEGORY_OPTION],
+    [categories]
+  );
 
   const handleSave = async () => {
-    if (!validate()) return;
-    await onSubmit(values);
-  };
+    const nextErrors = validateProductForm(values);
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
 
-  const handleDelete = () => {
-    if (!onDelete) return;
-    Alert.alert('Fshi produktin', 'Je i sigurt që dëshiron ta fshish këtë produkt?', [
-      { text: 'Anulo', style: 'cancel' },
-      {
-        text: 'Fshi',
-        style: 'destructive',
-        onPress: () => {
-          void onDelete();
-        },
-      },
-    ]);
+    const payload = formValuesToUpsertInput(values);
+    if (!payload) return;
+    await onSubmit(payload);
   };
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>Emri *</Text>
-      <TextInput
+      <Input
+        label="Emri *"
         value={values.name}
         onChangeText={name => setValues(v => ({ ...v, name }))}
-        style={styles.input}
         placeholder="Emri i produktit"
+        error={errors.name}
       />
 
-      <Text style={styles.label}>Përshkrimi *</Text>
-      <TextInput
+      <Input
+        label="Përshkrimi *"
         value={values.description}
         onChangeText={description => setValues(v => ({ ...v, description }))}
-        style={[styles.input, styles.multiline]}
-        multiline
         placeholder="Përshkrimi"
+        multiline
+        error={errors.description}
+        containerStyle={styles.fieldGap}
       />
 
-      <Text style={styles.label}>Përbërësit</Text>
-      <TextInput
+      <Input
+        label="Përbërësit *"
         value={values.ingredients}
         onChangeText={ingredients => setValues(v => ({ ...v, ingredients }))}
-        style={[styles.input, styles.multiline]}
+        placeholder="p.sh. domate, djathë, bajame"
         multiline
-        placeholder="Përbërësit"
+        error={errors.ingredients}
+        containerStyle={styles.fieldGap}
       />
 
-      <Text style={styles.label}>Çmimi (€) *</Text>
-      <TextInput
-        value={values.price}
-        onChangeText={price => setValues(v => ({ ...v, price }))}
+      <Input
+        label="Çmimi (€) *"
+        value={values.priceEuro}
+        onChangeText={priceEuro => setValues(v => ({ ...v, priceEuro }))}
         keyboardType="decimal-pad"
-        style={styles.input}
-        placeholder="4.50"
+        placeholder="5.00"
+        error={errors.priceEuro}
+        containerStyle={styles.fieldGap}
       />
 
-      <Text style={styles.label}>Kategoria *</Text>
-      <TextInput
-        value={values.category}
-        onChangeText={category => setValues(v => ({ ...v, category }))}
-        style={styles.input}
-        placeholder="PIZZA"
-      />
+      <Text style={[styles.label, { color: theme.text }]}>Kategoria *</Text>
+      <Pressable
+        onPress={() => setCategoryModalOpen(true)}
+        style={[styles.select, { borderColor: theme.border, backgroundColor: theme.surface }]}
+      >
+        <Text style={{ color: theme.text }}>
+          {values.categorySelection === NEW_CATEGORY_OPTION
+            ? NEW_CATEGORY_OPTION
+            : values.categorySelection}
+        </Text>
+      </Pressable>
+      {errors.categorySelection ? (
+        <Text style={[styles.errorText, { color: theme.error }]}>{errors.categorySelection}</Text>
+      ) : null}
 
-      <Text style={styles.label}>URL e imazhit (opsionale)</Text>
-      <TextInput
+      {values.categorySelection === NEW_CATEGORY_OPTION ? (
+        <Input
+          label="Emri i kategorisë së re *"
+          value={values.newCategory}
+          onChangeText={newCategory => setValues(v => ({ ...v, newCategory }))}
+          placeholder="p.sh. Pizza"
+          error={errors.newCategory}
+          containerStyle={styles.fieldGap}
+        />
+      ) : null}
+
+      <Input
+        label="Lidhja e fotos (opsionale)"
         value={values.imageUrl}
         onChangeText={imageUrl => setValues(v => ({ ...v, imageUrl }))}
-        style={styles.input}
         placeholder="https://..."
         autoCapitalize="none"
+        error={errors.imageUrl}
+        containerStyle={styles.fieldGap}
+      />
+
+      <ProductImage
+        imageUrl={values.imageUrl.trim() || null}
+        style={[styles.preview, { borderRadius: radius.medium }]}
+        iconSize={40}
       />
 
       <View style={styles.switchRow}>
-        <Text style={styles.labelInline}>I disponueshëm</Text>
-        <Switch value={values.isAvailable} onValueChange={isAvailable => setValues(v => ({ ...v, isAvailable }))} />
+        <Text style={[styles.switchLabel, { color: theme.text }]}>I disponueshëm</Text>
+        <Switch
+          value={values.isAvailable}
+          onValueChange={isAvailable => setValues(v => ({ ...v, isAvailable }))}
+          trackColor={{ false: theme.surfaceMuted, true: theme.primarySurface }}
+          thumbColor={values.isAvailable ? theme.primary : theme.textSecondary}
+        />
       </View>
 
-      <Pressable
-        style={[styles.button, busy && styles.buttonDisabled]}
-        disabled={busy}
-        onPress={() => void handleSave()}
-      >
-        <Text style={styles.buttonText}>{busy ? 'Duke ruajtur...' : submitLabel}</Text>
-      </Pressable>
+      <View style={styles.switchRow}>
+        <Text style={[styles.switchLabel, { color: theme.text }]}>Ofertë</Text>
+        <Switch
+          value={values.isOffer}
+          onValueChange={isOffer =>
+            setValues(v => ({ ...v, isOffer, offerPriceEuro: isOffer ? v.offerPriceEuro : '' }))
+          }
+          trackColor={{ false: theme.surfaceMuted, true: theme.primarySurface }}
+          thumbColor={values.isOffer ? theme.primary : theme.textSecondary}
+        />
+      </View>
 
-      {onDelete ? (
-        <Pressable style={styles.deleteButton} disabled={busy} onPress={handleDelete}>
-          <Text style={styles.deleteText}>Fshi produktin</Text>
-        </Pressable>
+      {values.isOffer ? (
+        <Input
+          label="Çmimi me ofertë (€) *"
+          value={values.offerPriceEuro}
+          onChangeText={offerPriceEuro => setValues(v => ({ ...v, offerPriceEuro }))}
+          keyboardType="decimal-pad"
+          placeholder="4.00"
+          error={errors.offerPriceEuro}
+          containerStyle={styles.fieldGap}
+        />
       ) : null}
+
+      <Button
+        title={busy ? 'Duke ruajtur...' : submitLabel}
+        onPress={() => void handleSave()}
+        disabled={busy}
+        loading={busy}
+        style={styles.submit}
+      />
+
+      <Modal visible={categoryModalOpen} transparent animationType="fade" onRequestClose={() => setCategoryModalOpen(false)}>
+        <View style={styles.modalRoot}>
+          <Pressable style={[styles.modalScrim, { backgroundColor: theme.text }]} onPress={() => setCategoryModalOpen(false)} />
+          <View style={[styles.modalSheet, { backgroundColor: theme.surface }]}>
+          <Text style={[styles.modalTitle, { color: theme.text }]}>Zgjidh kategorinë</Text>
+          <ScrollView style={styles.modalList}>
+            {categoryOptions.map(option => (
+              <Pressable
+                key={option}
+                onPress={() => {
+                  setValues(v => ({ ...v, categorySelection: option }));
+                  setCategoryModalOpen(false);
+                }}
+                style={[styles.modalItem, { borderBottomColor: theme.border }]}
+              >
+                <Text style={{ color: theme.text, fontWeight: typography.weight.semibold }}>{option}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 4 },
-  label: { marginTop: 10, marginBottom: 4, color: '#334155', fontWeight: '600' },
-  labelInline: { color: '#111827', fontWeight: '700' },
-  input: { backgroundColor: '#f1f5f9', borderRadius: 10, padding: 12, fontSize: 16, color: '#0f172a' },
-  multiline: { minHeight: 80, textAlignVertical: 'top' },
-  switchRow: { marginTop: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  button: { marginTop: 20, backgroundColor: '#111827', padding: 14, borderRadius: 12, alignItems: 'center' },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#fff', fontWeight: '800' },
-  deleteButton: { marginTop: 12, padding: 12, alignItems: 'center' },
-  deleteText: { color: '#dc2626', fontWeight: '800' },
+  wrap: { gap: spacing.xs },
+  fieldGap: { marginTop: spacing.sm },
+  label: {
+    fontSize: typography.size.small,
+    fontWeight: typography.weight.semibold,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  select: {
+    borderWidth: 1,
+    borderRadius: radius.medium,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  errorText: { fontSize: typography.size.caption, marginTop: spacing.xs },
+  preview: { width: '100%', height: 160, marginTop: spacing.sm },
+  switchRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: spacing.md,
+  },
+  switchLabel: { fontSize: typography.size.body, fontWeight: typography.weight.semibold },
+  submit: { marginTop: spacing.lg },
+  modalRoot: { flex: 1, justifyContent: 'flex-end' },
+  modalScrim: { ...StyleSheet.absoluteFill, opacity: 0.45 },
+  modalSheet: {
+    marginTop: 'auto',
+    maxHeight: '55%',
+    borderTopLeftRadius: radius.large,
+    borderTopRightRadius: radius.large,
+    padding: spacing.md,
+  },
+  modalTitle: {
+    fontSize: typography.size.subtitle,
+    fontWeight: typography.weight.bold,
+    marginBottom: spacing.sm,
+  },
+  modalList: { maxHeight: 320 },
+  modalItem: { paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
 });

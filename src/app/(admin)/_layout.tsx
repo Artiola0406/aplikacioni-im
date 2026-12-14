@@ -40,6 +40,7 @@ export default function AdminLayout() {
       }}
     >
       <Stack.Screen name="(panel)" />
+      <Stack.Screen name="shto-produkt" options={{ headerShown: true, title: 'Shto produkt' }} />
       <Stack.Screen name="ndrysho-produkt/[id]" options={{ headerShown: true, title: 'Ndrysho produktin' }} />
       <Stack.Screen name="order/[id]" options={{ headerShown: true, title: 'Porosia' }} />
     </Stack>
