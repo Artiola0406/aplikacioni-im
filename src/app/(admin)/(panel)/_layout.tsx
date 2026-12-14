@@ -20,22 +20,82 @@ export default function AdminPanelTabs() {
         tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.border },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Paneli', tabBarLabel: 'Paneli', tabBarIcon: ({ color, size }) => <Ionicons name="grid-outline" color={typeof color === 'string' ? color : theme.primary} size={size} /> }} />
       <Tabs.Screen
-        name="products"
-        options={{ title: 'Produktet', tabBarLabel: 'Produktet', tabBarIcon: ({ color, size }) => <Ionicons name="fast-food-outline" color={typeof color === 'string' ? color : theme.primary} size={size} /> }}
-      />
-      <Tabs.Screen
-        name="shto-produkt"
-        options={{ title: 'Shto produkt', tabBarLabel: 'Shto', tabBarIcon: ({ color, size }) => <Ionicons name="add-circle-outline" color={typeof color === 'string' ? color : theme.primary} size={size} /> }}
+        name="index"
+        options={{
+          title: 'Paneli',
+          tabBarLabel: 'Paneli',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons
+              name="grid-outline"
+              color={typeof color === 'string' ? color : theme.primary}
+              size={size}
+            />
+          ),
+        }}
       />
       <Tabs.Screen
         name="orders"
-        options={{ title: 'Porositë', tabBarLabel: 'Porositë', tabBarIcon: ({ color, size }) => <Ionicons name="receipt-outline" color={typeof color === 'string' ? color : theme.primary} size={size} /> }}
+        options={{
+          title: 'Porositë',
+          tabBarLabel: 'Porositë',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons
+              name="receipt-outline"
+              color={typeof color === 'string' ? color : theme.primary}
+              size={size}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="products"
+        options={{
+          title: 'Produktet',
+          tabBarLabel: 'Produktet',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons
+              name="fast-food-outline"
+              color={typeof color === 'string' ? color : theme.primary}
+              size={size}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="korrieret"
+        options={{
+          title: 'Korrierët',
+          tabBarLabel: 'Korrierët',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons
+              name="bicycle-outline"
+              color={typeof color === 'string' ? color : theme.primary}
+              size={size}
+            />
+          ),
+        }}
       />
       <Tabs.Screen
         name="profile"
-        options={{ title: 'Profili', tabBarLabel: 'Profili', tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" color={typeof color === 'string' ? color : theme.primary} size={size} /> }}
+        options={{
+          title: 'Profili',
+          tabBarLabel: 'Profili',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons
+              name="person-outline"
+              color={typeof color === 'string' ? color : theme.primary}
+              size={size}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="shto-produkt"
+        options={{
+          href: null,
+          title: 'Shto produkt',
+        }}
       />
     </Tabs>
   );

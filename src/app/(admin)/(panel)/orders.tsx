@@ -1,23 +1,76 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
-import GjendjaBosh from '@/components/GjendjaBosh';
 import GjendjaGabim from '@/components/GjendjaGabim';
+import { Badge, Card, EmptyState, LoadingState } from '@/components/ui';
 import { formatMoney } from '@/config/restaurant';
+import {
+  formatOrderCode,
+  formatOrderDate,
+  getFulfillmentLabel,
+  getStatusBadgeTone,
+  getStatusLabel,
+} from '@/lib/order-status';
 import { supabase } from '@/lib/supabase';
-import { ORDER_STATUS_LABELS, type OrderRow } from '@/types';
+import { spacing, typography, useTheme } from '@/theme';
+import type { OrderRow, OrderStatus } from '@/types';
+
+const POLL_MS = 20_000;
+
+type OrdersTab = 'pending' | 'active' | 'completed';
+
+const TAB_LABELS: Record<OrdersTab, string> = {
+  pending: 'Në pritje',
+  active: 'Aktive',
+  completed: 'Të përfunduara',
+};
+
+const ACTIVE_STATUSES: OrderStatus[] = ['preparing', 'ready_for_delivery', 'on_the_way'];
+const COMPLETED_STATUSES: OrderStatus[] = ['delivered', 'cancelled'];
+
+const EMPTY_BY_TAB: Record<OrdersTab, { title: string; description: string }> = {
+  pending: {
+    title: 'Nuk ka porosi në pritje',
+    description: 'Porositë e reja do të shfaqen këtu.',
+  },
+  active: {
+    title: 'Nuk ka porosi aktive',
+    description: 'Porositë në përgatitje ose në rrugë shfaqen këtu.',
+  },
+  completed: {
+    title: 'Nuk ka porosi të përfunduara',
+    description: 'Porositë e dorëzuara ose të anuluara shfaqen këtu.',
+  },
+};
+
+function matchesTab(order: OrderRow, tab: OrdersTab): boolean {
+  if (tab === 'pending') return order.status === 'pending';
+  if (tab === 'active') return ACTIVE_STATUSES.includes(order.status);
+  return COMPLETED_STATUSES.includes(order.status);
+}
 
 export default function AdminOrdersScreen() {
+  const theme = useTheme();
   const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [tab, setTab] = useState<OrdersTab>('pending');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [realtimeHint, setRealtimeHint] = useState<string | null>(null);
   const focusedRef = useRef(false);
   const requestIdRef = useRef(0);
+  const realtimeSubscribedRef = useRef(false);
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopPolling = useCallback(() => {
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  }, []);
 
   const loadOrders = useCallback(async (showLoading: boolean) => {
     if (!focusedRef.current) return;
@@ -53,10 +106,29 @@ export default function AdminOrdersScreen() {
     }
   }, []);
 
+  const startPollingIfNeeded = useCallback(() => {
+    stopPolling();
+    if (!focusedRef.current || realtimeSubscribedRef.current) return;
+    pollTimerRef.current = setInterval(() => {
+      if (realtimeSubscribedRef.current) {
+        stopPolling();
+        return;
+      }
+      void loadOrders(false);
+    }, POLL_MS);
+  }, [loadOrders, stopPolling]);
+
+  const filteredOrders = useMemo(
+    () => orders.filter(order => matchesTab(order, tab)),
+    [orders, tab]
+  );
+
   useFocusEffect(
     useCallback(() => {
       focusedRef.current = true;
+      realtimeSubscribedRef.current = false;
       void loadOrders(true);
+
       const channel: RealtimeChannel = supabase
         .channel(`admin-orders-list-${Date.now()}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
@@ -64,83 +136,138 @@ export default function AdminOrdersScreen() {
         })
         .subscribe(status => {
           if (!focusedRef.current) return;
+          realtimeSubscribedRef.current = status === 'SUBSCRIBED';
           if (status === 'SUBSCRIBED') {
-            setRealtimeHint(null);
+            stopPolling();
             void loadOrders(false);
-          }
-          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-            setRealtimeHint('Përditësimi automatik nuk është i disponueshëm. Rifresko listën manualisht.');
+          } else if (
+            status === 'CHANNEL_ERROR' ||
+            status === 'TIMED_OUT' ||
+            status === 'CLOSED'
+          ) {
+            startPollingIfNeeded();
           }
         });
+
+      startPollingIfNeeded();
 
       return () => {
         focusedRef.current = false;
         requestIdRef.current += 1;
+        realtimeSubscribedRef.current = false;
+        stopPolling();
         void supabase.removeChannel(channel);
       };
-    }, [loadOrders])
+    }, [loadOrders, startPollingIfNeeded, stopPolling])
   );
 
   return (
-    <View style={styles.container}>
-      {loading ? (
-        <View style={styles.state}>
-          <ActivityIndicator color="#EE6C3A" />
-          <Text style={styles.muted}>Po ngarkohen porositë...</Text>
-        </View>
-      ) : error ? (
-        <View style={styles.state}>
-          <GjendjaGabim message={error} onRetry={() => void loadOrders(true)} />
-        </View>
-      ) : (
-        <FlatList
-          data={orders}
-          keyExtractor={item => item.id}
-          contentContainerStyle={styles.list}
-          refreshing={refreshing}
-          onRefresh={() => void loadOrders(false)}
-          ListHeaderComponent={
-            <View style={styles.listHeader}>
-              <Pressable onPress={() => void loadOrders(false)} disabled={refreshing}>
-                <Text style={styles.refresh}>Rifresko porositë</Text>
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+      <View style={styles.container}>
+        <View style={[styles.tabRow, { backgroundColor: theme.surfaceMuted }]}>
+          {(Object.keys(TAB_LABELS) as OrdersTab[]).map(key => {
+            const selected = tab === key;
+            return (
+              <Pressable
+                key={key}
+                onPress={() => setTab(key)}
+                style={[
+                  styles.tab,
+                  selected && { backgroundColor: theme.primary },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.tabText,
+                    { color: selected ? theme.onPrimary : theme.textSecondary },
+                  ]}
+                >
+                  {TAB_LABELS[key]}
+                </Text>
               </Pressable>
-              {realtimeHint ? <Text style={styles.error}>{realtimeHint}</Text> : null}
-            </View>
-          }
-          ListEmptyComponent={
-            <GjendjaBosh
-              title="Nuk ka porosi ende."
-              description="Porositë e reja do të shfaqen këtu."
-            />
-          }
-          renderItem={({ item }) => (
-            <Pressable
-              style={styles.card}
-              onPress={() => router.push({ pathname: '/(admin)/order/[id]', params: { id: item.id } })}
-            >
-              <Text style={styles.name}>{item.customer_name}</Text>
-              <Text style={styles.meta}>
-                {ORDER_STATUS_LABELS[item.status]} · {formatMoney(item.total_cents)}
-              </Text>
-              <Text style={styles.date}>{new Date(item.created_at).toLocaleString('sq-AL')}</Text>
-            </Pressable>
-          )}
-        />
-      )}
-    </View>
+            );
+          })}
+        </View>
+
+        {loading ? (
+          <LoadingState label="Po ngarkohen porositë..." />
+        ) : error ? (
+          <GjendjaGabim message={error} onRetry={() => void loadOrders(true)} />
+        ) : (
+          <FlatList
+            data={filteredOrders}
+            keyExtractor={item => item.id}
+            contentContainerStyle={styles.list}
+            refreshing={refreshing}
+            onRefresh={() => void loadOrders(false)}
+            ListEmptyComponent={
+              <EmptyState
+                icon="receipt-outline"
+                title={EMPTY_BY_TAB[tab].title}
+                description={EMPTY_BY_TAB[tab].description}
+              />
+            }
+            renderItem={({ item }) => {
+              const fulfillmentType = item.fulfillment_type ?? 'delivery';
+              return (
+                <Pressable
+                  onPress={() =>
+                    router.push({ pathname: '/(admin)/order/[id]', params: { id: item.id } })
+                  }
+                >
+                  <Card style={styles.orderCard}>
+                    <View style={styles.row}>
+                      <Text style={[styles.orderCode, { color: theme.text }]}>
+                        {formatOrderCode(item.id)}
+                      </Text>
+                      {tab !== 'pending' ? (
+                        <Badge
+                          label={getStatusLabel(item.status, fulfillmentType)}
+                          tone={getStatusBadgeTone(item.status)}
+                        />
+                      ) : null}
+                    </View>
+                    <Text style={[styles.meta, { color: theme.textSecondary }]}>
+                      {getFulfillmentLabel(fulfillmentType)} · {item.customer_name}
+                    </Text>
+                    <Text style={[styles.meta, { color: theme.textSecondary }]}>
+                      {formatOrderDate(item.created_at)}
+                    </Text>
+                    <Text style={[styles.total, { color: theme.text }]}>
+                      {formatMoney(item.total_cents)}
+                    </Text>
+                  </Card>
+                </Pressable>
+              );
+            }}
+          />
+        )}
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F4F4F6' },
-  list: { padding: 16 },
-  state: { flex: 1, justifyContent: 'center', padding: 20, gap: 12 },
-  listHeader: { marginBottom: 12 },
-  refresh: { color: '#EE6C3A', fontWeight: '700', paddingVertical: 8 },
-  error: { color: '#b91c1c', padding: 16 },
-  muted: { textAlign: 'center', color: '#6B7280' },
-  card: { backgroundColor: '#fff', borderRadius: 14, padding: 14, marginBottom: 10 },
-  name: { fontWeight: '800', color: '#111827' },
-  meta: { color: '#EE6C3A', marginTop: 4, fontWeight: '700' },
-  date: { color: '#6B7280', marginTop: 4, fontSize: 12 },
+  safe: { flex: 1 },
+  container: { flex: 1, padding: spacing.md },
+  tabRow: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    padding: spacing.xxs,
+    marginBottom: spacing.md,
+    gap: spacing.xxs,
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: spacing.sm,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  tabText: { fontSize: typography.size.small, fontWeight: typography.weight.bold },
+  list: { paddingBottom: spacing.xl, gap: spacing.sm },
+  orderCard: { marginBottom: spacing.sm, gap: spacing.xxs },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  orderCode: { fontWeight: typography.weight.bold, fontSize: typography.size.body },
+  meta: { fontSize: typography.size.small },
+  total: { marginTop: spacing.xs, fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
 });

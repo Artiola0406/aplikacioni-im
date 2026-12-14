@@ -1,224 +1,314 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import {
+  Alert,
+  Linking,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import GjendjaGabim from '@/components/GjendjaGabim';
+import { Button, Card, LoadingState } from '@/components/ui';
 import { formatMoney } from '@/config/restaurant';
-import { adminSetOrderStatus } from '@/lib/orders';
-import { supabase } from '@/lib/supabase';
-import { ORDER_STATUS_LABELS, type OrderItemRow, type OrderRow, type OrderStatus } from '@/types';
+import {
+  formatOrderCode,
+  formatOrderDate,
+  getAllowedAdminActions,
+  getFulfillmentLabel,
+  getStatusLabel,
+} from '@/lib/order-status';
+import { adminSetOrderStatus, getOrder } from '@/lib/orders';
+import { spacing, typography, useTheme } from '@/theme';
+import type { OrderItemRow, OrderRow, OrderStatus } from '@/types';
 
-const COURIER_MANAGED_STATUSES: OrderStatus[] = ['on_the_way', 'delivered'];
-
-const ADMIN_FORWARD: Partial<Record<OrderStatus, OrderStatus>> = {
-  pending: 'preparing',
-  preparing: 'ready_for_delivery',
-};
-
-const ADMIN_ACTION_LABELS: Partial<Record<OrderStatus, string>> = {
-  pending: 'Fillo përgatitjen',
-  preparing: 'Shëno gati për dërgesë',
-};
-
-const CANCELLABLE_STATUSES: OrderStatus[] = ['pending', 'preparing', 'ready_for_delivery'];
+function normalizeId(raw: string | string[] | undefined): string | undefined {
+  if (raw === undefined) return undefined;
+  return Array.isArray(raw) ? raw[0] : raw;
+}
 
 export default function AdminOrderDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const theme = useTheme();
+  const { id: idParam } = useLocalSearchParams<{ id: string | string[] }>();
+  const id = normalizeId(idParam);
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loadVersion, setLoadVersion] = useState(0);
-  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const mountedRef = useRef(true);
+  const requestGenRef = useRef(0);
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const [{ data: orderData, error: orderError }, { data: itemsData, error: itemsError }] =
-          await Promise.all([
-            supabase.from('orders').select('*').eq('id', id).maybeSingle(),
-            supabase.from('order_items').select('*').eq('order_id', id),
-          ]);
-        if (!active) return;
-        if (orderError || itemsError || !orderData) {
-          setError(
-            orderError || itemsError
-              ? shpjegoGabiminSupabase(orderError?.message ?? itemsError?.message ?? '')
-              : 'Porosia nuk u gjet.'
-          );
-          return;
-        }
+  const loadOrder = useCallback(async () => {
+    if (!id) return;
 
-        setOrder(orderData as OrderRow);
-        setItems((itemsData ?? []) as OrderItemRow[]);
-      } catch (loadError) {
-        if (!active) return;
-        setError(
-          shpjegoGabiminSupabase(
-            loadError instanceof Error ? loadError.message : 'Gabim i papritur në rrjet.'
-          )
-        );
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [id, loadVersion]);
+    const gen = ++requestGenRef.current;
+    const result = await getOrder(id);
+    if (!mountedRef.current || gen !== requestGenRef.current) return;
 
-  const updateStatus = async (status: OrderStatus) => {
-    if (!order || savingRef.current) return;
-
-    if (COURIER_MANAGED_STATUSES.includes(status)) {
-      Alert.alert('Nuk lejohet', 'Këto statuse i menaxhon korrieri.');
+    if (!result.ok) {
+      setError(result.error);
+      setOrder(null);
+      setItems([]);
       return;
     }
 
-    if (order.status === 'cancelled' && status !== 'cancelled') {
-      Alert.alert('Nuk lejohet', 'Porosia e anuluar nuk mund të rikthehet në rrjedhë aktive.');
-      return;
-    }
+    setError(null);
+    setOrder(result.order);
+    setItems(result.items);
+  }, [id]);
 
-    const forward = ADMIN_FORWARD[order.status];
-    if (status === 'cancelled') {
-      if (!CANCELLABLE_STATUSES.includes(order.status)) {
-        Alert.alert('Nuk lejohet', 'Kjo porosi nuk mund të anulohet nga ky status.');
-        return;
-      }
-    } else if (forward !== status) {
-      Alert.alert(
-        'Nuk lejohet',
-        `Nga "${ORDER_STATUS_LABELS[order.status]}" mund të kalosh vetëm në "${ORDER_STATUS_LABELS[forward ?? order.status]}".`
-      );
-      return;
-    }
+  useFocusEffect(
+    useCallback(() => {
+      mountedRef.current = true;
+      void (async () => {
+        await loadOrder();
+        if (mountedRef.current) setLoading(false);
+      })();
+      return () => {
+        mountedRef.current = false;
+        requestGenRef.current += 1;
+        setLoading(true);
+      };
+    }, [loadOrder])
+  );
 
-    savingRef.current = true;
-    setSaving(true);
-    try {
-      const result = await adminSetOrderStatus(order.id, status);
+  const runStatusUpdate = useCallback(
+    async (status: OrderStatus) => {
+      if (!id || saving) return;
+
+      setSaving(true);
+      const result = await adminSetOrderStatus(id, status);
+      setSaving(false);
+
       if (!result.ok) {
         Alert.alert('Gabim', result.error);
+      }
+
+      await loadOrder();
+    },
+    [id, loadOrder, saving]
+  );
+
+  const onAction = useCallback(
+    (status: OrderStatus, isCancel: boolean) => {
+      if (isCancel) {
+        Alert.alert(
+          'Anulo porosinë',
+          'Je i sigurt që dëshiron ta anulosh këtë porosi?',
+          [
+            { text: 'Jo', style: 'cancel' },
+            {
+              text: 'Po, anuloje',
+              style: 'destructive',
+              onPress: () => void runStatusUpdate(status),
+            },
+          ]
+        );
         return;
       }
-      setOrder({ ...order, status, updated_at: new Date().toISOString() });
-      Alert.alert('U ruajt', `Statusi: ${ORDER_STATUS_LABELS[status]}`);
-    } catch (updateError) {
-      Alert.alert(
-        'Gabim',
-        shpjegoGabiminSupabase(
-          updateError instanceof Error ? updateError.message : 'Gabim i papritur në rrjet.'
-        )
-      );
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
+      void runStatusUpdate(status);
+    },
+    [runStatusUpdate]
+  );
+
+  const onCall = useCallback(async (phone: string) => {
+    const digits = phone.replace(/\s/g, '');
+    const url = `tel:${digits}`;
+    try {
+      const can = await Linking.canOpenURL(url);
+      if (!can) {
+        Alert.alert('Nuk u hap', 'Telefoni nuk mund të hapet nga ky pajisje.');
+        return;
+      }
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert('Nuk u hap', 'Telefoni nuk mund të hapet nga ky pajisje.');
     }
-  };
+  }, []);
+
+  if (!id) {
+    return (
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+        <GjendjaGabim message="Porosia nuk u gjet." />
+      </SafeAreaView>
+    );
+  }
 
   if (loading) {
-    return <ActivityIndicator style={{ marginTop: 40 }} color="#EE6C3A" />;
+    return (
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+        <LoadingState label="Po ngarkohet porosia..." />
+      </SafeAreaView>
+    );
   }
 
   if (error || !order) {
     return (
-      <View style={styles.state}>
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
         <GjendjaGabim
           message={error ?? 'Porosia nuk u gjet.'}
-          onRetry={() => setLoadVersion(version => version + 1)}
+          onRetry={() => {
+            setLoading(true);
+            void loadOrder().then(() => {
+              if (mountedRef.current) setLoading(false);
+            });
+          }}
         />
-      </View>
+      </SafeAreaView>
     );
   }
 
-  const current = order.status;
-  const nextStatus = ADMIN_FORWARD[current];
-  const canCancel = CANCELLABLE_STATUSES.includes(current);
-  const courierPhase = COURIER_MANAGED_STATUSES.includes(current);
-  const isTerminal = current === 'cancelled' || current === 'delivered';
+  const fulfillmentType = order.fulfillment_type ?? 'delivery';
+  const isDelivery = fulfillmentType === 'delivery';
+  const actions = getAllowedAdminActions(order.status, fulfillmentType);
+  const showWaitCourier =
+    isDelivery && order.status === 'ready_for_delivery';
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.status}>{ORDER_STATUS_LABELS[current]}</Text>
-      <Text style={styles.section}>Klienti</Text>
-      <Text style={styles.line}>{order.customer_name}</Text>
-      <Text style={styles.line}>{order.customer_phone}</Text>
-      <Text style={styles.line}>{order.delivery_address}</Text>
-
-      <Text style={styles.section}>Artikujt</Text>
-      {items.map(item => (
-        <View key={item.id} style={styles.itemRow}>
-          <Text>
-            {item.product_name} × {item.quantity}
-          </Text>
-          <Text>{formatMoney(item.line_total_cents)}</Text>
-        </View>
-      ))}
-      <Text style={styles.total}>Totali: {formatMoney(order.total_cents)}</Text>
-
-      <Text style={styles.section}>Ndrysho statusin</Text>
-      {courierPhase ? (
-        <Text style={styles.muted}>
-          Korrieri menaxhon dërgesën nga këtu — administratori nuk ndryshon{' '}
-          {ORDER_STATUS_LABELS.on_the_way} / {ORDER_STATUS_LABELS.delivered}.
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={[styles.code, { color: theme.text }]}>{formatOrderCode(order.id)}</Text>
+        <Text style={[styles.statusTitle, { color: theme.text }]}>
+          {getStatusLabel(order.status, fulfillmentType)}
         </Text>
-      ) : isTerminal ? (
-        <Text style={styles.muted}>Ky status është përfundimtar — nuk ka veprime të mëtejshme.</Text>
-      ) : (
-        <>
-          {nextStatus ? (
-            <Pressable
-              disabled={saving}
-              style={styles.statusBtn}
-              onPress={() => void updateStatus(nextStatus)}
-            >
-              <Text style={styles.statusBtnText}>
-                {ADMIN_ACTION_LABELS[current] ?? `Kalo në: ${ORDER_STATUS_LABELS[nextStatus]}`}
-              </Text>
-            </Pressable>
+        <Text style={[styles.meta, { color: theme.textSecondary }]}>
+          {formatOrderDate(order.created_at)} · {getFulfillmentLabel(fulfillmentType)}
+        </Text>
+
+        <Card style={styles.sectionCard}>
+          <Text style={[styles.section, { color: theme.text }]}>Klienti</Text>
+          <Text style={[styles.line, { color: theme.text }]}>{order.customer_name}</Text>
+          <View style={styles.phoneRow}>
+            <Text style={[styles.line, styles.phoneText, { color: theme.text }]}>
+              {order.customer_phone}
+            </Text>
+            <Button
+              title="Telefono"
+              variant="secondary"
+              onPress={() => void onCall(order.customer_phone)}
+              style={styles.phoneBtn}
+            />
+          </View>
+          {isDelivery ? (
+            <>
+              {order.delivery_address ? (
+                <Text style={[styles.line, { color: theme.textSecondary }]}>
+                  {order.delivery_address}
+                </Text>
+              ) : (
+                <Text style={[styles.line, { color: theme.textSecondary }]}>
+                  Adresa nuk është e regjistruar.
+                </Text>
+              )}
+              {order.delivery_instructions ? (
+                <Text style={[styles.line, { color: theme.textSecondary }]}>
+                  {order.delivery_instructions}
+                </Text>
+              ) : null}
+            </>
           ) : null}
-          {canCancel ? (
-            <Pressable
-              disabled={saving}
-              style={[styles.statusBtn, styles.cancelBtn]}
-              onPress={() => void updateStatus('cancelled')}
-            >
-              <Text style={[styles.statusBtnText, styles.cancelText]}>
-                {ORDER_STATUS_LABELS.cancelled}
+        </Card>
+
+        <Card style={styles.sectionCard}>
+          <Text style={[styles.section, { color: theme.text }]}>Produktet</Text>
+          {items.map(item => (
+            <View key={item.id} style={styles.itemRow}>
+              <View style={styles.itemMain}>
+                <Text style={[styles.itemName, { color: theme.text }]}>
+                  {item.product_name} × {item.quantity}
+                </Text>
+                {item.note ? (
+                  <Text style={[styles.itemNote, { color: theme.primary }]}>
+                    Shënim: {item.note}
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={[styles.itemPrice, { color: theme.text }]}>
+                {formatMoney(item.line_total_cents)}
               </Text>
-            </Pressable>
-          ) : null}
-        </>
-      )}
-    </ScrollView>
+            </View>
+          ))}
+          <View style={styles.totalRow}>
+            <Text style={{ color: theme.textSecondary }}>Nëntotali</Text>
+            <Text style={{ color: theme.text }}>{formatMoney(order.subtotal_cents)}</Text>
+          </View>
+          <View style={styles.totalRow}>
+            <Text style={{ color: theme.textSecondary }}>Dërgesa</Text>
+            <Text style={{ color: theme.text }}>{formatMoney(order.delivery_fee_cents)}</Text>
+          </View>
+          <View style={[styles.totalRow, styles.totalStrong, { borderTopColor: theme.border }]}>
+            <Text style={[styles.totalLabel, { color: theme.text }]}>Totali</Text>
+            <Text style={[styles.totalLabel, { color: theme.text }]}>
+              {formatMoney(order.total_cents)}
+            </Text>
+          </View>
+        </Card>
+
+        {showWaitCourier ? (
+          <Text style={[styles.hint, { color: theme.textSecondary }]}>Pret korrierin</Text>
+        ) : null}
+
+        {actions.length > 0 ? (
+          <View style={styles.actions}>
+            {actions.map(action => (
+              <Button
+                key={`${action.type}-${action.status}`}
+                title={action.label}
+                variant={action.type === 'cancel' ? 'danger' : 'primary'}
+                loading={saving}
+                onPress={() => onAction(action.status, action.type === 'cancel')}
+              />
+            ))}
+          </View>
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  state: { flex: 1, justifyContent: 'center', padding: 16 },
-  content: { padding: 16, paddingBottom: 32 },
-  status: { fontSize: 22, fontWeight: '800', marginBottom: 12 },
-  section: { marginTop: 16, marginBottom: 8, fontWeight: '800', color: '#111827' },
-  line: { color: '#374151', marginBottom: 4 },
-  itemRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  total: { marginTop: 10, fontWeight: '800' },
-  statusBtn: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 8,
+  safe: { flex: 1 },
+  content: { padding: spacing.md, paddingBottom: spacing.xl },
+  code: { fontSize: typography.size.small, fontWeight: typography.weight.bold, marginBottom: spacing.xxs },
+  statusTitle: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
+  meta: { fontSize: typography.size.small, marginTop: spacing.xxs, marginBottom: spacing.md },
+  sectionCard: { marginBottom: spacing.md, gap: spacing.sm },
+  section: { fontWeight: typography.weight.bold, fontSize: typography.size.body },
+  line: { fontSize: typography.size.small, marginTop: spacing.xxs },
+  phoneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginTop: spacing.xxs,
   },
-  cancelBtn: { borderColor: '#FECACA', backgroundColor: '#FEF2F2' },
-  statusBtnText: { fontWeight: '700', color: '#111827' },
-  cancelText: { color: '#b91c1c' },
-  muted: { color: '#6B7280', fontSize: 14, lineHeight: 20, marginBottom: 8 },
+  phoneText: { flex: 1 },
+  phoneBtn: { minHeight: 40, paddingVertical: spacing.xs },
+  itemRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  itemMain: { flex: 1, paddingRight: spacing.sm },
+  itemName: { fontSize: typography.size.body },
+  itemNote: {
+    fontSize: typography.size.small,
+    marginTop: spacing.xxs,
+    fontStyle: 'italic',
+    fontWeight: typography.weight.medium,
+  },
+  itemPrice: { fontWeight: typography.weight.bold },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs },
+  totalStrong: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  totalLabel: { fontWeight: typography.weight.bold, fontSize: typography.size.body },
+  hint: {
+    fontSize: typography.size.body,
+    fontWeight: typography.weight.bold,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+  },
+  actions: { gap: spacing.sm, marginTop: spacing.sm },
 });
