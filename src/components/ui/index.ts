@@ -7,4 +7,5 @@ export { default as EmptyState } from './EmptyState';
 export { default as ErrorState } from './ErrorState';
 export { default as Input } from './Input';
 export { default as LoadingState } from './LoadingState';
+export { default as OfflineBanner, OFFLINE_ACTION_HINT } from './OfflineBanner';
 export { default as ProductImage } from './ProductImage';

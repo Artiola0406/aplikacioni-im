@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 
-import { Button, Input, ProductImage } from '@/components/ui';
+import { Button, Input, OFFLINE_ACTION_HINT, ProductImage } from '@/components/ui';
 import {
   centsToEuroInput,
   isValidImageUrl,
@@ -41,6 +41,8 @@ type Props = {
   initial?: Partial<ProductFormValues>;
   submitLabel: string;
   busy?: boolean;
+  /** Kur true, ruajtja është e çaktivizuar (p.sh. pa internet). */
+  submitDisabled?: boolean;
   onSubmit: (input: ProductUpsertInput) => Promise<void>;
 };
 
@@ -160,6 +162,7 @@ export default function ProductForm({
   initial,
   submitLabel,
   busy = false,
+  submitDisabled = false,
   onSubmit,
 }: Props) {
   const theme = useTheme();
@@ -176,6 +179,7 @@ export default function ProductForm({
   );
 
   const handleSave = async () => {
+    if (submitDisabled) return;
     const nextErrors = validateProductForm(values);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -228,6 +232,8 @@ export default function ProductForm({
       <Text style={[styles.label, { color: theme.text }]}>Kategoria *</Text>
       <Pressable
         onPress={() => setCategoryModalOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel="Zgjidh kategorinë"
         style={[styles.select, { borderColor: theme.border, backgroundColor: theme.surface }]}
       >
         <Text style={{ color: theme.text }}>
@@ -302,16 +308,21 @@ export default function ProductForm({
       ) : null}
 
       <Button
-        title={busy ? 'Duke ruajtur...' : submitLabel}
+        title={submitDisabled ? 'Pa internet' : busy ? 'Duke ruajtur…' : submitLabel}
         onPress={() => void handleSave()}
-        disabled={busy}
+        disabled={busy || submitDisabled}
         loading={busy}
+        accessibilityHint={submitDisabled ? OFFLINE_ACTION_HINT : undefined}
         style={styles.submit}
       />
 
       <Modal visible={categoryModalOpen} transparent animationType="fade" onRequestClose={() => setCategoryModalOpen(false)}>
         <View style={styles.modalRoot}>
-          <Pressable style={[styles.modalScrim, { backgroundColor: theme.text }]} onPress={() => setCategoryModalOpen(false)} />
+          <Pressable
+            style={[styles.modalScrim, { backgroundColor: theme.text }]}
+            onPress={() => setCategoryModalOpen(false)}
+            accessibilityLabel="Mbyll"
+          />
           <View style={[styles.modalSheet, { backgroundColor: theme.surface }]}>
           <Text style={[styles.modalTitle, { color: theme.text }]}>Zgjidh kategorinë</Text>
           <ScrollView style={styles.modalList}>
@@ -349,6 +360,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   errorText: { fontSize: typography.size.caption, marginTop: spacing.xs },
   preview: { width: '100%', height: 160, marginTop: spacing.sm },
@@ -375,5 +388,10 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   modalList: { maxHeight: 320 },
-  modalItem: { paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  modalItem: {
+    paddingVertical: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
 });

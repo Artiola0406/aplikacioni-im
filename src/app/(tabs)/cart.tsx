@@ -3,7 +3,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,11 +14,22 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import GjendjaGabim from '@/components/GjendjaGabim';
-import { Banner, Button, Card, EmptyState, Input, LoadingState, ProductImage } from '@/components/ui';
+import {
+  Banner,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Input,
+  LoadingState,
+  OfflineBanner,
+  OFFLINE_ACTION_HINT,
+  ProductImage,
+} from '@/components/ui';
 import { MINIMUM_ORDER_CENTS } from '@/config/restaurant';
 import { useAuth } from '@/context/auth-context';
 import { useCart } from '@/context/cart-context';
+import { useNetworkState } from '@/hooks/use-network-state';
 import { effectivePriceCents, formatEuro } from '@/lib';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
@@ -25,6 +38,7 @@ const MAX_NOTE_LENGTH = 200;
 
 export default function CartScreen() {
   const theme = useTheme();
+  const { isConnected } = useNetworkState();
   const { isAuthenticated } = useAuth();
   const {
     items,
@@ -81,9 +95,10 @@ export default function CartScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
       <Text style={[styles.title, { color: theme.text }]}>Shporta</Text>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <OfflineBanner />
         {persistenceError ? (
-          <GjendjaGabim message={persistenceError} onRetry={() => void retryPersistence()} />
+          <ErrorState message={persistenceError} onRetry={() => void retryPersistence()} />
         ) : null}
 
         {items.length === 0 ? (
@@ -184,40 +199,46 @@ export default function CartScreen() {
         <View style={[styles.bottomBar, { backgroundColor: theme.text, borderTopColor: theme.border }]}>
           <Text style={[styles.bottomTotal, { color: theme.onPrimary }]}>{formatEuro(totalCents)}</Text>
           <Button
-            title="Vazhdo te porosia"
+            title={!isConnected ? 'Pa internet' : 'Vazhdo te porosia'}
             variant="secondary"
             onPress={continueToCheckout}
-            disabled={!meetsMinimum}
+            disabled={!meetsMinimum || !isConnected}
+            accessibilityHint={!isConnected ? OFFLINE_ACTION_HINT : undefined}
             style={styles.checkoutBtn}
           />
         </View>
       ) : null}
 
       <Modal visible={noteEditor !== null} transparent animationType="slide" onRequestClose={() => setNoteEditor(null)}>
-        <View style={styles.modalBackdrop}>
-          <Pressable
-            style={[StyleSheet.absoluteFill, styles.modalScrim, { backgroundColor: theme.text }]}
-            onPress={() => setNoteEditor(null)}
-            accessibilityLabel="Mbyll"
-          />
-          <View style={[styles.modalCard, { backgroundColor: theme.surface }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]}>Shënim për porosinë</Text>
-            <Input
-              label="Shënim"
-              value={noteEditor?.text ?? ''}
-              onChangeText={text =>
-                setNoteEditor(prev => (prev ? { ...prev, text: text.slice(0, MAX_NOTE_LENGTH) } : prev))
-              }
-              placeholder="p.sh. pa qepë"
-              multiline
-              maxLength={MAX_NOTE_LENGTH}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalKeyboard}
+        >
+          <View style={styles.modalBackdrop}>
+            <Pressable
+              style={[StyleSheet.absoluteFill, styles.modalScrim, { backgroundColor: theme.text }]}
+              onPress={() => setNoteEditor(null)}
+              accessibilityLabel="Mbyll"
             />
-            <View style={styles.modalActions}>
-              <Button title="Anulo" variant="secondary" onPress={() => setNoteEditor(null)} style={styles.modalBtn} />
-              <Button title="Ruaj" onPress={saveNote} style={styles.modalBtn} />
+            <View style={[styles.modalCard, { backgroundColor: theme.surface }]}>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>Shënim për porosinë</Text>
+              <Input
+                label="Shënim"
+                value={noteEditor?.text ?? ''}
+                onChangeText={text =>
+                  setNoteEditor(prev => (prev ? { ...prev, text: text.slice(0, MAX_NOTE_LENGTH) } : prev))
+                }
+                placeholder="p.sh. pa qepë"
+                multiline
+                maxLength={MAX_NOTE_LENGTH}
+              />
+              <View style={styles.modalActions}>
+                <Button title="Anulo" variant="secondary" onPress={() => setNoteEditor(null)} style={styles.modalBtn} />
+                <Button title="Ruaj" onPress={saveNote} style={styles.modalBtn} />
+              </View>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
@@ -242,7 +263,12 @@ const styles = StyleSheet.create({
   noteLabel: { fontSize: typography.size.caption, fontWeight: typography.weight.medium },
   noteText: { fontSize: typography.size.small, marginTop: 2 },
   linePrice: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold, marginTop: spacing.xs },
-  deleteBtn: { padding: spacing.xs },
+  deleteBtn: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   qtyRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -256,8 +282,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   stepBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -291,6 +317,7 @@ const styles = StyleSheet.create({
   },
   bottomTotal: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
   checkoutBtn: { flexShrink: 0 },
+  modalKeyboard: { flex: 1 },
   modalBackdrop: {
     flex: 1,
     justifyContent: 'flex-end',

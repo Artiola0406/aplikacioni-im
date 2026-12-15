@@ -1,13 +1,31 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
-import GjendjaGabim from '@/components/GjendjaGabim';
-import { Badge, Button, Input, LoadingState, ProductImage } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  ErrorState,
+  Input,
+  LoadingState,
+  OfflineBanner,
+  OFFLINE_ACTION_HINT,
+  ProductImage,
+} from '@/components/ui';
 import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
+import { useNetworkState } from '@/hooks/use-network-state';
 import { effectivePriceCents, formatEuro } from '@/lib';
 import { supabase } from '@/lib/supabase';
 import { radius, spacing, typography, useTheme } from '@/theme';
@@ -20,6 +38,7 @@ const MAX_NOTE_LENGTH = 200;
 
 export default function DetajetProduktit() {
   const theme = useTheme();
+  const { isConnected } = useNetworkState();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { addItem, items, updateQuantity, setItemNote } = useCart();
   const [produkt, setProdukt] = useState<Product | null>(null);
@@ -80,7 +99,7 @@ export default function DetajetProduktit() {
   const lineTotalCents = unitCents * quantity;
 
   const handleAddToCart = () => {
-    if (!produkt || !produkt.isAvailable) return;
+    if (!produkt || !produkt.isAvailable || !isConnected) return;
 
     const trimmedNote = note.trim().slice(0, MAX_NOTE_LENGTH);
     const existing = items.find(item => item.id === produkt.id);
@@ -120,7 +139,7 @@ export default function DetajetProduktit() {
       <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
         <Stack.Screen options={{ title: 'Produkti', headerShown: true }} />
         <View style={styles.centered}>
-          <GjendjaGabim
+          <ErrorState
             message={gabimi ?? 'Produkti nuk u gjet.'}
             onRetry={() => setReloadTick(t => t + 1)}
           />
@@ -129,14 +148,24 @@ export default function DetajetProduktit() {
     );
   }
 
-  const addTitle = produkt.isAvailable
-    ? `Shto në shportë · ${formatEuro(lineTotalCents)}`
-    : 'Nuk është i disponueshëm';
+  const addTitle = !produkt.isAvailable
+    ? 'Nuk është i disponueshëm'
+    : !isConnected
+      ? 'Pa internet'
+      : `Shto në shportë · ${formatEuro(lineTotalCents)}`;
+
+  const addDisabled = !produkt.isAvailable || !isConnected;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
       <Stack.Screen options={{ title: produkt.name, headerShown: true }} />
-      <ScrollView contentContainerStyle={styles.content}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
+      >
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <OfflineBanner />
         <ProductImage
           imageUrl={produkt.imageUrl}
           style={styles.heroImage}
@@ -207,22 +236,25 @@ export default function DetajetProduktit() {
         <Text style={[styles.noteCount, { color: theme.textSecondary }]}>
           {note.length}/{MAX_NOTE_LENGTH}
         </Text>
-      </ScrollView>
+        </ScrollView>
 
-      <View style={[styles.footer, { backgroundColor: theme.surface, borderTopColor: theme.border }]}>
-        <Button
-          title={addTitle}
-          onPress={handleAddToCart}
-          disabled={!produkt.isAvailable}
-          style={styles.addButton}
-        />
-      </View>
+        <View style={[styles.footer, { backgroundColor: theme.surface, borderTopColor: theme.border }]}>
+          <Button
+            title={addTitle}
+            onPress={handleAddToCart}
+            disabled={addDisabled}
+            accessibilityHint={!isConnected ? OFFLINE_ACTION_HINT : undefined}
+            style={styles.addButton}
+          />
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  flex: { flex: 1 },
   centered: { flex: 1, justifyContent: 'center', padding: spacing.md },
   content: { padding: spacing.md, paddingBottom: spacing.xl },
   heroImage: {

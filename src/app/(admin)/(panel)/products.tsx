@@ -14,7 +14,18 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, ProductImage } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  OfflineBanner,
+  OFFLINE_ACTION_HINT,
+  ProductImage,
+} from '@/components/ui';
+import { useNetworkState } from '@/hooks/use-network-state';
 import { effectivePriceCents, formatEuro } from '@/lib';
 import { deleteProduct, listAdminProducts, listProductCategories } from '@/lib/products';
 import type { Product } from '@/types';
@@ -26,6 +37,7 @@ const FAB_EXTRA_HEIGHT = 52;
 
 export default function AdminProductsScreen() {
   const theme = useTheme();
+  const { isConnected } = useNetworkState();
   const tabBarHeight = useBottomTabBarHeight();
   const insets = useSafeAreaInsets();
   const fabBottom = spacing.md + tabBarHeight;
@@ -87,6 +99,10 @@ export default function AdminProductsScreen() {
   }, [categoryFilter, products, search]);
 
   const confirmDelete = (item: Product) => {
+    if (!isConnected) {
+      Alert.alert('Pa internet', OFFLINE_ACTION_HINT);
+      return;
+    }
     Alert.alert('Fshi produktin', `Dëshiron ta fshish «${item.name}»?`, [
       { text: 'Anulo', style: 'cancel' },
       {
@@ -109,6 +125,10 @@ export default function AdminProductsScreen() {
   const filterChips = [ALL_CATEGORIES, ...categories];
 
   const openAddProduct = () => {
+    if (!isConnected) {
+      Alert.alert('Pa internet', OFFLINE_ACTION_HINT);
+      return;
+    }
     router.push('/(admin)/shto-produkt');
   };
 
@@ -116,13 +136,15 @@ export default function AdminProductsScreen() {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Shto produkt"
+      accessibilityState={{ disabled: !isConnected }}
       onPress={openAddProduct}
+      disabled={!isConnected}
       style={({ pressed }) => [
         styles.fab,
         shadows.medium,
         {
           backgroundColor: theme.primary,
-          opacity: pressed ? 0.9 : 1,
+          opacity: !isConnected ? 0.45 : pressed ? 0.9 : 1,
           bottom: fabBottom,
           marginBottom: insets.bottom > 0 ? 0 : spacing.xs,
         },
@@ -144,6 +166,9 @@ export default function AdminProductsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <View style={styles.bannerWrap}>
+        <OfflineBanner />
+      </View>
       <TextInput
         value={search}
         onChangeText={setSearch}
@@ -166,6 +191,8 @@ export default function AdminProductsScreen() {
           return (
             <Pressable
               onPress={() => setCategoryFilter(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`Filtro ${item}`}
               style={[
                 styles.chip,
                 {
@@ -232,6 +259,8 @@ export default function AdminProductsScreen() {
                     title="Fshi"
                     variant="danger"
                     onPress={() => confirmDelete(item)}
+                    disabled={!isConnected}
+                    accessibilityHint={!isConnected ? OFFLINE_ACTION_HINT : undefined}
                     style={styles.actionBtn}
                   />
                 </View>
@@ -247,6 +276,7 @@ export default function AdminProductsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  bannerWrap: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   search: {
     marginHorizontal: spacing.md,
     marginTop: spacing.sm,
@@ -257,7 +287,13 @@ const styles = StyleSheet.create({
     fontSize: typography.size.body,
   },
   chips: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.sm },
-  chip: { borderRadius: radius.round, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  chip: {
+    borderRadius: radius.round,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
   list: { padding: spacing.md, gap: spacing.sm },
   listFlex: { flex: 1 },
   fab: {
