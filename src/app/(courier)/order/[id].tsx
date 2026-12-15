@@ -1,235 +1,331 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
-  Pressable,
+  Linking,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 
+import GjendjaGabim from '@/components/GjendjaGabim';
+import OrderStatusStepper from '@/components/OrderStatusStepper';
+import { Button, Card, LoadingState } from '@/components/ui';
 import { useSesioni } from '@/auth/sesioni';
-import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import { formatMoney } from '@/config/restaurant';
-import { setDeliveryStatus } from '@/lib/courier';
+import {
+  getCourierOrderDetail,
+  POLL_MS,
+  setDeliveryStatus,
+} from '@/lib/courier';
+import { formatOrderCode, getStatusLabel } from '@/lib/order-status';
 import { supabase } from '@/lib/supabase';
-import { ORDER_STATUS_LABELS, type OrderItemRow, type OrderRow } from '@/types';
+import { spacing, typography, useTheme } from '@/theme';
+import type { OrderItemRow, OrderRow } from '@/types';
+
+function normalizeId(raw: string | string[] | undefined): string | undefined {
+  if (raw === undefined) return undefined;
+  return Array.isArray(raw) ? raw[0] : raw;
+}
 
 export default function CourierOrderDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const theme = useTheme();
+  const { id: idParam } = useLocalSearchParams<{ id: string | string[] }>();
+  const id = normalizeId(idParam);
   const { user } = useSesioni();
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [items, setItems] = useState<OrderItemRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const mountedRef = useRef(true);
-  const loadGenRef = useRef(0);
 
-  const loadOrder = useCallback(async () => {
-    const gen = ++loadGenRef.current;
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const [{ data: orderData, error: orderError }, { data: itemsData, error: itemsError }] =
-        await Promise.all([
-          supabase.from('orders').select('*').eq('id', id).maybeSingle(),
-          supabase.from('order_items').select('*').eq('order_id', id),
-        ]);
+  const focusedRef = useRef(false);
+  const requestIdRef = useRef(0);
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const realtimeSubscribedRef = useRef(false);
 
-      if (!mountedRef.current || gen !== loadGenRef.current) return;
+  const stopPolling = useCallback(() => {
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  }, []);
 
-      if (orderError || itemsError || !orderData) {
+  const loadOrder = useCallback(
+    async (showLoading: boolean) => {
+      if (!id || !focusedRef.current) return;
+      const requestId = ++requestIdRef.current;
+      if (showLoading) setLoading(true);
+
+      const result = await getCourierOrderDetail(id);
+      if (!focusedRef.current || requestId !== requestIdRef.current) return;
+
+      if (!result.ok) {
+        setError(result.error);
         setOrder(null);
         setItems([]);
-        setLoadError(
-          shpjegoGabiminSupabase(orderError?.message ?? itemsError?.message ?? 'Porosia nuk u ngarkua.')
-        );
+      } else {
+        setError(null);
+        setOrder(result.order);
+        setItems(result.items);
+      }
+      setLoading(false);
+    },
+    [id]
+  );
+
+  const startPolling = useCallback(() => {
+    stopPolling();
+    if (!focusedRef.current || !id) return;
+    pollTimerRef.current = setInterval(() => {
+      if (!focusedRef.current) return;
+      void loadOrder(false);
+    }, POLL_MS);
+  }, [id, loadOrder, stopPolling]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!id) return;
+      focusedRef.current = true;
+      realtimeSubscribedRef.current = false;
+      void loadOrder(true);
+
+      const channel: RealtimeChannel = supabase
+        .channel(`courier-order-${id}-${Date.now()}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'orders',
+            filter: `id=eq.${id}`,
+          },
+          () => {
+            void loadOrder(false);
+          }
+        )
+        .subscribe(status => {
+          if (!focusedRef.current) return;
+          realtimeSubscribedRef.current = status === 'SUBSCRIBED';
+          if (status === 'SUBSCRIBED') {
+            stopPolling();
+          } else if (
+            status === 'CHANNEL_ERROR' ||
+            status === 'TIMED_OUT' ||
+            status === 'CLOSED'
+          ) {
+            startPolling();
+          }
+        });
+
+      startPolling();
+
+      return () => {
+        focusedRef.current = false;
+        requestIdRef.current += 1;
+        realtimeSubscribedRef.current = false;
+        stopPolling();
+        void supabase.removeChannel(channel);
+        setLoading(true);
+      };
+    }, [id, loadOrder, startPolling, stopPolling])
+  );
+
+  const onCall = useCallback(async (phone: string) => {
+    const digits = phone.replace(/\s/g, '');
+    const url = `tel:${digits}`;
+    try {
+      const can = await Linking.canOpenURL(url);
+      if (!can) {
+        Alert.alert('Nuk u hap', 'Telefoni nuk mund të hapet nga ky pajisje.');
         return;
       }
-
-      const row = orderData as OrderRow;
-      setOrder(row);
-      setItems((itemsData ?? []) as OrderItemRow[]);
-      setLoadError(null);
-    } catch (err) {
-      if (!mountedRef.current || gen !== loadGenRef.current) return;
-      setOrder(null);
-      setItems([]);
-      setLoadError(
-        err instanceof Error
-          ? err.message
-          : 'Ndodhi një gabim i papritur gjatë ngarkimit të porosisë.'
-      );
-    } finally {
-      if (mountedRef.current && gen === loadGenRef.current) {
-        setLoading(false);
-      }
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert('Nuk u hap', 'Telefoni nuk mund të hapet nga ky pajisje.');
     }
-  }, [id]);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    const timer = setTimeout(() => void loadOrder(), 0);
-    return () => {
-      clearTimeout(timer);
-      mountedRef.current = false;
-    };
-  }, [loadOrder]);
+  }, []);
 
   const handleStartDelivery = async () => {
     if (!order) return;
     setBusy(true);
-    try {
-      const result = await setDeliveryStatus(order.id, 'on_the_way');
-      if (!result.ok) {
-        Alert.alert('Gabim', result.error);
-        return;
-      }
-      await loadOrder();
-    } catch (err) {
-      Alert.alert(
-        'Gabim',
-        err instanceof Error ? err.message : 'Ndodhi një gabim gjatë nisjes së dërgesës.'
-      );
-    } finally {
-      setBusy(false);
+    const result = await setDeliveryStatus(order.id, 'on_the_way');
+    setBusy(false);
+    if (!result.ok) {
+      Alert.alert('Gabim', result.error);
+      return;
     }
+    await loadOrder(false);
   };
 
   const handleMarkDelivered = async () => {
     if (!order) return;
     setBusy(true);
-    try {
-      const result = await setDeliveryStatus(order.id, 'delivered');
-      if (!result.ok) {
-        Alert.alert('Gabim', result.error);
-        return;
-      }
-      await loadOrder();
-      Alert.alert('Sukses', 'Porosia u shënua si e dorëzuar.');
-    } catch (err) {
-      Alert.alert(
-        'Gabim',
-        err instanceof Error ? err.message : 'Ndodhi një gabim gjatë shënimit të dorëzimit.'
-      );
-    } finally {
-      setBusy(false);
+    const result = await setDeliveryStatus(order.id, 'delivered');
+    setBusy(false);
+    if (!result.ok) {
+      Alert.alert('Gabim', result.error);
+      return;
     }
+    await loadOrder(false);
+    Alert.alert('Sukses', 'Porosia u shënua si e dorëzuar.');
   };
 
-  if (loading) {
-    return <ActivityIndicator style={{ marginTop: 40 }} color="#EE6C3A" />;
+  if (!id) {
+    return (
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+        <GjendjaGabim message="Porosia nuk u gjet." />
+      </SafeAreaView>
+    );
   }
 
-  if (loadError || !order) {
+  if (loading) {
     return (
-      <View style={styles.errorWrap}>
-        <Text style={styles.errorText}>{loadError ?? 'Porosia nuk u gjet.'}</Text>
-        <Pressable style={styles.retryBtn} onPress={() => void loadOrder()}>
-          <Text style={styles.retryText}>Provo përsëri</Text>
-        </Pressable>
-      </View>
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+        <LoadingState label="Po ngarkohet porosia…" />
+      </SafeAreaView>
+    );
+  }
+
+  if (error || !order) {
+    return (
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+        <GjendjaGabim
+          message={error ?? 'Porosia nuk u gjet.'}
+          onRetry={() => void loadOrder(true)}
+        />
+      </SafeAreaView>
     );
   }
 
   const status = order.status;
-  const canStart = status === 'ready_for_delivery' && order.courier_id === user?.id;
-  const canDeliver = status === 'on_the_way' && order.courier_id === user?.id;
+  const isMine = order.courier_id === user?.id;
+  const canStart = status === 'ready_for_delivery' && isMine;
+  const canDeliver = status === 'on_the_way' && isMine;
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.status}>{ORDER_STATUS_LABELS[status] ?? status}</Text>
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={[styles.code, { color: theme.text }]}>{formatOrderCode(order.id)}</Text>
+        <Text style={[styles.statusTitle, { color: theme.text }]}>
+          {getStatusLabel(status, 'delivery')}
+        </Text>
 
-      <Text style={styles.section}>Klienti (pas marrjes)</Text>
-      <Text style={styles.line}>{order.customer_name}</Text>
-      <Text style={styles.line}>{order.customer_phone}</Text>
-      <Text style={styles.line}>{order.delivery_address}</Text>
-      {order.delivery_instructions ? (
-        <Text style={styles.line}>{order.delivery_instructions}</Text>
-      ) : null}
+        <OrderStatusStepper status={status} fulfillmentType="delivery" />
 
-      <Text style={styles.section}>Artikujt</Text>
-      {items.map(item => (
-        <View key={item.id} style={styles.itemRow}>
-          <Text>
-            {item.product_name} × {item.quantity}
-          </Text>
-          <Text>{formatMoney(item.line_total_cents)}</Text>
-        </View>
-      ))}
-      <Text style={styles.total}>Totali: {formatMoney(order.total_cents)}</Text>
+        <Card style={styles.sectionCard}>
+          <Text style={[styles.section, { color: theme.text }]}>Klienti</Text>
+          <Text style={[styles.line, { color: theme.text }]}>{order.customer_name}</Text>
+          <View style={styles.phoneRow}>
+            <Text style={[styles.line, styles.phoneText, { color: theme.text }]}>
+              {order.customer_phone}
+            </Text>
+            <Button
+              title="Telefono"
+              variant="secondary"
+              onPress={() => void onCall(order.customer_phone)}
+              style={styles.phoneBtn}
+            />
+          </View>
+          {order.delivery_address ? (
+            <Text style={[styles.line, { color: theme.textSecondary }]}>
+              {order.delivery_address}
+            </Text>
+          ) : (
+            <Text style={[styles.line, { color: theme.textSecondary }]}>
+              Adresa nuk është e regjistruar.
+            </Text>
+          )}
+          {order.delivery_instructions ? (
+            <Text style={[styles.instructions, { color: theme.textSecondary }]}>
+              {order.delivery_instructions}
+            </Text>
+          ) : null}
+        </Card>
 
-      {canStart ? (
-        <Pressable
-          style={[styles.primaryBtn, busy && styles.disabled]}
-          disabled={busy}
-          onPress={() => void handleStartDelivery()}
-        >
-          <Text style={styles.primaryText}>Nis dërgesën</Text>
-        </Pressable>
-      ) : null}
+        <Card style={styles.sectionCard}>
+          <Text style={[styles.section, { color: theme.text }]}>Produktet</Text>
+          {items.map(item => (
+            <View key={item.id} style={styles.itemRow}>
+              <View style={styles.itemMain}>
+                <Text style={[styles.itemName, { color: theme.text }]}>
+                  {item.product_name} × {item.quantity}
+                </Text>
+                {item.note ? (
+                  <Text style={[styles.itemNote, { color: theme.primary }]}>
+                    Shënim: {item.note}
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={[styles.itemPrice, { color: theme.text }]}>
+                {formatMoney(item.line_total_cents)}
+              </Text>
+            </View>
+          ))}
+          <View style={[styles.totalRow, { borderTopColor: theme.border }]}>
+            <Text style={[styles.totalLabel, { color: theme.text }]}>Totali i arkëtuar</Text>
+            <Text style={[styles.totalLabel, { color: theme.text }]}>
+              {formatMoney(order.total_cents)}
+            </Text>
+          </View>
+          <Text style={[styles.cashHint, { color: theme.textSecondary }]}>Para në dorë</Text>
+        </Card>
 
-      {canDeliver ? (
-        <>
-          <Pressable
-            style={[styles.successBtn, busy && styles.disabled]}
-            disabled={busy}
+        {canStart ? (
+          <Button
+            title="Nis dërgesën"
+            loading={busy}
+            onPress={() => void handleStartDelivery()}
+            style={styles.actionBtn}
+          />
+        ) : null}
+
+        {canDeliver ? (
+          <Button
+            title="Shëno si të dorëzuar"
+            loading={busy}
             onPress={() => void handleMarkDelivered()}
-          >
-            <Text style={styles.primaryText}>Shëno dorëzuar</Text>
-          </Pressable>
-        </>
-      ) : null}
+            style={styles.actionBtn}
+          />
+        ) : null}
 
-      {status === 'delivered' ? (
-        <Text style={styles.done}>Kjo porosi është përfunduar.</Text>
-      ) : null}
-    </ScrollView>
+        {status === 'delivered' ? (
+          <Text style={[styles.done, { color: theme.success }]}>Kjo porosi është përfunduar.</Text>
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 40 },
-  errorWrap: { flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center' },
-  errorText: { color: '#b91c1c', textAlign: 'center', marginBottom: 16 },
-  retryBtn: { backgroundColor: '#EE6C3A', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12 },
-  retryText: { color: '#fff', fontWeight: '800' },
-  status: { fontSize: 22, fontWeight: '800', marginBottom: 12 },
-  section: { marginTop: 16, marginBottom: 8, fontWeight: '800', color: '#111827' },
-  line: { color: '#374151', marginBottom: 4 },
-  itemRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  total: { marginTop: 10, fontWeight: '800' },
-  primaryBtn: {
-    marginTop: 20,
-    backgroundColor: '#EE6C3A',
-    borderRadius: 12,
-    padding: 14,
-    alignItems: 'center',
+  safe: { flex: 1 },
+  content: { padding: spacing.md, paddingBottom: spacing.xl },
+  code: { fontWeight: typography.weight.bold, fontSize: typography.size.body, marginBottom: spacing.xxs },
+  statusTitle: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold, marginBottom: spacing.sm },
+  sectionCard: { marginBottom: spacing.md, gap: spacing.xs },
+  section: { fontWeight: typography.weight.bold, fontSize: typography.size.body, marginBottom: spacing.xxs },
+  line: { fontSize: typography.size.small, lineHeight: 20 },
+  instructions: { fontSize: typography.size.small, lineHeight: 20, fontStyle: 'italic', marginTop: spacing.xs },
+  phoneRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
+  phoneText: { flex: 1 },
+  phoneBtn: { paddingHorizontal: spacing.md },
+  itemRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.sm },
+  itemMain: { flex: 1 },
+  itemName: { fontSize: typography.size.small },
+  itemNote: { fontSize: typography.size.small, fontWeight: typography.weight.bold, marginTop: spacing.xxs },
+  itemPrice: { fontSize: typography.size.small, fontWeight: typography.weight.semibold },
+  totalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  successBtn: {
-    marginTop: 12,
-    backgroundColor: '#15803d',
-    borderRadius: 12,
-    padding: 14,
-    alignItems: 'center',
-  },
-  primaryText: { color: '#fff', fontWeight: '800' },
-  simBox: {
-    marginTop: 12,
-    backgroundColor: '#F9FAFB',
-    borderRadius: 10,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-  },
-  simTitle: { fontWeight: '800', color: '#111827', marginBottom: 6 },
-  simNote: { color: '#6B7280', fontSize: 13 },
-  simOk: { color: '#15803d', fontSize: 13, fontWeight: '600' },
-  simFail: { color: '#b91c1c', fontSize: 13 },
-  simCoords: { marginTop: 6, color: '#374151', fontSize: 12 },
-  done: { marginTop: 16, color: '#15803d', fontWeight: '700' },
-  disabled: { opacity: 0.6 },
+  totalLabel: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
+  cashHint: { fontSize: typography.size.caption, marginTop: spacing.xxs },
+  actionBtn: { marginBottom: spacing.sm },
+  done: { textAlign: 'center', fontWeight: typography.weight.bold, marginTop: spacing.md },
 });

@@ -1,72 +1,149 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   Pressable,
-  RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import ButoniDil from '@/auth/ButoniDil';
 import { useSesioni } from '@/auth/sesioni';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '@/components/ui';
 import { formatMoney } from '@/config/restaurant';
 import { useProfile } from '@/hooks/use-profile';
+import { formatOrderCode, formatOrderDate, getStatusLabel } from '@/lib/order-status';
 import {
   claimOrder,
   listAvailableDeliveryOrders,
+  listMyActiveDeliveryOrders,
+  POLL_MS,
   type AvailableDeliveryOrder,
+  type MyCourierDeliveryOrder,
 } from '@/lib/courier';
+import { supabase } from '@/lib/supabase';
+import { radius, spacing, typography, useTheme } from '@/theme';
 
-export default function CourierAvailableOrdersScreen() {
+type CourierTab = 'available' | 'mine';
+
+const TAB_LABELS: Record<CourierTab, string> = {
+  available: 'Të disponueshme',
+  mine: 'Të miat',
+};
+
+export default function CourierPanelScreen() {
+  const theme = useTheme();
   const { user } = useSesioni();
   const { profile } = useProfile();
+  const [tab, setTab] = useState<CourierTab>('available');
   const [available, setAvailable] = useState<AvailableDeliveryOrder[]>([]);
+  const [mine, setMine] = useState<MyCourierDeliveryOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [claimingId, setClaimingId] = useState<string | null>(null);
 
+  const focusedRef = useRef(false);
+  const requestIdRef = useRef(0);
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
   const displayName = profile?.full_name?.trim() || user?.email?.split('@')[0] || 'Korrier';
 
-  const load = useCallback(async () => {
-    if (!user?.id) {
-      setError('Sesioni nuk u gjet.');
-      setAvailable([]);
+  const stopPolling = useCallback(() => {
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  }, []);
+
+  const loadData = useCallback(
+    async (showLoading: boolean) => {
+      if (!focusedRef.current) return;
+      const userId = user?.id;
+      if (!userId) {
+        setError('Sesioni nuk u gjet.');
+        setAvailable([]);
+        setMine([]);
+        setLoading(false);
+        setRefreshing(false);
+        return;
+      }
+
+      const requestId = ++requestIdRef.current;
+      if (showLoading) setLoading(true);
+      else setRefreshing(true);
+
+      const [availableResult, mineResult] = await Promise.all([
+        listAvailableDeliveryOrders(),
+        listMyActiveDeliveryOrders(userId),
+      ]);
+
+      if (!focusedRef.current || requestId !== requestIdRef.current) return;
+
+      const errors: string[] = [];
+      if (!availableResult.ok) errors.push(availableResult.error);
+      if (!mineResult.ok) errors.push(mineResult.error);
+
+      if (errors.length > 0) {
+        setError(errors[0]);
+      } else {
+        setError(null);
+      }
+
+      if (availableResult.ok) setAvailable(availableResult.data);
+      else setAvailable([]);
+
+      if (mineResult.ok) setMine(mineResult.data);
+      else setMine([]);
+
       setLoading(false);
-      return;
-    }
+      setRefreshing(false);
+    },
+    [user?.id]
+  );
 
-    const availableResult = await listAvailableDeliveryOrders();
-
-    if (!availableResult.ok) {
-      setError(availableResult.error);
-      setAvailable([]);
-    } else {
-      setError(null);
-      setAvailable(availableResult.data);
-    }
-
-    setLoading(false);
-    setRefreshing(false);
-  }, [user]);
+  const startPolling = useCallback(() => {
+    stopPolling();
+    if (!focusedRef.current) return;
+    pollTimerRef.current = setInterval(() => {
+      if (!focusedRef.current) return;
+      void loadData(false);
+    }, POLL_MS);
+  }, [loadData, stopPolling]);
 
   useFocusEffect(
     useCallback(() => {
-      setLoading(true);
-      void load();
-    }, [load])
-  );
+      focusedRef.current = true;
+      void loadData(true);
 
-  const onRefresh = () => {
-    setRefreshing(true);
-    void load();
-  };
+      const channel: RealtimeChannel = supabase
+        .channel(`courier-panel-${Date.now()}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+          void loadData(false);
+        })
+        .subscribe();
+
+      startPolling();
+
+      return () => {
+        focusedRef.current = false;
+        requestIdRef.current += 1;
+        stopPolling();
+        void supabase.removeChannel(channel);
+      };
+    }, [loadData, startPolling, stopPolling])
+  );
 
   const handleClaim = async (orderId: string) => {
     setClaimingId(orderId);
@@ -74,84 +151,164 @@ export default function CourierAvailableOrdersScreen() {
     setClaimingId(null);
     if (!result.ok) {
       Alert.alert('Nuk u mor', result.error);
-      void load();
+      void loadData(false);
       return;
     }
     router.push(`/(courier)/order/${orderId}` as Href);
   };
 
-  const listHeader = (
-    <View style={styles.headerBlock}>
-      <View style={styles.heroCard}>
-        <Text style={styles.heroEyebrow}>Paneli i shoferit</Text>
-        <Text style={styles.heroTitle}>Përshëndetje, {displayName}</Text>
-        <Text style={styles.heroSubtitle}>
-          Merr porosi të reja ose vazhdo dërgesën aktive. Adresa dhe telefoni shfaqen vetëm për porositë e
-          marra.
-        </Text>
-        <ButoniDil confirm style={styles.logoutBtn} />
-      </View>
-
-      <Text style={[styles.sectionTitle, styles.sectionTitleSpaced]}>Të lira për marrje</Text>
-      <Text style={styles.hint}>
-        Vetëm totali dhe koha — pa të dhëna personale derisa të shtypësh &quot;Merr porosinë&quot;.
+  const heroCard = (
+    <Card style={[styles.heroCard, { backgroundColor: theme.primarySurface, borderWidth: 0 }]}>
+      <Text style={[styles.heroEyebrow, { color: theme.primary }]}>Paneli i korrierit</Text>
+      <Text style={[styles.heroTitle, { color: theme.text }]}>Përshëndetje, {displayName}</Text>
+      <Text style={[styles.heroSubtitle, { color: theme.textSecondary }]}>
+        Merr porosi të reja ose vazhdo dërgesën aktive. Adresa dhe telefoni shfaqen vetëm për porositë
+        e marra.
       </Text>
+      <ButoniDil confirm style={styles.logoutBtn} />
+    </Card>
+  );
+
+  const tabRow = (
+    <View style={[styles.tabRow, { backgroundColor: theme.surfaceMuted }]}>
+      {(Object.keys(TAB_LABELS) as CourierTab[]).map(key => {
+        const selected = tab === key;
+        return (
+          <Pressable
+            key={key}
+            onPress={() => setTab(key)}
+            style={[styles.tab, selected && { backgroundColor: theme.primary }]}
+          >
+            <Text
+              style={[
+                styles.tabText,
+                { color: selected ? theme.onPrimary : theme.textSecondary },
+              ]}
+            >
+              {TAB_LABELS[key]}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 
-  if (loading && !refreshing) {
+  const listHeader = (
+    <View style={styles.headerBlock}>
+      {heroCard}
+      {tabRow}
+      {tab === 'available' ? (
+        <Text style={[styles.hint, { color: theme.textSecondary }]}>
+          Vetëm totali dhe koha — pa të dhëna personale derisa të shtypësh «Merre porosinë».
+        </Text>
+      ) : null}
+    </View>
+  );
+
+  if (loading) {
     return (
-      <SafeAreaView style={styles.safe} edges={['bottom']}>
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color="#EE6C3A" />
-          <Text style={styles.muted}>Po ngarkohen porositë…</Text>
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+        <View style={styles.container}>
+          {heroCard}
+          {tabRow}
+          <LoadingState label="Po ngarkohen porositë…" />
         </View>
       </SafeAreaView>
     );
   }
 
-  if (error && available.length === 0) {
+  if (error && available.length === 0 && mine.length === 0) {
     return (
-      <SafeAreaView style={styles.safe} edges={['bottom']}>
-        <ScrollView contentContainerStyle={styles.errorScroll}>
-          {listHeader}
-          <View style={styles.center}>
-            <Text style={styles.error}>{error}</Text>
-            <Pressable style={styles.retry} onPress={() => void load()}>
-              <Text style={styles.retryText}>Riprovo</Text>
-            </Pressable>
-          </View>
-        </ScrollView>
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+        <View style={styles.container}>
+          {heroCard}
+          {tabRow}
+          <ErrorState message={error} onRetry={() => void loadData(true)} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (tab === 'available') {
+    return (
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+        <FlatList
+          data={available}
+          keyExtractor={item => item.id}
+          ListHeaderComponent={listHeader}
+          contentContainerStyle={styles.list}
+          refreshing={refreshing}
+          onRefresh={() => void loadData(false)}
+          ListEmptyComponent={
+            <EmptyState
+              icon="bicycle-outline"
+              title="Nuk ka porosi të disponueshme"
+              description="Porositë gati për dërgesë do të shfaqen këtu."
+            />
+          }
+          renderItem={({ item }) => (
+            <Card style={styles.orderCard}>
+              <Text style={[styles.orderCode, { color: theme.text }]}>
+                {formatOrderCode(item.id)}
+              </Text>
+              <Text style={[styles.total, { color: theme.primary }]}>
+                {formatMoney(item.total_cents)}
+              </Text>
+              <Text style={[styles.date, { color: theme.textSecondary }]}>
+                {formatOrderDate(item.created_at)}
+              </Text>
+              <Button
+                title={claimingId === item.id ? 'Duke marrë…' : 'Merre porosinë'}
+                loading={claimingId === item.id}
+                disabled={claimingId !== null && claimingId !== item.id}
+                onPress={() => void handleClaim(item.id)}
+                style={styles.claimBtn}
+              />
+            </Card>
+          )}
+        />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
       <FlatList
-        data={available}
+        data={mine}
         keyExtractor={item => item.id}
         ListHeaderComponent={listHeader}
         contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#EE6C3A" />}
+        refreshing={refreshing}
+        onRefresh={() => void loadData(false)}
         ListEmptyComponent={
-          <Text style={styles.muted}>Nuk ka porosi të lira për korrier në këtë moment.</Text>
+          <EmptyState
+            icon="document-text-outline"
+            title="Nuk ke porosi aktive"
+            description="Porositë që merr shfaqen këtu derisa të dorëzohen."
+          />
         }
         renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Text style={styles.meta}>Porosi #{item.id.slice(0, 8)}</Text>
-            <Text style={styles.total}>{formatMoney(item.total_cents)}</Text>
-            <Text style={styles.date}>{new Date(item.created_at).toLocaleString('sq-AL')}</Text>
-            <Pressable
-              style={[styles.claimBtn, claimingId === item.id && styles.disabled]}
-              disabled={claimingId !== null}
-              onPress={() => void handleClaim(item.id)}
-            >
-              <Text style={styles.claimText}>
-                {claimingId === item.id ? 'Duke marrë…' : 'Merr porosinë'}
+          <Pressable onPress={() => router.push(`/(courier)/order/${item.id}` as Href)}>
+            <Card style={styles.orderCard}>
+              <View style={styles.row}>
+                <Text style={[styles.orderCode, { color: theme.text }]}>
+                  {formatOrderCode(item.id)}
+                </Text>
+                <Badge label={getStatusLabel(item.status, 'delivery')} tone="neutral" />
+              </View>
+              {item.delivery_address ? (
+                <Text style={[styles.address, { color: theme.textSecondary }]} numberOfLines={2}>
+                  {item.delivery_address}
+                </Text>
+              ) : null}
+              <Text style={[styles.date, { color: theme.textSecondary }]}>
+                {formatOrderDate(item.created_at)}
               </Text>
-            </Pressable>
-          </View>
+              <Text style={[styles.total, { color: theme.text }]}>
+                {formatMoney(item.total_cents)}
+              </Text>
+            </Card>
+          </Pressable>
         )}
       />
     </SafeAreaView>
@@ -159,58 +316,47 @@ export default function CourierAvailableOrdersScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F4F4F6' },
-  list: { paddingHorizontal: 16, paddingBottom: 32 },
-  headerBlock: { paddingTop: 8 },
+  safe: { flex: 1 },
+  container: { flex: 1, padding: spacing.md },
+  list: { paddingHorizontal: spacing.md, paddingBottom: spacing.xl },
+  headerBlock: { paddingTop: spacing.xs, marginBottom: spacing.sm },
   heroCard: {
-    backgroundColor: '#111827',
-    borderRadius: 16,
-    padding: 18,
-    marginBottom: 20,
+    borderRadius: radius.large,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    gap: spacing.xs,
   },
-  heroEyebrow: { color: '#9CA3AF', fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
-  heroTitle: { color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 6 },
-  heroSubtitle: { color: '#D1D5DB', marginTop: 8, lineHeight: 20, fontSize: 14 },
-  logoutBtn: { marginTop: 16, backgroundColor: '#EE6C3A' },
-  sectionTitle: { fontSize: 17, fontWeight: '800', color: '#111827', marginBottom: 8 },
-  sectionTitleSpaced: { marginTop: 8 },
-  hint: { color: '#6B7280', fontSize: 13, marginBottom: 12, lineHeight: 18 },
-  emptySection: {
-    backgroundColor: '#fff',
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 8,
+  heroEyebrow: {
+    fontSize: typography.size.caption,
+    fontWeight: typography.weight.bold,
+    textTransform: 'uppercase',
   },
-  center: { padding: 16, alignItems: 'center' },
-  errorScroll: { paddingHorizontal: 16, paddingBottom: 32 },
-  error: { color: '#b91c1c', textAlign: 'center', marginBottom: 12 },
-  retry: { backgroundColor: '#EE6C3A', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10 },
-  retryText: { color: '#fff', fontWeight: '700' },
-  muted: { textAlign: 'center', color: '#6B7280', marginTop: 8 },
-  activeCard: {
-    backgroundColor: '#fff',
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 10,
-    borderLeftWidth: 4,
-    borderLeftColor: '#EE6C3A',
+  heroTitle: {
+    fontSize: typography.size.title,
+    fontWeight: typography.weight.bold,
   },
-  card: { backgroundColor: '#fff', borderRadius: 14, padding: 14, marginBottom: 10 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  meta: { fontWeight: '800', color: '#111827' },
-  statusPill: { backgroundColor: '#FEF3C7', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
-  statusPillText: { color: '#92400E', fontWeight: '700', fontSize: 12 },
-  address: { color: '#374151', marginTop: 8, lineHeight: 20 },
-  total: { color: '#EE6C3A', fontWeight: '800', fontSize: 18, marginTop: 6 },
-  date: { color: '#6B7280', marginTop: 4, fontSize: 12 },
-  linkAction: { color: '#EE6C3A', fontWeight: '800', marginTop: 10 },
-  claimBtn: {
-    marginTop: 12,
-    backgroundColor: '#111827',
-    borderRadius: 10,
-    paddingVertical: 12,
+  heroSubtitle: { fontSize: typography.size.small, lineHeight: 20 },
+  logoutBtn: { marginTop: spacing.sm, alignSelf: 'flex-start' },
+  tabRow: {
+    flexDirection: 'row',
+    borderRadius: radius.medium,
+    padding: spacing.xxs,
+    marginBottom: spacing.sm,
+    gap: spacing.xxs,
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.small,
     alignItems: 'center',
   },
-  claimText: { color: '#fff', fontWeight: '800' },
-  disabled: { opacity: 0.6 },
+  tabText: { fontSize: typography.size.small, fontWeight: typography.weight.bold },
+  hint: { fontSize: typography.size.small, marginBottom: spacing.sm, lineHeight: 18 },
+  orderCard: { marginBottom: spacing.sm, gap: spacing.xxs },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  orderCode: { fontWeight: typography.weight.bold, fontSize: typography.size.body },
+  address: { fontSize: typography.size.small, lineHeight: 18 },
+  total: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
+  date: { fontSize: typography.size.caption },
+  claimBtn: { marginTop: spacing.sm },
 });
