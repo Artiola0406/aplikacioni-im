@@ -11,13 +11,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import GjendjaGabim from '@/components/GjendjaGabim';
-import { Button, Card, LoadingState } from '@/components/ui';
+import OrderStatusStepper from '@/components/OrderStatusStepper';
+import { Badge, Button, Card, LoadingState } from '@/components/ui';
 import { formatMoney } from '@/config/restaurant';
 import {
   formatOrderCode,
   formatOrderDate,
   getAllowedAdminActions,
   getFulfillmentLabel,
+  getStatusBadgeTone,
   getStatusLabel,
 } from '@/lib/order-status';
 import { adminSetOrderStatus, getOrder } from '@/lib/orders';
@@ -171,10 +173,13 @@ export default function AdminOrderDetailScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={[styles.code, { color: theme.text }]}>{formatOrderCode(order.id)}</Text>
-        <Text style={[styles.statusTitle, { color: theme.text }]}>
-          {getStatusLabel(order.status, fulfillmentType)}
-        </Text>
-        <Text style={[styles.meta, { color: theme.textSecondary }]}>
+        <Badge
+          label={getStatusLabel(order.status, fulfillmentType)}
+          tone={getStatusBadgeTone(order.status)}
+          style={styles.statusBadge}
+        />
+        <OrderStatusStepper status={order.status} fulfillmentType={fulfillmentType} />
+        <Text style={[styles.meta, { color: theme.textSecondary, marginTop: spacing.sm }]}>
           {formatOrderDate(order.created_at)} · {getFulfillmentLabel(fulfillmentType)}
         </Text>
 
@@ -273,7 +278,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { padding: spacing.md, paddingBottom: spacing.xl },
   code: { fontSize: typography.size.small, fontWeight: typography.weight.bold, marginBottom: spacing.xxs },
-  statusTitle: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
+  statusBadge: { alignSelf: 'flex-start', marginBottom: spacing.sm },
   meta: { fontSize: typography.size.small, marginTop: spacing.xxs, marginBottom: spacing.md },
   sectionCard: { marginBottom: spacing.md, gap: spacing.sm },
   section: { fontWeight: typography.weight.bold, fontSize: typography.size.body },

@@ -1,22 +1,21 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { regjistrohu } from '@/auth/hyrja';
 import { useSesioni } from '@/auth/sesioni';
+import FormScreen from '@/components/FormScreen';
 import PostLoginRedirect from '@/components/PostLoginRedirect';
 import { AppLogo } from '@/components/ui';
 import Banner from '@/components/ui/Banner';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import PhoneInput from '@/components/ui/PhoneInput';
+import {
+  MESAZH_TELEFON_I_PAVLEFSHEM,
+  validoNumrinEKosovesNgaTekst,
+} from '@/lib/telefoni-kosoves';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
 export default function RegisterScreen() {
@@ -47,8 +46,8 @@ export default function RegisterScreen() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       nextErrors.email = 'Shkruaj një adresë emaili të vlefshme.';
     }
-    if (phone.trim().length > 20) {
-      nextErrors.phone = 'Numri i telefonit nuk mund të jetë më i gjatë se 20 karaktere.';
+    if (phone.length > 0 && !validoNumrinEKosovesNgaTekst(phone)) {
+      nextErrors.phone = MESAZH_TELEFON_I_PAVLEFSHEM;
     }
     if (password.length < 6) {
       nextErrors.password = 'Fjalëkalimi duhet të ketë të paktën 6 karaktere.';
@@ -75,8 +74,7 @@ export default function RegisterScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <FormScreen contentContainerStyle={styles.scrollContent}>
           <View style={styles.hero}>
             <AppLogo size={80} />
             <Text style={[styles.title, { color: theme.text }]}>Krijo llogari</Text>
@@ -85,7 +83,6 @@ export default function RegisterScreen() {
             </Text>
           </View>
           <View style={[styles.card, { backgroundColor: theme.surface, borderRadius: radius.extraLarge }]}>
-            {error ? <Banner message={error} variant="error" /> : null}
             <Input
               label="Emri"
               icon="person-outline"
@@ -116,7 +113,7 @@ export default function RegisterScreen() {
               textContentType="emailAddress"
               error={fieldErrors.email}
             />
-            <Input
+            <PhoneInput
               label="Telefoni (opsional)"
               icon="call-outline"
               value={phone}
@@ -124,11 +121,7 @@ export default function RegisterScreen() {
                 setPhone(value);
                 clearFieldError('phone');
               }}
-              placeholder="Numri i telefonit"
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              textContentType="telephoneNumber"
-              maxLength={20}
+              placeholder="044123456"
               error={fieldErrors.phone}
             />
             <Input
@@ -166,6 +159,7 @@ export default function RegisterScreen() {
               onSubmitEditing={handleRegister}
               returnKeyType="done"
             />
+            {error ? <Banner message={error} variant="error" /> : null}
             <Button title="Krijo llogari" onPress={handleRegister} loading={submitting} />
             <Text style={[styles.signupText, { color: theme.textSecondary }]}>
               Ke llogari tashmë?{' '}
@@ -174,8 +168,7 @@ export default function RegisterScreen() {
               </Link>
             </Text>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </FormScreen>
     </SafeAreaView>
   );
 }

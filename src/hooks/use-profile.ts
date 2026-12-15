@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
+import {
+  MESAZH_TELEFON_I_PAVLEFSHEM,
+  validoNumrinEKosovesNgaTekst,
+} from '@/lib/telefoni-kosoves';
 import { useSesioni } from '@/auth/sesioni';
 import { supabase } from '@/lib/supabase';
 import type { Profile, UserRole } from '@/types';
@@ -54,8 +58,8 @@ export function validateProfileSave(input: ProfileSaveInput): ProfileValidationR
     return { ok: false, error: 'Emri duhet të ketë të paktën 2 karaktere.' };
   }
 
-  if (phoneRaw.length > 0 && phoneRaw.replace(/\D/g, '').length < 8) {
-    return { ok: false, error: 'Telefoni duhet të përmbajë të paktën 8 shifra.' };
+  if (phoneRaw.length > 0 && !validoNumrinEKosovesNgaTekst(phoneRaw)) {
+    return { ok: false, error: MESAZH_TELEFON_I_PAVLEFSHEM };
   }
 
   if (addressRaw.length > 0 && Array.from(addressRaw).length < 5) {

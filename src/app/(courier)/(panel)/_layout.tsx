@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 
-import { AppLogo } from '@/components/ui';
-import { spacing, useTheme } from '@/theme';
+import AppHeaderTitle from '@/components/ui/AppHeaderTitle';
+import { useTheme } from '@/theme';
 
 export default function CourierPanelLayout() {
   const theme = useTheme();
@@ -12,7 +12,8 @@ export default function CourierPanelLayout() {
         headerStyle: { backgroundColor: theme.background },
         headerTintColor: theme.text,
         headerTitleStyle: { fontWeight: '800', color: theme.text },
-        headerLeft: () => <AppLogo size={34} style={{ marginLeft: spacing.md }} />,
+        headerTitle: () => <AppHeaderTitle logoSize={38} />,
+        headerTitleAlign: 'left',
         headerShadowVisible: false,
       }}
     >

@@ -23,8 +23,8 @@ import {
   LoadingState,
   OfflineBanner,
   OFFLINE_ACTION_HINT,
-  ProductImage,
 } from '@/components/ui';
+import FotoProdukti from '@/components/FotoProdukti';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { effectivePriceCents, formatEuro } from '@/lib';
 import { deleteProduct, listAdminProducts, listProductCategories } from '@/lib/products';
@@ -227,15 +227,17 @@ export default function AdminProductsScreen() {
           const effective = effectivePriceCents(item);
           const showOffer = item.isOffer && item.offerPriceCents !== null;
           return (
-            <Card style={styles.row}>
-              <ProductImage
-                variant="miniature"
-                imageUrl={item.imageUrl}
+            <Card style={styles.productCard}>
+              <FotoProdukti
+                variant="karte"
                 emriProduktit={item.name}
-                iconSize={28}
+                imageUrl={item.imageUrl}
+                style={styles.cardImage}
               />
               <View style={styles.rowBody}>
-                <Text style={[styles.name, { color: theme.text }]}>{item.name}</Text>
+                <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
+                  {item.name}
+                </Text>
                 <Text style={[styles.meta, { color: theme.textSecondary }]}>{item.category}</Text>
                 <View style={styles.priceRow}>
                   {showOffer ? (
@@ -315,9 +317,14 @@ const styles = StyleSheet.create({
     fontSize: typography.size.body,
     fontWeight: typography.weight.bold,
   },
-  row: { flexDirection: 'row', gap: spacing.md },
-  rowBody: { flex: 1, gap: spacing.xs },
-  name: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
+  productCard: { gap: spacing.sm, marginBottom: spacing.sm },
+  cardImage: { width: '100%' },
+  rowBody: { gap: spacing.xs },
+  name: {
+    fontSize: typography.size.body,
+    fontWeight: typography.weight.bold,
+    minHeight: 40,
+  },
   meta: { fontSize: typography.size.small },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   oldPrice: { textDecorationLine: 'line-through', fontSize: typography.size.small },

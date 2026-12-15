@@ -40,10 +40,24 @@ export function SesioniProvider({ children }: { children: ReactNode }) {
       setError(null);
     });
 
+    const AFIAT_MS = 10_000;
+
     async function ngarkoSesioni() {
       setLoading(true);
       setError(null);
-      const result = await lexoSesioni();
+      const result = await Promise.race([
+        lexoSesioni(),
+        new Promise<Awaited<ReturnType<typeof lexoSesioni>>>(resolve =>
+          setTimeout(
+            () =>
+              resolve({
+                ok: false,
+                error: 'Nuk ka lidhje me internetin. Kontrollo rrjetin dhe provo përsëri.',
+              }),
+            AFIAT_MS
+          )
+        ),
+      ]);
       if (!active) return;
 
       if (!authEventReceived) {

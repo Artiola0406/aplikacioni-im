@@ -21,8 +21,8 @@ import {
   LoadingState,
   OfflineBanner,
   OFFLINE_ACTION_HINT,
-  ProductImage,
 } from '@/components/ui';
+import FotoProdukti from '@/components/FotoProdukti';
 import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
 import { useNetworkState } from '@/hooks/use-network-state';
@@ -166,10 +166,10 @@ export default function DetajetProduktit() {
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <OfflineBanner />
-        <ProductImage
+        <FotoProdukti
           variant="karte"
-          imageUrl={produkt.imageUrl}
           emriProduktit={produkt.name}
+          imageUrl={produkt.imageUrl}
           style={styles.heroImage}
           iconSize={48}
         />

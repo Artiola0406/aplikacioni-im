@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import ProductImage from '@/components/ui/ProductImage';
+import FotoProdukti from '@/components/FotoProdukti';
 import { formatMoney } from '@/lib/money';
 import { radius, shadows, spacing, typography, useTheme } from '@/theme';
 import type { MenuItem } from '@/types';
@@ -17,10 +17,10 @@ export default function MenuItemCard({ item, onAdd, onPress }: Props) {
 
   return (
     <CardWrapper style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]} onPress={onPress}>
-      <ProductImage
+      <FotoProdukti
         variant="miniature"
-        imageUrl={item.imageUrl || item.image}
         emriProduktit={item.name}
+        imageUrl={item.imageUrl || item.image}
         style={styles.image}
         iconSize={32}
       />

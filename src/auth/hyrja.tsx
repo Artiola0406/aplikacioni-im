@@ -46,7 +46,6 @@ export default function HyrjaForm() {
 
   return (
     <View style={styles.form}>
-      {error ? <Banner message={error} variant="error" /> : null}
       <Input
         label="Email"
         icon="mail-outline"
@@ -86,6 +85,7 @@ export default function HyrjaForm() {
         onSubmitEditing={handleLogin}
         returnKeyType="done"
       />
+      {error ? <Banner message={error} variant="error" /> : null}
       <Button title="Hyr" onPress={handleLogin} loading={submitting} />
     </View>
   );

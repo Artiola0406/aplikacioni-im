@@ -3,9 +3,9 @@ import { ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/context/auth-context';
-import { AppLogo } from '@/components/ui';
+import AppHeaderTitle from '@/components/ui/AppHeaderTitle';
 import { useProfile } from '@/hooks/use-profile';
-import { spacing, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 export default function CourierLayout() {
   const theme = useTheme();
@@ -44,7 +44,8 @@ export default function CourierLayout() {
         options={{
           headerShown: true,
           title: 'Porosia',
-          headerLeft: () => <AppLogo size={34} style={{ marginLeft: spacing.md }} />,
+          headerTitle: () => <AppHeaderTitle logoSize={38} />,
+          headerTitleAlign: 'left',
         }}
       />
     </Stack>

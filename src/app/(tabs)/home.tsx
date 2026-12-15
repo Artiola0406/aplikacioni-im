@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppLogo, EmptyState, ErrorState, OfflineBanner } from '@/components/ui';
+import { EmptyState, ErrorState, OfflineBanner } from '@/components/ui';
 import FloatingCartBar from '@/components/FloatingCartBar';
 import ProductCard, { ProductCardSkeleton } from '@/components/ProductCard';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
@@ -26,7 +26,6 @@ import type { Product } from '@/types';
 import { productListSelect, productRowToMenuItem, type ProductRow } from '@/types/product';
 
 const ALL_CATEGORY = 'Të gjitha';
-const APP_NAME = 'Porosia';
 const NUM_COLUMNS = 2;
 
 export default function HomeScreen() {
@@ -133,10 +132,6 @@ export default function HomeScreen() {
   if (loading && products.length === 0) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-        <View style={styles.header}>
-          <AppLogo size={44} />
-          <Text style={[styles.appTitle, { color: theme.text }]}>{APP_NAME}</Text>
-        </View>
         <View style={styles.skeletonGrid}>
           {Array.from({ length: 6 }).map((_, i) => (
             <View key={i} style={styles.gridCell}>
@@ -167,11 +162,6 @@ export default function HomeScreen() {
           <Text style={[styles.closedText, { color: theme.accent }]}>Restoranti është mbyllur</Text>
         </View>
       ) : null}
-
-      <View style={styles.header}>
-        <AppLogo size={44} />
-        <Text style={[styles.appTitle, { color: theme.text }]}>{APP_NAME}</Text>
-      </View>
 
       <TextInput
         value={search}

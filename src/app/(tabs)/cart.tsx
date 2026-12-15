@@ -24,8 +24,8 @@ import {
   LoadingState,
   OfflineBanner,
   OFFLINE_ACTION_HINT,
-  ProductImage,
 } from '@/components/ui';
+import FotoProdukti from '@/components/FotoProdukti';
 import { MINIMUM_ORDER_CENTS } from '@/config/restaurant';
 import { useAuth } from '@/context/auth-context';
 import { useCart } from '@/context/cart-context';
@@ -116,10 +116,10 @@ export default function CartScreen() {
               return (
                 <Card key={item.id} style={styles.itemCard}>
                   <View style={styles.itemRow}>
-                    <ProductImage
+                    <FotoProdukti
                       variant="miniature"
-                      imageUrl={item.imageUrl ?? item.image}
                       emriProduktit={item.name}
+                      imageUrl={item.imageUrl ?? item.image}
                       iconSize={28}
                     />
                     <View style={styles.itemBody}>
@@ -197,11 +197,22 @@ export default function CartScreen() {
       </ScrollView>
 
       {items.length > 0 ? (
-        <View style={[styles.bottomBar, { backgroundColor: theme.text, borderTopColor: theme.border }]}>
-          <Text style={[styles.bottomTotal, { color: theme.onPrimary }]}>{formatEuro(totalCents)}</Text>
+        <View
+          style={[
+            styles.bottomBar,
+            { backgroundColor: theme.surface, borderTopColor: theme.border },
+          ]}
+        >
+          <View style={styles.bottomInfo}>
+            <Text style={[styles.bottomTotal, { color: theme.text }]}>{formatEuro(totalCents)}</Text>
+            {!meetsMinimum ? (
+              <Text style={[styles.minimumHint, { color: theme.warning }]}>
+                Shto edhe {formatEuro(remainingCents)} për minimumin 5 €
+              </Text>
+            ) : null}
+          </View>
           <Button
-            title={!isConnected ? 'Pa internet' : 'Vazhdo te porosia'}
-            variant="secondary"
+            title={!isConnected ? 'Pa internet' : 'Vazhdo'}
             onPress={continueToCheckout}
             disabled={!meetsMinimum || !isConnected}
             accessibilityHint={!isConnected ? OFFLINE_ACTION_HINT : undefined}
@@ -221,6 +232,11 @@ export default function CartScreen() {
               onPress={() => setNoteEditor(null)}
               accessibilityLabel="Mbyll"
             />
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              contentContainerStyle={styles.modalScroll}
+            >
             <View style={[styles.modalCard, { backgroundColor: theme.surface }]}>
               <Text style={[styles.modalTitle, { color: theme.text }]}>Shënim për porosinë</Text>
               <Input
@@ -238,6 +254,7 @@ export default function CartScreen() {
                 <Button title="Ruaj" onPress={saveNote} style={styles.modalBtn} />
               </View>
             </View>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
@@ -311,12 +328,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    paddingBottom: spacing.lg,
-    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingBottom: spacing.md,
+    gap: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  bottomTotal: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
-  checkoutBtn: { flexShrink: 0 },
+  bottomInfo: { flex: 1, gap: 2 },
+  bottomTotal: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
+  minimumHint: { fontSize: typography.size.caption, fontWeight: typography.weight.medium },
+  checkoutBtn: { flexShrink: 0, minWidth: 120 },
+  modalScroll: { flexGrow: 1, justifyContent: 'flex-end', paddingBottom: spacing.xl },
   modalKeyboard: { flex: 1 },
   modalBackdrop: {
     flex: 1,

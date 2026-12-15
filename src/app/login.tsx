@@ -1,8 +1,9 @@
 import { Link, useLocalSearchParams } from 'expo-router';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import HyrjaForm from '@/auth/hyrja.tsx';
+import FormScreen from '@/components/FormScreen';
 import { useSesioni } from '@/auth/sesioni';
 import PostLoginRedirect from '@/components/PostLoginRedirect';
 import { AppLogo } from '@/components/ui';
@@ -19,8 +20,7 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <FormScreen contentContainerStyle={styles.scrollContent}>
           <View style={styles.hero}>
             <AppLogo size={88} />
             <Text style={[styles.title, { color: theme.text }]}>Mirë se erdhe</Text>
@@ -38,8 +38,7 @@ export default function LoginScreen() {
               </Link>
             </Text>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </FormScreen>
     </SafeAreaView>
   );
 }

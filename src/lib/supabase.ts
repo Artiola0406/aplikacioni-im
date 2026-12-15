@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 import 'react-native-url-polyfill/auto';
 
+import { fetchMeTimeout } from '@/lib/fetch-me-timeout';
+
 const webAuthStorage = {
   getItem: async (key: string) =>
     typeof window === 'undefined' ? null : window.localStorage.getItem(key),
@@ -23,6 +25,9 @@ export const supabase = createClient(
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
+    },
+    global: {
+      fetch: fetchMeTimeout,
     },
   }
 );
