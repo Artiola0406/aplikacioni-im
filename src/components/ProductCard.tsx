@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import ProductImage from '@/components/ui/ProductImage';
+import FotoProdukti from '@/components/FotoProdukti';
 import { effectivePriceCents, formatEuro } from '@/lib';
 import { radius, shadows, spacing, useTheme } from '@/theme';
 import type { Product } from '@/types';
@@ -49,10 +49,10 @@ export default function ProductCard({ item, onPress, onAdd, addDisabled = false 
       ]}
     >
       <View>
-        <ProductImage
+        <FotoProdukti
           variant="karte"
-          imageUrl={item.imageUrl || item.image}
           emriProduktit={item.name}
+          imageUrl={item.imageUrl || item.image}
         />
         {isOffer ? (
           <View style={[styles.offerBadge, { backgroundColor: theme.primary }]}>
