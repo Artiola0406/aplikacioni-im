@@ -14,11 +14,34 @@ export type CouriersResult =
   | { ok: true; couriers: CourierRow[] }
   | { ok: false; message: string };
 
+function mapSetUserRoleError(raw: string): string {
+  const normalized = raw.toUpperCase();
+  if (normalized.includes('USER_NOT_FOUND')) {
+    return 'Përdoruesi nuk ekziston. Duhet të regjistrohet së pari.';
+  }
+  if (normalized.includes('ALREADY_DRIVER')) {
+    return 'Ky përdorues është tashmë korrier.';
+  }
+  if (normalized.includes('USER_IS_ADMIN')) {
+    return 'Ky përdorues është administrator. Roli nuk ndryshohet.';
+  }
+  if (normalized.includes('NOT_A_DRIVER')) {
+    return 'Vetëm korrierët mund të hiqen nga lista.';
+  }
+  if (normalized.includes('INVALID_EMAIL')) {
+    return 'Shkruaj një email të vlefshëm.';
+  }
+  if (normalized.includes('ROLE_CHANGE_FORBIDDEN') || normalized.includes('INVALID_ROLE')) {
+    return 'Nuk ke leje për këtë veprim.';
+  }
+  return shpjegoGabiminSupabase(raw);
+}
+
 export async function setUserRole(
   email: string,
   role: UserRole
 ): Promise<{ ok: true } | { ok: false; message: string }> {
-  const normalizedEmail = email.trim();
+  const normalizedEmail = email.trim().toLowerCase();
   if (!normalizedEmail) {
     return { ok: false, message: 'Shkruaj email-in e përdoruesit.' };
   }
@@ -28,7 +51,7 @@ export async function setUserRole(
     p_role: role,
   });
   if (error) {
-    return { ok: false, message: shpjegoGabiminSupabase(error.message) };
+    return { ok: false, message: mapSetUserRoleError(error.message) };
   }
   return { ok: true };
 }
