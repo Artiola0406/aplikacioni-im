@@ -1,4 +1,8 @@
-import { shpjegoGabiminSupabase } from '@/auth/hyrja';
+import {
+  formatoGabiminSupabase,
+  formatoGabiminSupabaseNgaMesazhi,
+  regjistroGabiminSupabaseDev,
+} from '@/lib/supabase-errors';
 import { supabase } from '@/lib/supabase';
 import type { CartItem, FulfillmentType, OrderItemRow, OrderRow, OrderStatus } from '@/types';
 
@@ -47,7 +51,9 @@ function shnderrOGabiminPostgres(message: string, items?: CartItem[]): string {
     return 'Një produkt në shportë nuk është më i disponueshëm. Hiqe nga shporta dhe provo përsëri.';
   }
   if (normalized.includes('emri i klientit')) return 'Emri duhet të ketë të paktën 2 karaktere.';
-  if (normalized.includes('numri i telefonit')) return 'Telefoni duhet të përmbajë të paktën 8 shifra.';
+  if (normalized.includes('numri i telefonit') || normalized.includes('043, 044')) {
+    return 'Numri duhet të ketë 9 shifra dhe të fillojë me 043, 044, 045, 048 ose 049.';
+  }
   if (normalized.includes('adresa e dorëzimit')) return 'Adresa duhet të ketë të paktën 5 karaktere.';
   if (normalized.includes('duhet të jesh i kyçur')) return 'Hyr për të përfunduar porosinë.';
   if (normalized.includes('shporta është bosh')) return 'Shporta është bosh. Shto produkte para se të porositësh.';
@@ -58,7 +64,7 @@ function shnderrOGabiminPostgres(message: string, items?: CartItem[]): string {
     return 'Ky ndryshim statusi nuk lejohet.';
   }
 
-  return shpjegoGabiminSupabase(message);
+  return formatoGabiminSupabaseNgaMesazhi(message);
 }
 
 export async function createOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
@@ -79,6 +85,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
 
     const { data, error } = await supabase.rpc('create_order', payload);
     if (error) {
+      regjistroGabiminSupabaseDev('create_order', error);
       return { ok: false, error: shnderrOGabiminPostgres(error.message) };
     }
     if (!data) return { ok: false, error: 'Porosia nuk u krijua. Provo përsëri.' };
@@ -119,7 +126,10 @@ export async function createOrderFromCart(
 
 export async function cancelMyOrder(id: string): Promise<OrderActionResult> {
   const { data, error } = await supabase.rpc('cancel_my_order', { p_order_id: id });
-  if (error) return { ok: false, error: shnderrOGabiminPostgres(error.message) };
+  if (error) {
+    regjistroGabiminSupabaseDev('cancel_my_order', error);
+    return { ok: false, error: shnderrOGabiminPostgres(error.message) };
+  }
   if (!data) return { ok: false, error: 'Porosia nuk u anulua.' };
   return { ok: true, orderId: String(data) };
 }
@@ -130,9 +140,12 @@ export async function adminSetOrderStatus(
 ): Promise<OrderActionResult> {
   const { data, error } = await supabase.rpc('admin_set_order_status', {
     p_order_id: id,
-    p_status: status,
+    p_new_status: status,
   });
-  if (error) return { ok: false, error: shnderrOGabiminPostgres(error.message) };
+  if (error) {
+    regjistroGabiminSupabaseDev('admin_set_order_status', error);
+    return { ok: false, error: shnderrOGabiminPostgres(error.message) };
+  }
   if (!data) return { ok: false, error: 'Statusi nuk u përditësua.' };
   return { ok: true, orderId: String(data) };
 }
@@ -142,7 +155,10 @@ export async function getMyOrders(): Promise<OrdersResult> {
     .from('orders')
     .select('*')
     .order('created_at', { ascending: false });
-  if (error) return { ok: false, error: shpjegoGabiminSupabase(error.message) };
+  if (error) {
+    regjistroGabiminSupabaseDev('getMyOrders', error);
+    return { ok: false, error: formatoGabiminSupabase(error) };
+  }
   return { ok: true, orders: (data ?? []) as OrderRow[] };
 }
 
@@ -155,7 +171,7 @@ export async function getOrder(id: string): Promise<OrderResult> {
   if (orderError || itemsError) {
     return {
       ok: false,
-      error: shpjegoGabiminSupabase(orderError?.message ?? itemsError?.message ?? ''),
+      error: formatoGabiminSupabase(orderError ?? itemsError ?? undefined),
     };
   }
   if (!order) return { ok: false, error: 'Porosia nuk u gjet.' };

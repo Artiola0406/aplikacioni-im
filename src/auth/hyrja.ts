@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 
+import { formatoGabiminSupabaseNgaMesazhi } from '@/lib/supabase-errors';
 import { supabase } from '@/lib/supabase';
 
 export type RezultatiHyrjes<T> =
@@ -178,16 +179,5 @@ export async function lexoSesioni(): Promise<RezultatiHyrjes<Session | null>> {
 }
 
 export function shpjegoGabiminSupabase(message: string): string {
-  const normalized = message.toLowerCase();
-  if (
-    normalized.includes('permission denied') ||
-    normalized.includes('row-level security') ||
-    normalized.includes('not allowed')
-  ) {
-    return 'Nuk ke leje për këtë veprim. Kontrollo hyrjen dhe politikat e sigurisë në Supabase.';
-  }
-  if (/network|fetch|offline|timeout|connection/.test(normalized)) {
-    return 'Nuk ka lidhje me internetin. Kontrollo rrjetin dhe provo përsëri.';
-  }
-  return 'Ndodhi një gabim gjatë komunikimit me Supabase. Provo përsëri.';
+  return formatoGabiminSupabaseNgaMesazhi(message);
 }

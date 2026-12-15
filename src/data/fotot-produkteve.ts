@@ -40,6 +40,13 @@ const EMER_SEED_NE_SLUG: Record<string, string> = {
   cheeseburger: 'cheeseburger',
   'classic beef burger': 'cheeseburger-klasik',
   'crispy chicken burger': 'burger-pule-krokant',
+  'pizza speciale': 'pizza-peperoni',
+  'pizza chicken': 'pizza-peperoni',
+  'pizza vegjetariane': 'pizza-margarita',
+  'chicken burger': 'burger-pule-krokant',
+  'double beef burger': 'cheeseburger-klasik',
+  'fanta 0.33l': 'coca-cola',
+  'sprite 0.33l': 'coca-cola',
 };
 
 /**

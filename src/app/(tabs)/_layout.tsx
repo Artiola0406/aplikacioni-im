@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect, Tabs } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
-import { AppLogo } from '@/components/ui';
+import AppHeaderTitle from '@/components/ui/AppHeaderTitle';
 import { useCart } from '@/context/cart-context';
 import { useProfile } from '@/hooks/use-profile';
 import { spacing, useTheme } from '@/theme';
@@ -28,7 +28,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: true,
-        headerTitle: () => <AppLogo size={38} />,
+        headerTitle: () => <AppHeaderTitle logoSize={40} />,
         headerTitleAlign: 'left',
         headerStyle: { backgroundColor: theme.background },
         headerTintColor: theme.text,

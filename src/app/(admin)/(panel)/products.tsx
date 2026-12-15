@@ -227,15 +227,17 @@ export default function AdminProductsScreen() {
           const effective = effectivePriceCents(item);
           const showOffer = item.isOffer && item.offerPriceCents !== null;
           return (
-            <Card style={styles.row}>
+            <Card style={styles.productCard}>
               <FotoProdukti
-                variant="miniature"
+                variant="karte"
                 emriProduktit={item.name}
                 imageUrl={item.imageUrl}
-                iconSize={28}
+                style={styles.cardImage}
               />
               <View style={styles.rowBody}>
-                <Text style={[styles.name, { color: theme.text }]}>{item.name}</Text>
+                <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
+                  {item.name}
+                </Text>
                 <Text style={[styles.meta, { color: theme.textSecondary }]}>{item.category}</Text>
                 <View style={styles.priceRow}>
                   {showOffer ? (
@@ -315,9 +317,14 @@ const styles = StyleSheet.create({
     fontSize: typography.size.body,
     fontWeight: typography.weight.bold,
   },
-  row: { flexDirection: 'row', gap: spacing.md },
-  rowBody: { flex: 1, gap: spacing.xs },
-  name: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
+  productCard: { gap: spacing.sm, marginBottom: spacing.sm },
+  cardImage: { width: '100%' },
+  rowBody: { gap: spacing.xs },
+  name: {
+    fontSize: typography.size.body,
+    fontWeight: typography.weight.bold,
+    minHeight: 40,
+  },
   meta: { fontSize: typography.size.small },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   oldPrice: { textDecorationLine: 'line-through', fontSize: typography.size.small },

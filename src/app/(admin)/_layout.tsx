@@ -1,11 +1,10 @@
 import { Redirect, Stack } from 'expo-router';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/context/auth-context';
-import { AppLogo } from '@/components/ui';
 import { useProfile } from '@/hooks/use-profile';
-import { spacing, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 export default function AdminLayout() {
   const theme = useTheme();
@@ -36,13 +35,19 @@ export default function AdminLayout() {
         headerTintColor: theme.text,
         headerTitleStyle: { color: theme.text },
         headerShadowVisible: false,
-        headerLeft: () => <AppLogo size={34} style={{ marginLeft: spacing.md }} />,
       }}
     >
       <Stack.Screen name="(panel)" />
       <Stack.Screen name="shto-produkt" options={{ headerShown: true, title: 'Shto produkt' }} />
       <Stack.Screen name="ndrysho-produkt/[id]" options={{ headerShown: true, title: 'Ndrysho produktin' }} />
-      <Stack.Screen name="order/[id]" options={{ headerShown: true, title: 'Porosia' }} />
+      <Stack.Screen
+        name="order/[id]"
+        options={{
+          headerShown: true,
+          title: 'Porosia',
+          headerBackButtonDisplayMode: Platform.OS === 'ios' ? 'minimal' : undefined,
+        }}
+      />
     </Stack>
   );
 }

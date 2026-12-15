@@ -25,6 +25,11 @@ import { useRestaurant } from '@/lib/restaurant';
 import { formatEuro } from '@/lib';
 import { createOrderFromCart } from '@/lib/orders';
 import { supabase } from '@/lib/supabase';
+import {
+  MESAZH_TELEFON_I_PAVLEFSHEM,
+  pastroNumrinTelefonit,
+  validoNumrinEKosoves,
+} from '@/lib/telefoni-kosoves';
 import { radius, spacing, useTheme } from '@/theme';
 import { effectivePriceCents, type FulfillmentType } from '@/types';
 
@@ -63,7 +68,7 @@ function friendlyOrderError(message: string): string {
     return 'Porosia nuk u dërgua. Kontrollo lidhjen me internetin dhe provo përsëri.';
   }
   if (normalized.includes('emri')) return 'Emri duhet të ketë të paktën 2 karaktere.';
-  if (normalized.includes('telefon')) return 'Telefoni duhet të përmbajë të paktën 8 shifra.';
+  if (normalized.includes('telefon')) return MESAZH_TELEFON_I_PAVLEFSHEM;
   if (normalized.includes('adres')) return 'Adresa duhet të ketë të paktën 5 karaktere.';
   if (normalized.includes('kyçur') || normalized.includes('hyr')) {
     return 'Hyr në llogari për të përfunduar porosinë.';
@@ -116,10 +121,9 @@ export default function CheckoutScreen() {
     touched.name && Array.from(name.trim()).length < 2
       ? 'Emri duhet të ketë të paktën 2 karaktere.'
       : null;
+  const phoneDigits = pastroNumrinTelefonit(phone);
   const phoneError =
-    touched.phone && phone.replace(/\D/g, '').length < 8
-      ? 'Telefoni duhet të përmbajë të paktën 8 shifra.'
-      : null;
+    touched.phone && !validoNumrinEKosoves(phoneDigits) ? MESAZH_TELEFON_I_PAVLEFSHEM : null;
   const addressError =
     fulfillmentType === 'delivery' &&
     touched.address &&
@@ -128,7 +132,7 @@ export default function CheckoutScreen() {
       : null;
   const formIsValid =
     Array.from(name.trim()).length >= 2 &&
-    phone.replace(/\D/g, '').length >= 8 &&
+    validoNumrinEKosoves(phoneDigits) &&
     (fulfillmentType === 'pickup' || Array.from(address.trim()).length >= 5);
 
   useEffect(() => {
@@ -293,6 +297,7 @@ export default function CheckoutScreen() {
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
         >
           {!isConnected ? (
             <Banner
@@ -410,13 +415,14 @@ export default function CheckoutScreen() {
                     accessibilityLabel="Telefoni"
                     value={phone}
                     onChangeText={value => {
-                      setPhone(value);
+                      setPhone(pastroNumrinTelefonit(value));
                       setFormError(null);
                     }}
                     onBlur={() => markTouched('phone')}
                     placeholder="Telefoni"
                     placeholderTextColor={theme.textSecondary}
                     keyboardType="phone-pad"
+                    maxLength={9}
                     style={[
                       styles.input,
                       { backgroundColor: theme.surfaceMuted, color: theme.text, borderColor: theme.border },

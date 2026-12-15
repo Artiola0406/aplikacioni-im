@@ -4,7 +4,7 @@ import { radius, spacing, typography, useTheme } from '@/theme';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   title: string;
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'danger' | 'outlineDanger';
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
@@ -22,8 +22,21 @@ export default function Button({
   const theme = useTheme();
   const isDisabled = disabled || loading;
   const backgroundColor =
-    variant === 'primary' ? theme.primary : variant === 'danger' ? theme.error : theme.surfaceMuted;
-  const color = variant === 'secondary' ? theme.primary : theme.onPrimary;
+    variant === 'primary'
+      ? theme.primary
+      : variant === 'danger'
+        ? theme.error
+        : variant === 'outlineDanger'
+          ? theme.surface
+          : theme.surfaceMuted;
+  const color =
+    variant === 'secondary'
+      ? theme.primary
+      : variant === 'outlineDanger'
+        ? theme.accent
+        : theme.onPrimary;
+  const borderWidth = variant === 'outlineDanger' ? StyleSheet.hairlineWidth * 2 : 0;
+  const borderColor = variant === 'outlineDanger' ? theme.accent : 'transparent';
 
   return (
     <Pressable
@@ -32,7 +45,12 @@ export default function Button({
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor, opacity: isDisabled ? 0.55 : pressed ? 0.82 : 1 },
+        {
+          backgroundColor,
+          borderWidth,
+          borderColor,
+          opacity: isDisabled ? (variant === 'primary' ? 0.5 : 0.55) : pressed ? 0.82 : 1,
+        },
         style,
       ]}
       {...pressableProps}

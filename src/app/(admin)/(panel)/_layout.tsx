@@ -1,8 +1,8 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
-import { AppLogo } from '@/components/ui';
-import { spacing, useTheme } from '@/theme';
+import AppHeaderTitle from '@/components/ui/AppHeaderTitle';
+import { useTheme } from '@/theme';
 
 export default function AdminPanelTabs() {
   const theme = useTheme();
@@ -14,7 +14,8 @@ export default function AdminPanelTabs() {
         headerStyle: { backgroundColor: theme.background },
         headerTintColor: theme.text,
         headerShadowVisible: false,
-        headerLeft: () => <AppLogo size={34} style={{ marginLeft: spacing.md }} />,
+        headerTitle: () => <AppHeaderTitle logoSize={38} />,
+        headerTitleAlign: 'left',
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.textSecondary,
         tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.border },

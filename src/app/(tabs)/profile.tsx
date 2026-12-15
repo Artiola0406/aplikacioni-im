@@ -21,6 +21,7 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import ErrorState from '@/components/ui/ErrorState';
 import Input from '@/components/ui/Input';
+import PhoneInput from '@/components/ui/PhoneInput';
 import { useAuth } from '@/context/auth-context';
 import {
   type ProfileSaveInput,
@@ -242,7 +243,7 @@ export default function ProfileScreen() {
 
           <Button
             title={signingOut ? 'Duke dalë…' : 'Dil nga llogaria'}
-            variant="danger"
+            variant="outlineDanger"
             onPress={handleSignOutPress}
             loading={signingOut}
             disabled={signingOut}
@@ -392,13 +393,13 @@ function ProfileEditCard({
         autoCapitalize="words"
       />
 
-      <Input
+      <PhoneInput
         label="Telefoni"
         value={draft.phone}
         onChangeText={value => updateField('phone', value)}
         onBlur={() => markTouched('phone')}
         error={showFieldError('phone')}
-        keyboardType="phone-pad"
+        placeholder="044123456"
       />
 
       <Input
