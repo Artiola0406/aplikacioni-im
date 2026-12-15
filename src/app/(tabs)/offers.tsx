@@ -66,8 +66,9 @@ function OfferCard({ item, onOpen, onAdd, actionsDisabled }: OfferCardProps) {
       <Card style={styles.offerCard}>
         <View style={styles.imageWrap}>
           <ProductImage
+            variant="karte"
             imageUrl={item.imageUrl}
-            style={styles.offerImage}
+            emriProduktit={item.name}
             iconSize={42}
           />
           {discount !== null && discount > 0 ? (
@@ -272,11 +273,6 @@ const styles = StyleSheet.create({
   },
   cardPressed: { opacity: 0.96 },
   imageWrap: { position: 'relative' },
-  offerImage: {
-    width: '100%',
-    height: 200,
-    borderRadius: radius.medium,
-  },
   discountBadge: {
     position: 'absolute',
     top: spacing.sm,
@@ -305,7 +301,7 @@ const styles = StyleSheet.create({
   skeletonList: { gap: spacing.md, paddingTop: spacing.sm },
   skeletonImage: {
     width: '100%',
-    height: 200,
+    aspectRatio: 4 / 3,
     borderRadius: radius.medium,
   },
   skeletonLine: {

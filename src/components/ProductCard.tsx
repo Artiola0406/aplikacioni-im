@@ -50,8 +50,9 @@ export default function ProductCard({ item, onPress, onAdd, addDisabled = false 
     >
       <View>
         <ProductImage
+          variant="karte"
           imageUrl={item.imageUrl || item.image}
-          style={{ width: '100%', aspectRatio: 1, borderRadius: radius.medium }}
+          emriProduktit={item.name}
         />
         {isOffer ? (
           <View style={[styles.offerBadge, { backgroundColor: theme.primary }]}>
@@ -169,7 +170,7 @@ const styles = StyleSheet.create({
   unavailableText: { fontSize: 10, fontWeight: '700' },
   skeletonImage: {
     width: '100%',
-    aspectRatio: 1,
+    aspectRatio: 4 / 3,
     borderRadius: radius.medium,
   },
   skeletonLine: {

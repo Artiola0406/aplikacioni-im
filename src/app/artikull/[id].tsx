@@ -167,7 +167,9 @@ export default function DetajetProduktit() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <OfflineBanner />
         <ProductImage
+          variant="karte"
           imageUrl={produkt.imageUrl}
+          emriProduktit={produkt.name}
           style={styles.heroImage}
           iconSize={48}
         />
@@ -258,9 +260,6 @@ const styles = StyleSheet.create({
   centered: { flex: 1, justifyContent: 'center', padding: spacing.md },
   content: { padding: spacing.md, paddingBottom: spacing.xl },
   heroImage: {
-    width: '100%',
-    height: 240,
-    borderRadius: radius.large,
     marginBottom: spacing.md,
   },
   name: {

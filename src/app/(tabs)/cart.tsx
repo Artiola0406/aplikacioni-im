@@ -117,8 +117,9 @@ export default function CartScreen() {
                 <Card key={item.id} style={styles.itemCard}>
                   <View style={styles.itemRow}>
                     <ProductImage
+                      variant="miniature"
                       imageUrl={item.imageUrl ?? item.image}
-                      style={styles.thumb}
+                      emriProduktit={item.name}
                       iconSize={28}
                     />
                     <View style={styles.itemBody}>
@@ -256,7 +257,6 @@ const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: 140, gap: spacing.md },
   itemCard: { gap: spacing.sm },
   itemRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
-  thumb: { width: 72, height: 72, borderRadius: radius.medium },
   itemBody: { flex: 1, gap: spacing.xs },
   itemName: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
   noteTap: { borderRadius: radius.small, padding: spacing.sm },
