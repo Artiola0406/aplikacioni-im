@@ -262,8 +262,10 @@ export default function ProductForm({
       />
 
       <ProductImage
+        variant="karte"
         imageUrl={values.imageUrl.trim() || null}
-        style={[styles.preview, { borderRadius: radius.medium }]}
+        emriProduktit={values.name.trim() || undefined}
+        style={styles.preview}
         iconSize={40}
       />
 
@@ -351,7 +353,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   errorText: { fontSize: typography.size.caption, marginTop: spacing.xs },
-  preview: { width: '100%', height: 160, marginTop: spacing.sm },
+  preview: { marginTop: spacing.sm },
   switchRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

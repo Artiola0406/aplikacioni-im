@@ -17,7 +17,13 @@ export default function MenuItemCard({ item, onAdd, onPress }: Props) {
 
   return (
     <CardWrapper style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]} onPress={onPress}>
-      <ProductImage imageUrl={item.imageUrl || item.image} style={styles.image} />
+      <ProductImage
+        variant="miniature"
+        imageUrl={item.imageUrl || item.image}
+        emriProduktit={item.name}
+        style={styles.image}
+        iconSize={32}
+      />
       <View style={styles.info}>
         <View style={styles.row}>
           <Text style={[styles.name, { color: theme.text }]}>{item.name}</Text>
@@ -45,7 +51,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     ...shadows.small,
   },
-  image: { width: 88, height: 88, borderRadius: radius.medium },
+  image: { width: 88 },
   info: { flex: 1 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   name: { fontSize: 17, fontWeight: '700', maxWidth: '65%' },

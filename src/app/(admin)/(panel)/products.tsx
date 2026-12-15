@@ -201,7 +201,12 @@ export default function AdminProductsScreen() {
           const showOffer = item.isOffer && item.offerPriceCents !== null;
           return (
             <Card style={styles.row}>
-              <ProductImage imageUrl={item.imageUrl} style={styles.thumb} iconSize={28} />
+              <ProductImage
+                variant="miniature"
+                imageUrl={item.imageUrl}
+                emriProduktit={item.name}
+                iconSize={28}
+              />
               <View style={styles.rowBody}>
                 <Text style={[styles.name, { color: theme.text }]}>{item.name}</Text>
                 <Text style={[styles.meta, { color: theme.textSecondary }]}>{item.category}</Text>
@@ -275,7 +280,6 @@ const styles = StyleSheet.create({
     fontWeight: typography.weight.bold,
   },
   row: { flexDirection: 'row', gap: spacing.md },
-  thumb: { width: 72, height: 72, borderRadius: radius.medium },
   rowBody: { flex: 1, gap: spacing.xs },
   name: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
   meta: { fontSize: typography.size.small },
