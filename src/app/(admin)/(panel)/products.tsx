@@ -23,8 +23,8 @@ import {
   LoadingState,
   OfflineBanner,
   OFFLINE_ACTION_HINT,
-  ProductImage,
 } from '@/components/ui';
+import FotoProdukti from '@/components/FotoProdukti';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { effectivePriceCents, formatEuro } from '@/lib';
 import { deleteProduct, listAdminProducts, listProductCategories } from '@/lib/products';
@@ -228,10 +228,10 @@ export default function AdminProductsScreen() {
           const showOffer = item.isOffer && item.offerPriceCents !== null;
           return (
             <Card style={styles.row}>
-              <ProductImage
+              <FotoProdukti
                 variant="miniature"
-                imageUrl={item.imageUrl}
                 emriProduktit={item.name}
+                imageUrl={item.imageUrl}
                 iconSize={28}
               />
               <View style={styles.rowBody}>

@@ -9,7 +9,8 @@ import {
   View,
 } from 'react-native';
 
-import { Button, Input, OFFLINE_ACTION_HINT, ProductImage } from '@/components/ui';
+import FotoProdukti from '@/components/FotoProdukti';
+import { Button, Input, OFFLINE_ACTION_HINT } from '@/components/ui';
 import {
   centsToEuroInput,
   isValidImageUrl,
@@ -267,10 +268,10 @@ export default function ProductForm({
         containerStyle={styles.fieldGap}
       />
 
-      <ProductImage
+      <FotoProdukti
         variant="karte"
+        emriProduktit={values.name.trim() || 'Produkt'}
         imageUrl={values.imageUrl.trim() || null}
-        emriProduktit={values.name.trim() || undefined}
         style={styles.preview}
         iconSize={40}
       />

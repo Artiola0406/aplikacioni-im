@@ -19,8 +19,8 @@ import {
   ErrorState,
   OfflineBanner,
   OFFLINE_ACTION_HINT,
-  ProductImage,
 } from '@/components/ui';
+import FotoProdukti from '@/components/FotoProdukti';
 import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
 import { useNetworkState } from '@/hooks/use-network-state';
@@ -65,10 +65,10 @@ function OfferCard({ item, onOpen, onAdd, actionsDisabled }: OfferCardProps) {
     <Pressable onPress={onOpen} style={({ pressed }) => (pressed ? styles.cardPressed : null)}>
       <Card style={styles.offerCard}>
         <View style={styles.imageWrap}>
-          <ProductImage
+          <FotoProdukti
             variant="karte"
-            imageUrl={item.imageUrl}
             emriProduktit={item.name}
+            imageUrl={item.imageUrl}
             iconSize={42}
           />
           {discount !== null && discount > 0 ? (

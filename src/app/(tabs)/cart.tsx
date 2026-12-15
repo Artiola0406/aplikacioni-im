@@ -24,8 +24,8 @@ import {
   LoadingState,
   OfflineBanner,
   OFFLINE_ACTION_HINT,
-  ProductImage,
 } from '@/components/ui';
+import FotoProdukti from '@/components/FotoProdukti';
 import { MINIMUM_ORDER_CENTS } from '@/config/restaurant';
 import { useAuth } from '@/context/auth-context';
 import { useCart } from '@/context/cart-context';
@@ -116,10 +116,10 @@ export default function CartScreen() {
               return (
                 <Card key={item.id} style={styles.itemCard}>
                   <View style={styles.itemRow}>
-                    <ProductImage
+                    <FotoProdukti
                       variant="miniature"
-                      imageUrl={item.imageUrl ?? item.image}
                       emriProduktit={item.name}
+                      imageUrl={item.imageUrl ?? item.image}
                       iconSize={28}
                     />
                     <View style={styles.itemBody}>

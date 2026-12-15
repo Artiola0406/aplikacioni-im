@@ -1,0 +1,39 @@
+import type { ImageSourcePropType } from 'react-native';
+
+import { RESTAURANT_CONFIG } from '@/config/restaurant';
+import { gjejFotonLokaleTeProduktit } from '@/data/fotot-produkteve';
+
+function eshteUrlHttp(url: string): boolean {
+  const e = url.trim();
+  return e.startsWith('http://') || e.startsWith('https://');
+}
+
+export type BurimFotoProdukti =
+  | { lloji: 'lokal'; burimi: ImageSourcePropType }
+  | { lloji: 'url'; uri: string }
+  | null;
+
+/**
+ * Rregulla: foto lokale nga harta → image_url (http) → vend-mbajtës.
+ * URL placeholder i konfigurimit trajtohet si mungesë fotoje.
+ */
+export function zgjidhBuriminFotoProduktit(
+  emriProduktit: string,
+  imageUrl?: string | null
+): BurimFotoProdukti {
+  const lokal = gjejFotonLokaleTeProduktit(emriProduktit);
+  if (lokal) {
+    return { lloji: 'lokal', burimi: lokal };
+  }
+
+  const url = imageUrl?.trim() ?? '';
+  if (
+    url &&
+    eshteUrlHttp(url) &&
+    url !== RESTAURANT_CONFIG.productImagePlaceholder.trim()
+  ) {
+    return { lloji: 'url', uri: url };
+  }
+
+  return null;
+}

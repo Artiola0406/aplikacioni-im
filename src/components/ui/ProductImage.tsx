@@ -1,7 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
+import { Image, type ImageSource } from 'expo-image';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  View,
+  type ImageSourcePropType,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { radius, typography, useTheme } from '@/theme';
 
@@ -10,6 +17,8 @@ export type ProductImageVariant = 'karte' | 'miniature';
 const MINIATURE_WIDTH = 72;
 
 type Props = {
+  /** Burim i zgjidhur (lokal ose { uri }) — preferohet mbi imageUrl të pastër. */
+  source?: ImageSourcePropType | null;
   imageUrl?: string | null;
   variant?: ProductImageVariant;
   emriProduktit?: string;
@@ -29,7 +38,17 @@ function inicialetEmrit(emri: string): string {
   return `${a}${b}`.toLocaleUpperCase('sq');
 }
 
+function burimNgaImageUrl(imageUrl?: string | null): ImageSourcePropType | null {
+  const uri = imageUrl?.trim();
+  if (!uri) return null;
+  if (uri.startsWith('http://') || uri.startsWith('https://')) {
+    return { uri };
+  }
+  return null;
+}
+
 export default function ProductImage({
+  source,
   imageUrl,
   variant = 'karte',
   emriProduktit,
@@ -38,10 +57,19 @@ export default function ProductImage({
   iconSize = 36,
 }: Props) {
   const theme = useTheme();
-  const uri = imageUrl?.trim() || null;
-  const [failedForUri, setFailedForUri] = useState<string | null>(null);
-  const imageFailed = Boolean(uri && failedForUri === uri);
-  const imageUri = uri && !imageFailed ? uri : null;
+  const resolvedSource = source ?? burimNgaImageUrl(imageUrl);
+  const sourceKey =
+    typeof resolvedSource === 'number'
+      ? `local-${resolvedSource}`
+      : resolvedSource && typeof resolvedSource === 'object' && 'uri' in resolvedSource
+        ? resolvedSource.uri
+        : null;
+
+  const isLocalSource = typeof resolvedSource === 'number';
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const showImage = Boolean(resolvedSource && sourceKey && sourceKey !== failedKey);
+  const imageReady = showImage && (isLocalSource || loadedKey === sourceKey);
 
   const variantFrame = useMemo((): ViewStyle => {
     if (variant === 'miniature') {
@@ -59,7 +87,7 @@ export default function ProductImage({
   }, [variant]);
 
   const placeholderLetters = emriProduktit ? inicialetEmrit(emriProduktit) : '';
-  const showPlaceholder = !imageUri;
+  const showPlaceholder = !imageReady;
 
   return (
     <View
@@ -81,20 +109,24 @@ export default function ProductImage({
         ) : (
           <Ionicons name="fast-food-outline" size={iconSize} color={theme.textSecondary} />
         )
-      ) : (
+      ) : null}
+      {showImage && resolvedSource ? (
         <Image
-          key={imageUri}
-          source={{ uri: imageUri }}
+          key={sourceKey ?? 'img'}
+          source={resolvedSource as ImageSource}
           accessibilityLabel={accessibilityLabel}
           contentFit="cover"
           contentPosition="center"
           transition={200}
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, !imageReady ? styles.hiddenWhileLoading : null]}
+          onLoad={() => {
+            if (sourceKey) setLoadedKey(sourceKey);
+          }}
           onError={() => {
-            if (uri) setFailedForUri(uri);
+            if (sourceKey) setFailedKey(sourceKey);
           }}
         />
-      )}
+      ) : null}
     </View>
   );
 }
@@ -108,5 +140,8 @@ const styles = StyleSheet.create({
   initials: {
     fontSize: typography.size.subtitle,
     fontWeight: typography.weight.bold,
+  },
+  hiddenWhileLoading: {
+    opacity: 0,
   },
 });
