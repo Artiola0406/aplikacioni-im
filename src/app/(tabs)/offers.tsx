@@ -11,8 +11,16 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
-import GjendjaPaRrjet from '@/components/GjendjaPaRrjet';
-import { Badge, Button, Card, EmptyState, ErrorState, ProductImage } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  OfflineBanner,
+  OFFLINE_ACTION_HINT,
+  ProductImage,
+} from '@/components/ui';
 import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
 import { useNetworkState } from '@/hooks/use-network-state';
@@ -44,9 +52,10 @@ type OfferCardProps = {
   item: Product;
   onOpen: () => void;
   onAdd: () => void;
+  actionsDisabled: boolean;
 };
 
-function OfferCard({ item, onOpen, onAdd }: OfferCardProps) {
+function OfferCard({ item, onOpen, onAdd, actionsDisabled }: OfferCardProps) {
   const theme = useTheme();
   const offerCents = item.offerPriceCents;
   const discount =
@@ -84,6 +93,8 @@ function OfferCard({ item, onOpen, onAdd }: OfferCardProps) {
         <Button
           title="Shto në shportë"
           onPress={onAdd}
+          disabled={actionsDisabled}
+          accessibilityHint={actionsDisabled ? OFFLINE_ACTION_HINT : undefined}
           style={styles.addButton}
         />
       </Card>
@@ -153,6 +164,7 @@ export default function OffersScreen() {
   }, [refreshNetwork]);
 
   const handleAdd = (item: Product) => {
+    if (!isConnected) return;
     addItem(item, SINGLE_RESTAURANT_ID);
   };
 
@@ -162,14 +174,21 @@ export default function OffersScreen() {
 
   if (!isConnected && !loading && offers.length === 0) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-        <Text style={[styles.headerTitle, { color: theme.text }]}>Ofertat e ditës</Text>
-        <GjendjaPaRrjet
-          onRetry={() => {
-            refreshNetwork();
-            refetch();
-          }}
-        />
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+        <View style={styles.header}>
+          <Text style={[styles.headerTitle, { color: theme.text }]}>Ofertat e ditës</Text>
+        </View>
+        <View style={styles.offlineOnly}>
+          <OfflineBanner forceShow />
+          <ErrorState
+            title="Nuk ka lidhje me internetin"
+            message="Kontrollo rrjetin dhe provo përsëri."
+            onRetry={() => {
+              refreshNetwork();
+              refetch();
+            }}
+          />
+        </View>
       </SafeAreaView>
     );
   }
@@ -177,11 +196,7 @@ export default function OffersScreen() {
   const listHeader = (
     <View style={styles.header}>
       <Text style={[styles.headerTitle, { color: theme.text }]}>Ofertat e ditës</Text>
-      {!isConnected ? (
-        <Text style={[styles.offlineHint, { color: theme.error }]}>
-          Pa lidhje interneti
-        </Text>
-      ) : null}
+      <OfflineBanner />
     </View>
   );
 
@@ -226,6 +241,7 @@ export default function OffersScreen() {
             item={item}
             onOpen={() => openProduct(item)}
             onAdd={() => handleAdd(item)}
+            actionsDisabled={!isConnected}
           />
         )}
       />
@@ -249,10 +265,7 @@ const styles = StyleSheet.create({
     fontSize: typography.size.title,
     fontWeight: typography.weight.bold,
   },
-  offlineHint: {
-    fontSize: typography.size.small,
-    fontWeight: typography.weight.semibold,
-  },
+  offlineOnly: { flex: 1, padding: spacing.md, gap: spacing.md, justifyContent: 'center' },
   offerCard: {
     marginBottom: spacing.md,
     gap: spacing.md,

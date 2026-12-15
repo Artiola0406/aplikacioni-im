@@ -1,9 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductForm, { productToFormValues } from '@/components/ProductForm';
-import { ErrorState, LoadingState } from '@/components/ui';
+import { ErrorState, LoadingState, OfflineBanner } from '@/components/ui';
+import { useNetworkState } from '@/hooks/use-network-state';
 import {
   getAdminProductById,
   listProductCategories,
@@ -15,6 +17,7 @@ import { spacing, useTheme } from '@/theme';
 
 export default function AdminEditProductScreen() {
   const theme = useTheme();
+  const { isConnected } = useNetworkState();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [initial, setInitial] = useState<ProductFormValues | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
@@ -92,21 +95,33 @@ export default function AdminEditProductScreen() {
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={[styles.content, { backgroundColor: theme.background }]}
-      keyboardShouldPersistTaps="handled"
-    >
-      <ProductForm
-        categories={categories}
-        initial={initial}
-        submitLabel="Ruaj ndryshimet"
-        busy={busy}
-        onSubmit={handleSubmit}
-      />
-    </ScrollView>
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
+      >
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <OfflineBanner />
+          <ProductForm
+            categories={categories}
+            initial={initial}
+            submitLabel="Ruaj ndryshimet"
+            busy={busy}
+            submitDisabled={!isConnected}
+            onSubmit={handleSubmit}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.md, paddingBottom: spacing.xxl },
+  safe: { flex: 1 },
+  flex: { flex: 1 },
+  content: { padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.sm },
 });

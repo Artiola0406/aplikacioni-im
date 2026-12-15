@@ -12,6 +12,8 @@ type Props = {
   item: Item;
   onPress: () => void;
   onAdd: (item: Item) => void;
+  /** Kur true, shtimi në shportë është i çaktivizuar (p.sh. pa internet). */
+  addDisabled?: boolean;
 };
 
 export function ProductCardSkeleton() {
@@ -26,7 +28,7 @@ export function ProductCardSkeleton() {
   );
 }
 
-export default function ProductCard({ item, onPress, onAdd }: Props) {
+export default function ProductCard({ item, onPress, onAdd, addDisabled = false }: Props) {
   const theme = useTheme();
   const unavailable = !item.isAvailable;
   const isOffer = item.isOffer && item.offerPriceCents !== null;
@@ -84,8 +86,13 @@ export default function ProductCard({ item, onPress, onAdd }: Props) {
         {!unavailable ? (
           <Pressable
             onPress={() => onAdd(item)}
-            style={[styles.addBtn, { backgroundColor: theme.primary }]}
+            disabled={addDisabled}
+            style={[
+              styles.addBtn,
+              { backgroundColor: theme.primary, opacity: addDisabled ? 0.45 : 1 },
+            ]}
             accessibilityLabel="Shto në shportë"
+            accessibilityState={{ disabled: addDisabled }}
           >
             <Ionicons name="add" size={22} color={theme.onPrimary} />
           </Pressable>
@@ -135,13 +142,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   addBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addPlaceholder: { width: 36, height: 36 },
+  addPlaceholder: { width: 44, height: 44 },
   offerBadge: {
     position: 'absolute',
     top: spacing.xs,

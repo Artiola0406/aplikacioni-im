@@ -12,11 +12,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppLogo } from '@/components/ui';
+import { AppLogo, EmptyState, ErrorState, OfflineBanner } from '@/components/ui';
 import FloatingCartBar from '@/components/FloatingCartBar';
-import GjendjaBosh from '@/components/GjendjaBosh';
-import GjendjaGabim from '@/components/GjendjaGabim';
-import GjendjaPaRrjet from '@/components/GjendjaPaRrjet';
 import ProductCard, { ProductCardSkeleton } from '@/components/ProductCard';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
@@ -111,19 +108,24 @@ export default function HomeScreen() {
   };
 
   const handleAdd = (item: Product) => {
-    if (!item.isAvailable) return;
+    if (!item.isAvailable || !isConnected) return;
     addItem(item, SINGLE_RESTAURANT_ID);
   };
 
   if (!isConnected && !loading && products.length === 0) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-        <GjendjaPaRrjet
-          onRetry={() => {
-            refreshNetwork();
-            refetchProducts();
-          }}
-        />
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+        <View style={styles.offlineOnly}>
+          <OfflineBanner forceShow />
+          <ErrorState
+            title="Nuk ka lidhje me internetin"
+            message="Kontrollo rrjetin dhe provo përsëri."
+            onRetry={() => {
+              refreshNetwork();
+              refetchProducts();
+            }}
+          />
+        </View>
       </SafeAreaView>
     );
   }
@@ -148,21 +150,17 @@ export default function HomeScreen() {
 
   if (error && products.length === 0) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-        <GjendjaGabim message={error} onRetry={refetchProducts} />
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+        <View style={styles.offlineOnly}>
+          <ErrorState message={error} onRetry={refetchProducts} />
+        </View>
       </SafeAreaView>
     );
   }
 
   const listHeader = (
     <View>
-      {!isConnected ? (
-        <View style={[styles.offlineBanner, { backgroundColor: theme.accent }]}>
-          <Text style={[styles.offlineText, { color: theme.onPrimary }]}>
-            Pa lidhje interneti — disa funksione mund të mos punojnë
-          </Text>
-        </View>
-      ) : null}
+      <OfflineBanner />
 
       {restaurantClosed ? (
         <View style={[styles.closedBanner, { backgroundColor: theme.dangerSurface, borderColor: theme.accent }]}>
@@ -199,6 +197,8 @@ export default function HomeScreen() {
             <Pressable
               key={category}
               onPress={() => setSelectedCategory(category)}
+              accessibilityRole="button"
+              accessibilityLabel={`Kategoria ${category}`}
               style={[
                 styles.chip,
                 {
@@ -239,7 +239,7 @@ export default function HomeScreen() {
         }
         ListHeaderComponent={listHeader}
         ListEmptyComponent={
-          <GjendjaBosh
+          <EmptyState
             icon="restaurant-outline"
             title="Nuk ka produkte në këtë kategori"
             description="Provo një kategori tjetër ose ndrysho kërkimin."
@@ -247,7 +247,12 @@ export default function HomeScreen() {
         }
         renderItem={({ item }) => (
           <View style={styles.gridCell}>
-            <ProductCard item={item} onPress={() => openProduct(item)} onAdd={handleAdd} />
+            <ProductCard
+              item={item}
+              onPress={() => openProduct(item)}
+              onAdd={handleAdd}
+              addDisabled={!isConnected}
+            />
           </View>
         )}
       />
@@ -296,7 +301,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
+    minHeight: 44,
+    justifyContent: 'center',
   },
+  offlineOnly: { flex: 1, padding: spacing.md, gap: spacing.md, justifyContent: 'center' },
   chipText: {
     fontWeight: '700',
     fontSize: 13,
@@ -313,17 +321,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     paddingHorizontal: spacing.screen,
     gap: spacing.md,
-  },
-  offlineBanner: {
-    borderRadius: radius.md,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.sm,
-  },
-  offlineText: {
-    fontWeight: '700',
-    textAlign: 'center',
-    fontSize: 13,
   },
   closedBanner: {
     borderRadius: radius.md,
