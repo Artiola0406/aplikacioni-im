@@ -11,6 +11,7 @@ import {
 
 import FotoProdukti from '@/components/FotoProdukti';
 import { Button, Input, OFFLINE_ACTION_HINT } from '@/components/ui';
+import { RESTAURANT_CONFIG } from '@/config/restaurant';
 import {
   centsToEuroInput,
   isValidImageUrl,
@@ -71,7 +72,11 @@ export function productToFormValues(product: Product, categories: string[]): Pro
     priceEuro: centsToEuroInput(product.priceCents),
     categorySelection: inList ? product.category : NEW_CATEGORY_OPTION,
     newCategory: inList ? '' : product.category,
-    imageUrl: product.imageUrl ?? '',
+    imageUrl:
+      product.imageUrl?.trim() &&
+      product.imageUrl.trim() !== RESTAURANT_CONFIG.productImagePlaceholder.trim()
+        ? product.imageUrl.trim()
+        : '',
     isAvailable: product.isAvailable,
     isOffer: product.isOffer,
     offerPriceEuro:
@@ -198,6 +203,8 @@ export default function ProductForm({
         onChangeText={name => setValues(v => ({ ...v, name }))}
         placeholder="Emri i produktit"
         error={errors.name}
+        returnKeyType="done"
+        blurOnSubmit
       />
 
       <Input
@@ -228,6 +235,8 @@ export default function ProductForm({
         placeholder="5.00"
         error={errors.priceEuro}
         containerStyle={styles.fieldGap}
+        returnKeyType="done"
+        blurOnSubmit
       />
 
       <Text style={[styles.label, { color: theme.text }]}>Kategoria *</Text>
@@ -266,6 +275,9 @@ export default function ProductForm({
         autoCapitalize="none"
         error={errors.imageUrl}
         containerStyle={styles.fieldGap}
+        returnKeyType="done"
+        blurOnSubmit
+        autoCorrect={false}
       />
 
       <FotoProdukti

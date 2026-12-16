@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
+import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -55,6 +56,7 @@ function matchesTab(order: OrderRow, tab: OrdersTab): boolean {
 
 export default function AdminOrdersScreen() {
   const theme = useTheme();
+  const tabBarHeight = useBottomTabBarHeight();
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [tab, setTab] = useState<OrdersTab>('pending');
   const [loading, setLoading] = useState(true);
@@ -197,7 +199,7 @@ export default function AdminOrdersScreen() {
           <FlatList
             data={filteredOrders}
             keyExtractor={item => item.id}
-            contentContainerStyle={styles.list}
+            contentContainerStyle={[styles.list, { paddingBottom: tabBarHeight + spacing.lg }]}
             refreshing={refreshing}
             onRefresh={() => void loadOrders(false)}
             ListEmptyComponent={
