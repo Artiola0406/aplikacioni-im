@@ -1,5 +1,7 @@
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
+import { RESTAURANT_CONFIG } from '@/config/restaurant';
 import { supabase } from '@/lib/supabase';
+import type { PostgrestError } from '@supabase/supabase-js';
 import {
   productListSelect,
   productRowToMenuItem,
@@ -60,6 +62,19 @@ export function isValidImageUrl(value: string): boolean {
   }
 }
 
+function logSupabaseProductsError(context: string, error: PostgrestError): void {
+  if (__DEV__) {
+    console.warn(`[products:${context}]`, error.message, error.code, error.details);
+  }
+}
+
+function normalizeAdminImageUrl(imageUrl: string | undefined): string | null {
+  const trimmed = imageUrl?.trim() ?? '';
+  const placeholder = RESTAURANT_CONFIG.productImagePlaceholder.trim();
+  if (!trimmed || trimmed === placeholder) return null;
+  return trimmed;
+}
+
 export function productToUpsertInput(product: Product): ProductUpsertInput {
   return {
     name: product.name,
@@ -67,7 +82,7 @@ export function productToUpsertInput(product: Product): ProductUpsertInput {
     ingredients: product.ingredients,
     priceCents: product.priceCents,
     category: product.category,
-    imageUrl: product.imageUrl || null,
+    imageUrl: normalizeAdminImageUrl(product.imageUrl),
     isAvailable: product.isAvailable,
     isOffer: product.isOffer,
     offerPriceCents: product.offerPriceCents,
@@ -99,6 +114,7 @@ export async function listAvailableProducts(): Promise<ProductsResult> {
     .order('name', { ascending: true });
 
   if (error) {
+    logSupabaseProductsError('listAvailableProducts', error);
     return { ok: false, message: shpjegoGabiminSupabase(error.message) };
   }
 
@@ -115,6 +131,7 @@ export async function listAdminProducts(): Promise<ProductsResult> {
     .order('name', { ascending: true });
 
   if (error) {
+    logSupabaseProductsError('listAdminProducts', error);
     return { ok: false, message: shpjegoGabiminSupabase(error.message) };
   }
 
@@ -143,6 +160,7 @@ export async function getProductById(id: string): Promise<ProductResult> {
     .maybeSingle();
 
   if (error) {
+    logSupabaseProductsError('getProductById', error);
     return { ok: false, message: shpjegoGabiminSupabase(error.message) };
   }
   if (!data) {
@@ -161,6 +179,7 @@ export async function getAdminProductById(id: string): Promise<ProductResult> {
     .maybeSingle();
 
   if (error) {
+    logSupabaseProductsError('getAdminProductById', error);
     return { ok: false, message: shpjegoGabiminSupabase(error.message) };
   }
   if (!data) {
@@ -178,6 +197,7 @@ export async function createProduct(input: ProductUpsertInput): Promise<Mutation
     .single();
 
   if (error) {
+    logSupabaseProductsError('createProduct', error);
     return { ok: false, message: shpjegoGabiminSupabase(error.message) };
   }
 
@@ -188,6 +208,7 @@ export async function updateProduct(id: string, input: ProductUpsertInput): Prom
   const { error } = await supabase.from('products').update(buildDbRow(input)).eq('id', id);
 
   if (error) {
+    logSupabaseProductsError('updateProduct', error);
     return { ok: false, message: shpjegoGabiminSupabase(error.message) };
   }
 
@@ -198,6 +219,7 @@ export async function deleteProduct(id: string): Promise<MutationResult> {
   const { error } = await supabase.from('products').delete().eq('id', id);
 
   if (error) {
+    logSupabaseProductsError('deleteProduct', error);
     return { ok: false, message: shpjegoGabiminSupabase(error.message) };
   }
 

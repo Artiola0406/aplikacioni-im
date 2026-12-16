@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import FormScreen from '@/components/FormScreen';
 import ProductForm, { emptyProductForm } from '@/components/ProductForm';
 import { LoadingState, OfflineBanner } from '@/components/ui';
 import { useNetworkState } from '@/hooks/use-network-state';
@@ -52,32 +53,22 @@ export default function AdminAddProductScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
-      >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
-          <OfflineBanner />
-          <ProductForm
-            categories={categories}
-            initial={emptyProductForm(categories[0])}
-            submitLabel="Ruaj produktin"
-            busy={busy}
-            submitDisabled={!isConnected}
-            onSubmit={handleSubmit}
-          />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <FormScreen contentContainerStyle={styles.content} keyboardVerticalOffset={88}>
+        <OfflineBanner />
+        <ProductForm
+          categories={categories}
+          initial={emptyProductForm(categories[0])}
+          submitLabel="Ruaj produktin"
+          busy={busy}
+          submitDisabled={!isConnected}
+          onSubmit={handleSubmit}
+        />
+      </FormScreen>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  flex: { flex: 1 },
-  content: { padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.sm },
+  content: { paddingBottom: spacing.xxl, gap: spacing.sm },
 });

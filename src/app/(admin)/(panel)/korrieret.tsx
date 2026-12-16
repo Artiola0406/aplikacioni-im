@@ -1,4 +1,5 @@
 import { useFocusEffect } from 'expo-router';
+import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useState } from 'react';
 import {
   Alert,
@@ -31,6 +32,7 @@ function formatOptionalText(value: string | null): string {
 
 export default function AdminCouriersScreen() {
   const theme = useTheme();
+  const tabBarHeight = useBottomTabBarHeight();
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | undefined>();
   const [couriers, setCouriers] = useState<CourierRow[]>([]);
@@ -180,7 +182,7 @@ export default function AdminCouriersScreen() {
           <FlatList
             data={couriers}
             keyExtractor={item => item.id}
-            contentContainerStyle={styles.list}
+            contentContainerStyle={[styles.list, { paddingBottom: tabBarHeight + spacing.lg }]}
             ListHeaderComponent={listHeader}
             refreshing={refreshing}
             onRefresh={() => void loadCouriers(false)}
