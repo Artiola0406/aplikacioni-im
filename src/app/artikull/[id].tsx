@@ -1,7 +1,8 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -35,6 +36,8 @@ import { productListSelect, productRowToMenuItem, type ProductRow } from '@/type
 const MIN_QTY = 1;
 const MAX_QTY = 20;
 const MAX_NOTE_LENGTH = 200;
+/** Hapësirë në fund të listës që fusha e shënimit të mos mbulohet nga footer-i fiks. */
+const SCROLL_FOOTER_INSET = 112;
 
 export default function DetajetProduktit() {
   const theme = useTheme();
@@ -47,6 +50,13 @@ export default function DetajetProduktit() {
   const [quantity, setQuantity] = useState(MIN_QTY);
   const [note, setNote] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  const scrollNoteIntoView = () => {
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    });
+  };
 
   useEffect(() => {
     let aktiv = true;
@@ -164,7 +174,13 @@ export default function DetajetProduktit() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          ref={scrollRef}
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
           <OfflineBanner />
         <FotoProdukti
           variant="karte"
@@ -233,11 +249,30 @@ export default function DetajetProduktit() {
           placeholder="Opsionale"
           multiline
           maxLength={MAX_NOTE_LENGTH}
+          returnKeyType="done"
+          submitBehavior="blurAndSubmit"
+          onSubmitEditing={() => Keyboard.dismiss()}
+          onFocus={scrollNoteIntoView}
+          inputStyle={[
+            styles.noteInput,
+            { color: theme.text },
+          ]}
           containerStyle={styles.noteField}
         />
-        <Text style={[styles.noteCount, { color: theme.textSecondary }]}>
-          {note.length}/{MAX_NOTE_LENGTH}
-        </Text>
+        <View style={styles.noteMetaRow}>
+          <Text style={[styles.noteCount, { color: theme.textSecondary }]}>
+            {note.length}/{MAX_NOTE_LENGTH}
+          </Text>
+          <Pressable
+            onPress={() => Keyboard.dismiss()}
+            accessibilityRole="button"
+            accessibilityLabel="Mbyll tastierën"
+            hitSlop={8}
+            style={styles.noteDoneBtn}
+          >
+            <Text style={[styles.noteDoneText, { color: theme.primary }]}>Gati</Text>
+          </Pressable>
+        </View>
         </ScrollView>
 
         <View style={[styles.footer, { backgroundColor: theme.surface, borderTopColor: theme.border }]}>
@@ -258,7 +293,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
   centered: { flex: 1, justifyContent: 'center', padding: spacing.md },
-  content: { padding: spacing.md, paddingBottom: spacing.xl },
+  scroll: { flex: 1 },
+  content: { padding: spacing.md, paddingBottom: SCROLL_FOOTER_INSET + spacing.lg },
   heroImage: {
     marginBottom: spacing.md,
   },
@@ -321,7 +357,26 @@ const styles = StyleSheet.create({
   qtyBtnText: { fontSize: 22, fontWeight: typography.weight.bold },
   qtyValue: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
   noteField: { marginTop: spacing.sm },
-  noteCount: { textAlign: 'right', fontSize: typography.size.caption, marginTop: spacing.xs },
+  noteInput: {
+    minHeight: 96,
+    textAlignVertical: 'top',
+    alignSelf: 'stretch',
+  },
+  noteMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: spacing.xs,
+  },
+  noteCount: { fontSize: typography.size.caption },
+  noteDoneBtn: {
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  noteDoneText: { fontSize: typography.size.body, fontWeight: typography.weight.semibold },
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,

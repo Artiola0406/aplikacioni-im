@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -238,7 +239,18 @@ export default function CartScreen() {
               contentContainerStyle={styles.modalScroll}
             >
             <View style={[styles.modalCard, { backgroundColor: theme.surface }]}>
-              <Text style={[styles.modalTitle, { color: theme.text }]}>Shënim për porosinë</Text>
+              <View style={styles.modalTitleRow}>
+                <Text style={[styles.modalTitle, { color: theme.text }]}>Shënim për porosinë</Text>
+                <Pressable
+                  onPress={() => Keyboard.dismiss()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Mbyll tastierën"
+                  hitSlop={8}
+                  style={styles.modalDoneBtn}
+                >
+                  <Text style={[styles.modalDoneText, { color: theme.primary }]}>Gati</Text>
+                </Pressable>
+              </View>
               <Input
                 label="Shënim"
                 value={noteEditor?.text ?? ''}
@@ -248,6 +260,13 @@ export default function CartScreen() {
                 placeholder="p.sh. pa qepë"
                 multiline
                 maxLength={MAX_NOTE_LENGTH}
+                returnKeyType="done"
+                submitBehavior="blurAndSubmit"
+                onSubmitEditing={() => Keyboard.dismiss()}
+                inputStyle={[
+                  styles.modalNoteInput,
+                  { color: theme.text },
+                ]}
               />
               <View style={styles.modalActions}>
                 <Button title="Anulo" variant="secondary" onPress={() => setNoteEditor(null)} style={styles.modalBtn} />
@@ -350,10 +369,30 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.sm,
   },
+  modalTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginBottom: spacing.xs,
+  },
   modalTitle: {
+    flex: 1,
     fontSize: typography.size.subtitle,
     fontWeight: typography.weight.bold,
-    marginBottom: spacing.xs,
+  },
+  modalDoneBtn: {
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  modalDoneText: { fontSize: typography.size.body, fontWeight: typography.weight.semibold },
+  modalNoteInput: {
+    minHeight: 96,
+    textAlignVertical: 'top',
+    alignSelf: 'stretch',
   },
   modalActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   modalBtn: { flex: 1 },
