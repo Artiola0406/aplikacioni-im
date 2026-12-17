@@ -1,3 +1,4 @@
+export { default as AppCompactHeader } from './AppCompactHeader';
 export { default as AppLogo } from './AppLogo';
 export { default as Badge } from './Badge';
 export { default as Banner } from './Banner';

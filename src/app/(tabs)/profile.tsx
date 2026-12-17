@@ -2,8 +2,6 @@ import { Link, router, type Href } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
 import { dil } from '@/auth/hyrja';
 import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import GjendjaBosh from '@/components/GjendjaBosh';
@@ -107,17 +105,17 @@ export default function ProfileScreen() {
 
   if (authLoading) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <View style={styles.loadingWrap}>
           <ActivityIndicator size="large" color={theme.primary} />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <View style={[styles.container, { paddingBottom: tabBarHeight + spacing.md }]}>
           <Text style={[styles.title, { color: theme.text }]}>Profili</Text>
           <GjendjaBosh
@@ -131,14 +129,14 @@ export default function ProfileScreen() {
             Nuk ke llogari? Regjistrohu
           </Link>
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   const restaurantPlaceholder = 'Nuk është shtuar';
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+    <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <EkraniMeTastiere
         style={styles.flex}
         extraBottomInset={tabBarHeight + spacing.lg}
@@ -234,7 +232,7 @@ export default function ProfileScreen() {
             style={styles.signOutButton}
           />
       </EkraniMeTastiere>
-    </SafeAreaView>
+    </View>
   );
 }
 

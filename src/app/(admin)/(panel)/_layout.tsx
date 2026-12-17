@@ -1,36 +1,23 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
-import AppHeaderTitle from '@/components/ui/AppHeaderTitle';
-import { useTheme } from '@/theme';
+import { TAB_BAR_ICON_SIZE, useCompactChrome } from '@/navigation/useCompactChrome';
 
 export default function AdminPanelTabs() {
-  const theme = useTheme();
+  const { tabScreenOptions, theme } = useCompactChrome();
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: true,
-        headerStyle: { backgroundColor: theme.background },
-        headerTintColor: theme.text,
-        headerShadowVisible: false,
-        headerTitle: () => <AppHeaderTitle logoSize={38} />,
-        headerTitleAlign: 'left',
-        tabBarActiveTintColor: theme.primary,
-        tabBarInactiveTintColor: theme.textSecondary,
-        tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.border },
-      }}
-    >
+    <Tabs screenOptions={tabScreenOptions}>
       <Tabs.Screen
         name="index"
         options={{
           title: 'Paneli',
           tabBarLabel: 'Paneli',
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color }) => (
             <Ionicons
               name="grid-outline"
               color={typeof color === 'string' ? color : theme.primary}
-              size={size}
+              size={TAB_BAR_ICON_SIZE}
             />
           ),
         }}
@@ -40,11 +27,11 @@ export default function AdminPanelTabs() {
         options={{
           title: 'Porositë',
           tabBarLabel: 'Porositë',
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color }) => (
             <Ionicons
               name="receipt-outline"
               color={typeof color === 'string' ? color : theme.primary}
-              size={size}
+              size={TAB_BAR_ICON_SIZE}
             />
           ),
         }}
@@ -54,11 +41,11 @@ export default function AdminPanelTabs() {
         options={{
           title: 'Produktet',
           tabBarLabel: 'Produktet',
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color }) => (
             <Ionicons
               name="fast-food-outline"
               color={typeof color === 'string' ? color : theme.primary}
-              size={size}
+              size={TAB_BAR_ICON_SIZE}
             />
           ),
         }}
@@ -68,11 +55,11 @@ export default function AdminPanelTabs() {
         options={{
           title: 'Korrierët',
           tabBarLabel: 'Korrierët',
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color }) => (
             <Ionicons
               name="bicycle-outline"
               color={typeof color === 'string' ? color : theme.primary}
-              size={size}
+              size={TAB_BAR_ICON_SIZE}
             />
           ),
         }}
@@ -82,11 +69,11 @@ export default function AdminPanelTabs() {
         options={{
           title: 'Profili',
           tabBarLabel: 'Profili',
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color }) => (
             <Ionicons
               name="person-outline"
               color={typeof color === 'string' ? color : theme.primary}
-              size={size}
+              size={TAB_BAR_ICON_SIZE}
             />
           ),
         }}

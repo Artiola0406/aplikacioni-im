@@ -2,7 +2,6 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import GjendjaGabim from '@/components/GjendjaGabim';
 import { Badge, Card, EmptyState } from '@/components/ui';
@@ -77,20 +76,22 @@ export default function MyOrdersScreen() {
     router.push(`/(tabs)/orders/${orderId}` as Href);
   }, []);
 
+  const contentPaddingBottom = tabBarHeight + spacing.sm;
+
   if (authLoading) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <View style={styles.center}>
           <ActivityIndicator size="large" color={theme.primary} />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-        <View style={[styles.container, { paddingBottom: tabBarHeight + spacing.md }]}>
+      <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
+        <View style={[styles.container, { paddingBottom: contentPaddingBottom }]}>
           <Text style={[styles.title, { color: theme.text }]}>Porositë e mia</Text>
           <EmptyState
             icon="receipt-outline"
@@ -100,13 +101,13 @@ export default function MyOrdersScreen() {
             onPress={() => router.push('/login')}
           />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      <View style={[styles.container, { paddingBottom: tabBarHeight + spacing.md }]}>
+    <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <View style={[styles.container, { paddingBottom: contentPaddingBottom }]}>
         <Text style={[styles.title, { color: theme.text }]}>Porositë e mia</Text>
         {loading ? (
           <View style={styles.center}>
@@ -117,6 +118,7 @@ export default function MyOrdersScreen() {
           <GjendjaGabim message={error} onRetry={() => void loadOrders(true)} />
         ) : (
           <FlatList
+            style={styles.list}
             data={orders}
             keyExtractor={item => item.id}
             refreshing={refreshing}
@@ -155,15 +157,20 @@ export default function MyOrdersScreen() {
           />
         )}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   container: { flex: 1, padding: spacing.md },
+  list: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
-  title: { fontSize: typography.size.title, fontWeight: '800', marginBottom: spacing.md },
+  title: {
+    fontSize: typography.size.title,
+    fontWeight: '800',
+    marginBottom: spacing.sm,
+  },
   orderCard: { marginBottom: spacing.sm, gap: spacing.xs },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   orderCode: { fontWeight: '800', fontSize: typography.size.body },

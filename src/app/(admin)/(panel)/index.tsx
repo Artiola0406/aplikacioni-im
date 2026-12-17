@@ -1,8 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
 import { getRestaurantSettings, setRestaurantOpen } from '@/lib/restaurant';
@@ -100,7 +98,7 @@ export default function AdminDashboardScreen() {
   }, [applyOpenState, isOpen, toggling]);
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+    <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={[styles.title, { color: theme.text }]}>Paneli</Text>
 
@@ -137,7 +135,7 @@ export default function AdminDashboardScreen() {
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 

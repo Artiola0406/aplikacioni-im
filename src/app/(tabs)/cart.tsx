@@ -2,8 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
 import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import {
   Banner,
@@ -50,9 +48,9 @@ export default function CartScreen() {
 
   if (!isHydrated) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+      <View style={[styles.safe, { backgroundColor: theme.background }]}>
         <LoadingState label="Po ngarkohet shporta..." />
-      </SafeAreaView>
+      </View>
     );
   }
 
@@ -83,7 +81,7 @@ export default function CartScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+    <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <Text style={[styles.title, { color: theme.text }]}>Shporta</Text>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -240,7 +238,7 @@ export default function CartScreen() {
           </EkraniMeTastiere>
         </View>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -250,8 +248,8 @@ const styles = StyleSheet.create({
     fontSize: typography.size.title,
     fontWeight: typography.weight.bold,
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xs,
   },
   content: { padding: spacing.md, paddingBottom: 140, gap: spacing.md },
   itemCard: { gap: spacing.sm },

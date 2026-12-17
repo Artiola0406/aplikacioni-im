@@ -8,8 +8,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import {
   Badge,
@@ -175,7 +173,7 @@ export default function OffersScreen() {
 
   if (!isConnected && !loading && offers.length === 0) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+      <View style={[styles.safe, { backgroundColor: theme.background }]}>
         <View style={styles.header}>
           <Text style={[styles.headerTitle, { color: theme.text }]}>Ofertat e ditës</Text>
         </View>
@@ -190,7 +188,7 @@ export default function OffersScreen() {
             }}
           />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
@@ -222,7 +220,7 @@ export default function OffersScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+    <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <FlatList
         data={offers}
         keyExtractor={item => item.id}
@@ -246,7 +244,7 @@ export default function OffersScreen() {
           />
         )}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -258,8 +256,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   header: {
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.sm,
     gap: spacing.xs,
   },
   headerTitle: {
