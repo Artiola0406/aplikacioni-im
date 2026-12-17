@@ -1,6 +1,20 @@
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
+import {
+  MESAZH_TELEFON_I_PAVLEFSHEM,
+  pastroNumrinTelefonit,
+  validoNumrinEKosovesNgaTekst,
+} from '@/lib/telefoni-kosoves';
 import { supabase } from '@/lib/supabase';
 import type { UserRole } from '@/types';
+
+export type DriverProfilePayload = {
+  full_name: string | null;
+  phone: string | null;
+};
+
+export type DriverProfileValidationResult =
+  | { ok: false; message: string }
+  | { ok: true; payload: DriverProfilePayload };
 
 export type CourierRow = {
   id: string;
@@ -35,6 +49,84 @@ function mapSetUserRoleError(raw: string): string {
     return 'Nuk ke leje për këtë veprim.';
   }
   return shpjegoGabiminSupabase(raw);
+}
+
+function mapUpdateDriverProfileError(raw: string): string {
+  const normalized = raw.toUpperCase();
+  if (normalized.includes('DRIVER_UPDATE_FORBIDDEN')) {
+    return 'Nuk ke leje për këtë veprim.';
+  }
+  if (normalized.includes('PROFILE_NOT_FOUND')) {
+    return 'Profili i korrierit nuk u gjet.';
+  }
+  if (normalized.includes('NOT_A_DRIVER')) {
+    return 'Ky përdorues nuk është korrier.';
+  }
+  if (normalized.includes('INVALID_NAME')) {
+    return 'Emri duhet të ketë të paktën 2 karaktere.';
+  }
+  if (normalized.includes('INVALID_PHONE')) {
+    return MESAZH_TELEFON_I_PAVLEFSHEM;
+  }
+  return shpjegoGabiminSupabase(raw);
+}
+
+export function validateDriverProfileInput(
+  fullName: string,
+  phone: string
+): DriverProfileValidationResult {
+  const nameRaw = fullName.trim();
+  const phoneRaw = pastroNumrinTelefonit(phone);
+
+  if (nameRaw.length > 0 && Array.from(nameRaw).length < 2) {
+    return { ok: false, message: 'Emri duhet të ketë të paktën 2 karaktere.' };
+  }
+
+  if (phoneRaw.length > 0 && !validoNumrinEKosovesNgaTekst(phoneRaw)) {
+    return { ok: false, message: MESAZH_TELEFON_I_PAVLEFSHEM };
+  }
+
+  return {
+    ok: true,
+    payload: {
+      full_name: nameRaw.length > 0 ? nameRaw : null,
+      phone: phoneRaw.length > 0 ? phoneRaw : null,
+    },
+  };
+}
+
+export async function updateDriverProfile(
+  profileId: string,
+  payload: DriverProfilePayload
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { error } = await supabase.rpc('admin_update_driver_profile', {
+    p_profile_id: profileId,
+    p_full_name: payload.full_name ?? '',
+    p_phone: payload.phone ?? '',
+  });
+  if (error) {
+    return { ok: false, message: mapUpdateDriverProfileError(error.message) };
+  }
+  return { ok: true };
+}
+
+export async function findProfileIdByEmail(
+  email: string
+): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
+  const normalized = email.trim().toLowerCase();
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('email', normalized)
+    .maybeSingle();
+
+  if (error) {
+    return { ok: false, message: shpjegoGabiminSupabase(error.message) };
+  }
+  if (!data?.id) {
+    return { ok: false, message: 'Profili nuk u gjet pas shtimit.' };
+  }
+  return { ok: true, id: data.id };
 }
 
 export async function setUserRole(
