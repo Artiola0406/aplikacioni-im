@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { regjistrohu } from '@/auth/hyrja';
 import { useSesioni } from '@/auth/sesioni';
-import FormScreen from '@/components/FormScreen';
+import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import PostLoginRedirect from '@/components/PostLoginRedirect';
 import { AppLogo } from '@/components/ui';
 import Banner from '@/components/ui/Banner';
@@ -74,7 +74,7 @@ export default function RegisterScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      <FormScreen contentContainerStyle={styles.scrollContent}>
+      <EkraniMeTastiere contentContainerStyle={styles.scrollContent}>
           <View style={styles.hero}>
             <AppLogo size={80} />
             <Text style={[styles.title, { color: theme.text }]}>Krijo llogari</Text>
@@ -168,7 +168,7 @@ export default function RegisterScreen() {
               </Link>
             </Text>
           </View>
-      </FormScreen>
+      </EkraniMeTastiere>
     </SafeAreaView>
   );
 }

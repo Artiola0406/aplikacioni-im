@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EkraniListaMeTastiere } from '@/components/EkraniMeTastiere';
 import {
   Button,
   Card,
@@ -355,7 +356,7 @@ export default function AdminProductsScreen() {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <EkraniListaMeTastiere style={[styles.container, { backgroundColor: theme.background }]}>
       <FlatList
         data={visible}
         keyExtractor={item => item.id}
@@ -366,8 +367,9 @@ export default function AdminProductsScreen() {
         contentContainerStyle={[
           styles.listContent,
           visible.length === 0 ? styles.listContentEmpty : null,
-          { paddingBottom: listBottomPadding },
+          { paddingBottom: listBottomPadding + spacing.xxl },
         ]}
+        automaticallyAdjustKeyboardInsets
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -379,7 +381,7 @@ export default function AdminProductsScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       />
-    </View>
+    </EkraniListaMeTastiere>
   );
 }
 

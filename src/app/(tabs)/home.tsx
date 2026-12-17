@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { EkraniListaMeTastiere } from '@/components/EkraniMeTastiere';
 import { EmptyState, ErrorState, OfflineBanner } from '@/components/ui';
 import FloatingCartBar from '@/components/FloatingCartBar';
 import ProductCard, { ProductCardSkeleton } from '@/components/ProductCard';
@@ -213,12 +214,15 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+      <EkraniListaMeTastiere style={styles.flex}>
       <FlatList
         data={visibleProducts}
         keyExtractor={item => item.id}
         numColumns={NUM_COLUMNS}
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.listContent}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -246,6 +250,7 @@ export default function HomeScreen() {
           </View>
         )}
       />
+      </EkraniListaMeTastiere>
 
       {itemCount > 0 ? (
         <FloatingCartBar
@@ -260,6 +265,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  flex: { flex: 1 },
   listContent: {
     paddingHorizontal: spacing.screen,
     paddingBottom: 130,

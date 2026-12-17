@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, Platform, StyleSheet } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import FormScreen from '@/components/FormScreen';
+import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import ProductForm, { productToFormValues } from '@/components/ProductForm';
 import { ErrorState, LoadingState, OfflineBanner } from '@/components/ui';
 import { useNetworkState } from '@/hooks/use-network-state';
@@ -17,6 +17,7 @@ import type { ProductFormValues } from '@/components/ProductForm';
 import { spacing, useTheme } from '@/theme';
 
 export default function AdminEditProductScreen() {
+  const insets = useSafeAreaInsets();
   const theme = useTheme();
   const { isConnected } = useNetworkState();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -97,7 +98,10 @@ export default function AdminEditProductScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
-      <FormScreen contentContainerStyle={styles.content} keyboardVerticalOffset={88}>
+      <EkraniMeTastiere
+        contentContainerStyle={styles.content}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 44 : 0}
+      >
         <OfflineBanner />
         <ProductForm
           categories={categories}
@@ -107,7 +111,7 @@ export default function AdminEditProductScreen() {
           submitDisabled={!isConnected}
           onSubmit={handleSubmit}
         />
-      </FormScreen>
+      </EkraniMeTastiere>
     </SafeAreaView>
   );
 }

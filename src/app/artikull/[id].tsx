@@ -1,18 +1,10 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
+import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import {
   Badge,
   Button,
@@ -159,12 +151,21 @@ export default function DetajetProduktit() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
       <Stack.Screen options={{ title: produkt.name, headerShown: true }} />
-      <KeyboardAvoidingView
+      <EkraniMeTastiere
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
+        contentContainerStyle={styles.content}
+        footer={
+          <View style={[styles.footer, { backgroundColor: theme.surface, borderTopColor: theme.border }]}>
+            <Button
+              title={addTitle}
+              onPress={handleAddToCart}
+              disabled={addDisabled}
+              accessibilityHint={!isConnected ? OFFLINE_ACTION_HINT : undefined}
+              style={styles.addButton}
+            />
+          </View>
+        }
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <OfflineBanner />
         <FotoProdukti
           variant="karte"
@@ -238,18 +239,7 @@ export default function DetajetProduktit() {
         <Text style={[styles.noteCount, { color: theme.textSecondary }]}>
           {note.length}/{MAX_NOTE_LENGTH}
         </Text>
-        </ScrollView>
-
-        <View style={[styles.footer, { backgroundColor: theme.surface, borderTopColor: theme.border }]}>
-          <Button
-            title={addTitle}
-            onPress={handleAddToCart}
-            disabled={addDisabled}
-            accessibilityHint={!isConnected ? OFFLINE_ACTION_HINT : undefined}
-            style={styles.addButton}
-          />
-        </View>
-      </KeyboardAvoidingView>
+      </EkraniMeTastiere>
     </SafeAreaView>
   );
 }

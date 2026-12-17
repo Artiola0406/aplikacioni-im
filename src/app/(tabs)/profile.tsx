@@ -1,20 +1,11 @@
 import { Link, router, type Href } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { dil } from '@/auth/hyrja';
+import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import GjendjaBosh from '@/components/GjendjaBosh';
 import Banner from '@/components/ui/Banner';
 import Button from '@/components/ui/Button';
@@ -148,18 +139,11 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      <KeyboardAvoidingView
+      <EkraniMeTastiere
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? spacing.md : 0}
+        extraBottomInset={tabBarHeight + spacing.lg}
+        contentContainerStyle={styles.scrollContent}
       >
-        <ScrollView
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: tabBarHeight + spacing.lg },
-          ]}
-          keyboardShouldPersistTaps="handled"
-        >
           <Text style={[styles.title, { color: theme.text }]}>Profili</Text>
 
           {profileLoading ? (
@@ -249,8 +233,7 @@ export default function ProfileScreen() {
             disabled={signingOut}
             style={styles.signOutButton}
           />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </EkraniMeTastiere>
     </SafeAreaView>
   );
 }

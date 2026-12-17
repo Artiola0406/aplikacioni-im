@@ -4,10 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -15,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import { useAuth } from '@/context/auth-context';
 import { useCart } from '@/context/cart-context';
 import GjendjaBosh from '@/components/GjendjaBosh';
@@ -277,28 +275,53 @@ export default function CheckoutScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <EkraniMeTastiere
         style={styles.container}
+        extraBottomInset={items.length > 0 ? 88 : 0}
+        contentContainerStyle={styles.content}
+        header={
+          <View style={styles.header}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Kthehu"
+              onPress={() => router.back()}
+              style={[styles.backButton, { backgroundColor: theme.surface }]}
+            >
+              <Ionicons name="arrow-back" size={22} color={theme.text} />
+            </Pressable>
+            <Text style={[styles.title, { color: theme.text }]}>Përfundo porosinë</Text>
+            <View style={styles.headerSpacer} />
+          </View>
+        }
+        footer={
+          items.length > 0 ? (
+            <View
+              style={[
+                styles.bottomBar,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <Pressable
+                accessibilityRole="button"
+                onPress={handleSubmit}
+                disabled={!canSubmit}
+                style={[
+                  styles.confirmButton,
+                  { backgroundColor: theme.primary },
+                  !canSubmit && styles.confirmButtonDisabled,
+                ]}
+              >
+                {submitting ? (
+                  <ActivityIndicator size="small" color={theme.onPrimary} />
+                ) : null}
+                <Text style={[styles.confirmText, { color: theme.onPrimary }]}>
+                  {submitting ? 'Duke dërguar…' : `Konfirmo porosinë · ${formatEuro(totalCents)}`}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null
+        }
       >
-        <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Kthehu"
-            onPress={() => router.back()}
-            style={[styles.backButton, { backgroundColor: theme.surface }]}
-          >
-            <Ionicons name="arrow-back" size={22} color={theme.text} />
-          </Pressable>
-          <Text style={[styles.title, { color: theme.text }]}>Përfundo porosinë</Text>
-          <View style={styles.headerSpacer} />
-        </View>
-
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-        >
           {!isConnected ? (
             <Banner
               message="Nuk ka lidhje me internetin. Lidhu me internetin për të bërë porosinë."
@@ -523,35 +546,7 @@ export default function CheckoutScreen() {
           )}
 
           {formError ? <Banner message={formError} /> : null}
-        </ScrollView>
-
-        {items.length > 0 ? (
-          <View
-            style={[
-              styles.bottomBar,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <Pressable
-              accessibilityRole="button"
-              onPress={handleSubmit}
-              disabled={!canSubmit}
-              style={[
-                styles.confirmButton,
-                { backgroundColor: theme.primary },
-                !canSubmit && styles.confirmButtonDisabled,
-              ]}
-            >
-              {submitting ? (
-                <ActivityIndicator size="small" color={theme.onPrimary} />
-              ) : null}
-              <Text style={[styles.confirmText, { color: theme.onPrimary }]}>
-                {submitting ? 'Duke dërguar…' : `Konfirmo porosinë · ${formatEuro(totalCents)}`}
-              </Text>
-            </Pressable>
-          </View>
-        ) : null}
-      </KeyboardAvoidingView>
+      </EkraniMeTastiere>
     </SafeAreaView>
   );
 }
@@ -626,10 +621,6 @@ const styles = StyleSheet.create({
   retryButton: { alignSelf: 'flex-start', marginTop: -spacing.md, marginBottom: spacing.lg },
   retryText: { fontWeight: '700' },
   bottomBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     borderTopWidth: 1,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,

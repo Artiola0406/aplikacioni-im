@@ -1,15 +1,10 @@
 import { useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useState } from 'react';
-import {
-  Alert,
-  FlatList,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, FlatList, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { EkraniListaMeTastiere } from '@/components/EkraniMeTastiere';
 import { Button, Card, EmptyState, ErrorState, Input, LoadingState } from '@/components/ui';
 import {
   listCouriers,
@@ -170,7 +165,7 @@ export default function AdminCouriersScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
-      <View style={styles.container}>
+      <EkraniListaMeTastiere style={styles.container}>
         {loading ? (
           <LoadingState label="Po ngarkohen korrierët..." />
         ) : listError ? (
@@ -182,8 +177,13 @@ export default function AdminCouriersScreen() {
           <FlatList
             data={couriers}
             keyExtractor={item => item.id}
-            contentContainerStyle={[styles.list, { paddingBottom: tabBarHeight + spacing.lg }]}
+            contentContainerStyle={[
+              styles.list,
+              { paddingBottom: tabBarHeight + spacing.lg + spacing.xxl },
+            ]}
             ListHeaderComponent={listHeader}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
             refreshing={refreshing}
             onRefresh={() => void loadCouriers(false)}
             ListEmptyComponent={
@@ -216,7 +216,7 @@ export default function AdminCouriersScreen() {
             )}
           />
         )}
-      </View>
+      </EkraniListaMeTastiere>
     </SafeAreaView>
   );
 }
