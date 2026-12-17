@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 
+import { useKeyboardScroll } from '@/components/EkraniMeTastiere';
 import FotoProdukti from '@/components/FotoProdukti';
 import { Button, Input, OFFLINE_ACTION_HINT } from '@/components/ui';
 import { RESTAURANT_CONFIG } from '@/config/restaurant';
@@ -178,6 +179,25 @@ export default function ProductForm({
   });
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const keyboardScroll = useKeyboardScroll();
+  const wasOfferRef = useRef(values.isOffer);
+
+  useEffect(() => {
+    if (!values.isOffer) {
+      wasOfferRef.current = false;
+      return;
+    }
+    if (wasOfferRef.current) return;
+    wasOfferRef.current = true;
+    const timer = setTimeout(() => {
+      keyboardScroll?.scrollToEnd({ animated: true });
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [values.isOffer, keyboardScroll]);
+
+  const scrollOfferFieldIntoView = () => {
+    keyboardScroll?.scrollToEnd({ animated: true });
+  };
 
   const categoryOptions = useMemo(
     () => [...categories, NEW_CATEGORY_OPTION],
@@ -319,6 +339,9 @@ export default function ProductForm({
           placeholder="4.00"
           error={errors.offerPriceEuro}
           containerStyle={styles.fieldGap}
+          onFocus={scrollOfferFieldIntoView}
+          returnKeyType="done"
+          blurOnSubmit
         />
       ) : null}
 

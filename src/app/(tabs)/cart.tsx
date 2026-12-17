@@ -1,19 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import {
   Banner,
   Button,
@@ -222,21 +213,13 @@ export default function CartScreen() {
       ) : null}
 
       <Modal visible={noteEditor !== null} transparent animationType="slide" onRequestClose={() => setNoteEditor(null)}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalKeyboard}
-        >
-          <View style={styles.modalBackdrop}>
-            <Pressable
-              style={[StyleSheet.absoluteFill, styles.modalScrim, { backgroundColor: theme.text }]}
-              onPress={() => setNoteEditor(null)}
-              accessibilityLabel="Mbyll"
-            />
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="on-drag"
-              contentContainerStyle={styles.modalScroll}
-            >
+        <View style={styles.modalKeyboard}>
+          <Pressable
+            style={[StyleSheet.absoluteFill, styles.modalScrim, { backgroundColor: theme.text }]}
+            onPress={() => setNoteEditor(null)}
+            accessibilityLabel="Mbyll"
+          />
+          <EkraniMeTastiere mode="modal" style={styles.modalBackdrop} contentContainerStyle={styles.modalScroll}>
             <View style={[styles.modalCard, { backgroundColor: theme.surface }]}>
               <Text style={[styles.modalTitle, { color: theme.text }]}>Shënim për porosinë</Text>
               <Input
@@ -254,9 +237,8 @@ export default function CartScreen() {
                 <Button title="Ruaj" onPress={saveNote} style={styles.modalBtn} />
               </View>
             </View>
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
+          </EkraniMeTastiere>
+        </View>
       </Modal>
     </SafeAreaView>
   );
@@ -338,7 +320,7 @@ const styles = StyleSheet.create({
   minimumHint: { fontSize: typography.size.caption, fontWeight: typography.weight.medium },
   checkoutBtn: { flexShrink: 0, minWidth: 120 },
   modalScroll: { flexGrow: 1, justifyContent: 'flex-end', paddingBottom: spacing.xl },
-  modalKeyboard: { flex: 1 },
+  modalKeyboard: { flex: 1, justifyContent: 'flex-end' },
   modalBackdrop: {
     flex: 1,
     justifyContent: 'flex-end',

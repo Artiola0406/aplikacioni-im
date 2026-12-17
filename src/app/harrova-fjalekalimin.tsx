@@ -1,14 +1,6 @@
 import { Link } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -21,6 +13,7 @@ import PostLoginRedirect from '@/components/PostLoginRedirect';
 import { AppLogo } from '@/components/ui';
 import Banner from '@/components/ui/Banner';
 import Button from '@/components/ui/Button';
+import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import Input from '@/components/ui/Input';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -118,8 +111,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <EkraniMeTastiere contentContainerStyle={styles.scrollContent}>
           <View style={styles.hero}>
             <AppLogo size={76} />
             <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
@@ -243,8 +235,7 @@ export default function ForgotPasswordScreen() {
               </Link>
             ) : null}
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </EkraniMeTastiere>
     </SafeAreaView>
   );
 }
