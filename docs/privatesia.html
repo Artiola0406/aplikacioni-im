@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Politika e privatësisë — Porosia</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --text: #1a1a1a;
+      --muted: #555;
+      --bg: #fff;
+      --accent: #f2600c;
+      --border: #e8e8e8;
+    }
+  @media (prefers-color-scheme: dark) {
+      :root {
+        --text: #f2f2f2;
+        --muted: #b0b0b0;
+        --bg: #121212;
+        --border: #333;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 1.25rem 1rem 2.5rem;
+      max-width: 40rem;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 1rem;
+      line-height: 1.55;
+      color: var(--text);
+      background: var(--bg);
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 0.25rem; line-height: 1.3; }
+    h2 { font-size: 1.1rem; margin: 1.75rem 0 0.5rem; color: var(--accent); }
+    h3 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+    p, ul { margin: 0.5rem 0; }
+    ul { padding-left: 1.25rem; }
+    li { margin: 0.35rem 0; }
+    .updated { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.25rem; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <h1>Politika e privatësisë e Porosia</h1>
+  <p class="updated">Përditësuar: dhjetor 2026</p>
+
+  <h2>1. Kush jemi</h2>
+  <p>
+    <strong>Porosia</strong> është një aplikacion mobil për porosi ushqimi nga një restorant lokal.
+    Përmes aplikacionit mund të shikosh menynë, të bësh porosi me pagesë në dorë dhe të ndjekësh statusin e porosisë.
+  </p>
+  <p>
+    Për pyetje rreth privatësisë, na shkruaj në:
+    <a href="mailto:EMAILI_KONTAKTIT">EMAILI_KONTAKTIT</a>.
+  </p>
+
+  <h2>2. Çfarë mbledhim dhe pse</h2>
+  <ul>
+    <li><strong>Llogaria:</strong> adresa e emailit dhe fjalëkalimi (i ruajtur i koduar te ofruesi i autentifikimit), emri, telefoni (opsional në regjistrim).</li>
+    <li><strong>Profili:</strong> emri, telefoni, adresa e ruajtur për dërgesë (opsionale) — për ta plotësuar më shpejt porosinë.</li>
+    <li><strong>Porosia:</strong> emri dhe telefoni për kontakt, adresa dhe udhëzime dërgese (kur zgjedh dërgesë), lista e artikujve, sasia, shënime për çdo artikull, lloji i marrjes (dërgesë ose marrje në lokal), statusi i porosisë.</li>
+    <li><strong>Shporta në pajisje:</strong> artikujt që shton lokalisht derisa të përfundosh ose ta zbrazësh shportën (nuk dërgohet në server derisa të konfirmosh porosinë).</li>
+    <li><strong>Sesioni i hyrjes:</strong> të dhëna teknike të sesionit në pajisjen tënde që të mbash të kyçur llogarinë.</li>
+    <li><strong>Lidhja me internetin:</strong> aplikacioni kontrollon nëse ke lidhje (për të shfaqur mesazhe kur je jashtë linje); kjo nuk ruhet si histori.</li>
+  </ul>
+  <p>
+    <strong>Nuk mbledhim:</strong> vendndodhje GPS, pagesa me kartelë, njoftime push, ose analitikë nga palë të treta reklamuese.
+    Imazhet e produkteve ngarkohen nga adresa që admini vendos (ose placeholder në mungesë fotoje).
+  </p>
+
+  <h2>3. Me kë i ndajmë të dhënat</h2>
+  <p>
+    Të dhënat e llogarisë, profilit dhe porosive ruhen dhe përpunohen në <strong>Supabase</strong>
+    (bazë të dhënash dhe autentifikim me serverë të tyre). Supabase vepron si përpunuesi teknik i të dhënave
+    sipas marrëveshjes së tyre të shërbimit dhe privatësisë.
+  </p>
+  <p>
+    Informacioni i kontaktit të restorantit (emër, telefon, adresë, orar) lexohet nga aplikacioni për ta shfaqur ty;
+    nuk përfshin të dhënat e tua personale.
+  </p>
+  <p>Staffi i restorantit dhe korrierët, sipas rolit, mund të shohin të dhënat e nevojshme për të përgatitur dhe dorëzuar porosinë (p.sh. emër, telefon, adresë, artikuj).</p>
+
+  <h2>4. Si i ruajmë</h2>
+  <ul>
+    <li>Në server: të dhënat e profilit dhe porosive në Supabase, me qasje të kufizuar (autentifikim dhe rregulla sigurie në bazën e të dhënave).</li>
+    <li>Në pajisje: sesioni i hyrjes dhe përmbajtja e shportës (ruajtje lokale në telefon).</li>
+    <li>Lidhja me Supabase përdor HTTPS.</li>
+  </ul>
+
+  <h2>5. Sa kohë i mbajmë</h2>
+  <p>
+    Të dhënat e llogarisë dhe porositë e tua mbeten derisa të fshish llogarinë ose të kërkosh fshirje me email në
+    <a href="mailto:artiola.qollaku@umib.net">artiola.qollaku@umib.net</a>.
+    Kur fshin llogarinë, porositë dhe artikujt e tyre të lidhur me atë llogari fshihen nga serveri.
+    Të dhënat lokale në pajisje (sesioni, shporta) hiqen kur çkyçesh ose çinstalon aplikacionin.
+  </p>
+
+  <h2>6. Të drejtat e tua dhe fshirja e llogarisë</h2>
+  <p>Mund të përditësosh emrin, telefonin dhe adresën e ruajtur te <strong>Profili</strong> në aplikacion.</p>
+  <p>
+    <strong>Fshirja brenda aplikacionit:</strong> te Profili, zgjidh «Fshi llogarinë», konfirmo dhe llogaria do të fshihet përgjithmonë
+    së bashku me profilin dhe porositë e tua.
+  </p>
+  <p>
+    <strong>Fshirja me kërkesë:</strong> dërgo email në
+    <a href="mailto:artiola.qollaku@umib.net">artiola.qollaku@umib.net</a>
+    nga adresa e emailit të llogarisë, me subjekt «Fshirje llogarie», nëse nuk mund ta bësh nga aplikacioni.
+  </p>
+
+  <hr />
+
+  <h1 id="en">Porosia Privacy Policy</h1>
+  <p class="updated">Last updated: December 2026</p>
+
+  <h2>1. Who we are</h2>
+  <p>
+    <strong>Porosia</strong> is a mobile app for ordering food from a local restaurant.
+    You can browse the menu, place cash-on-delivery orders, and track order status in the app.
+  </p>
+  <p>
+    For privacy questions, contact us at
+    <a href="mailto:artiola.qollaku@umib.net">artiola.qollaku@umib.net</a>.
+  </p>
+
+  <h2>2. What we collect and why</h2>
+  <ul>
+    <li><strong>Account:</strong> email address and password (stored hashed by the auth provider), name, optional phone at sign-up.</li>
+    <li><strong>Profile:</strong> name, phone, optional saved delivery address — to speed up checkout.</li>
+    <li><strong>Orders:</strong> contact name and phone, delivery address and instructions (for delivery), items, quantities, per-item notes, fulfillment type (delivery or pickup), order status.</li>
+    <li><strong>Cart on device:</strong> items you add locally until you check out or clear the cart (not sent to the server until you place an order).</li>
+    <li><strong>Sign-in session:</strong> session data on your device to keep you logged in.</li>
+    <li><strong>Network:</strong> we check connectivity to show offline messages; we do not store a history of this.</li>
+  </ul>
+  <p>
+    <strong>We do not collect:</strong> GPS location, card payments, push notification tokens, or third-party advertising analytics.
+    Product images are loaded from URLs set by the restaurant admin (or placeholders when missing).
+  </p>
+
+  <h2>3. Who we share data with</h2>
+  <p>
+    Account, profile, and order data are stored and processed on <strong>Supabase</strong>
+    (database and authentication on their infrastructure). Supabase acts as our technical data processor
+    under their terms and privacy policy.
+  </p>
+  <p>
+    Restaurant contact details (name, phone, address, hours) are read from the app to display to you;
+    they are not your personal data.
+  </p>
+  <p>Restaurant staff and couriers, by role, may see data needed to prepare and deliver orders (e.g. name, phone, address, items).</p>
+
+  <h2>4. How we store data</h2>
+  <ul>
+    <li>On the server: profile and orders in Supabase, with restricted access (authentication and database security rules).</li>
+    <li>On device: sign-in session and cart contents (local storage on your phone).</li>
+    <li>Communication with Supabase uses HTTPS.</li>
+  </ul>
+
+  <h2>5. How long we keep data</h2>
+  <p>
+    Your account and orders are kept until you delete your account or request deletion by email at
+    <a href="mailto:artiola.qollaku@umib.net">artiola.qollaku@umib.net</a>.
+    When you delete your account, orders and related line items for that account are removed from the server.
+    Local data on the device (session, cart) is cleared when you sign out or uninstall the app.
+  </p>
+
+  <h2>6. Your rights and account deletion</h2>
+  <p>You can update your name, phone, and saved address under <strong>Profile</strong> in the app.</p>
+  <p>
+    <strong>In-app deletion:</strong> under Profile, choose «Delete account», confirm, and your account will be permanently deleted
+    together with your profile and orders.
+  </p>
+  <p>
+    <strong>Deletion by request:</strong> email
+    <a href="mailto:artiola.qollaku@umib.net">artiola.qollaku@umib.net</a>
+    from your account email with the subject «Account deletion» if you cannot delete from the app.
+  </p>
+
+</body>
+</html>

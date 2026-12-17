@@ -168,6 +168,22 @@ export async function dil(): Promise<RezultatiHyrjes<void>> {
   }
 }
 
+export async function fshiLlogarine(): Promise<RezultatiHyrjes<void>> {
+  try {
+    const { error } = await supabase.rpc('delete_my_account');
+    if (error) {
+      return { ok: false, error: shpjegoGabiminSupabase(error.message) };
+    }
+    const signOut = await dil();
+    if (!signOut.ok) {
+      return signOut;
+    }
+    return { ok: true, data: undefined };
+  } catch (error) {
+    return { ok: false, error: gabimiIPanjohur(error) };
+  }
+}
+
 export async function lexoSesioni(): Promise<RezultatiHyrjes<Session | null>> {
   try {
     const { data, error } = await supabase.auth.getSession();

@@ -1,10 +1,19 @@
 import { Link, router, type Href } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { dil } from '@/auth/hyrja';
+import { dil, fshiLlogarine } from '@/auth/hyrja';
+import { PRIVACY_POLICY_URL } from '@/config/legal';
 import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import GjendjaBosh from '@/components/GjendjaBosh';
 import Banner from '@/components/ui/Banner';
@@ -85,6 +94,7 @@ export default function ProfileScreen() {
 
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const handleSignOut = useCallback(async () => {
     setSigningOut(true);
@@ -104,6 +114,41 @@ export default function ProfileScreen() {
       { text: 'Dil', style: 'destructive', onPress: () => void handleSignOut() },
     ]);
   };
+
+  const handleDeleteAccount = useCallback(async () => {
+    setDeletingAccount(true);
+    try {
+      const result = await fshiLlogarine();
+      if (!result.ok) {
+        Alert.alert('Nuk u fshi llogaria', result.error);
+      }
+    } finally {
+      setDeletingAccount(false);
+    }
+  }, []);
+
+  const handleDeleteAccountPress = () => {
+    Alert.alert(
+      'Fshi llogarinë',
+      'Kjo do të fshijë përgjithmonë llogarinë tënde, profilin dhe të gjitha porositë e tua. Ky veprim nuk kthehet mbrapsht.',
+      [
+        { text: 'Anulo', style: 'cancel' },
+        {
+          text: 'Fshi llogarinë',
+          style: 'destructive',
+          onPress: () => void handleDeleteAccount(),
+        },
+      ]
+    );
+  };
+
+  const handlePrivacyPress = useCallback(async () => {
+    try {
+      await Linking.openURL(PRIVACY_POLICY_URL);
+    } catch {
+      Alert.alert('Nuk u hap lidhja', 'Politika e privatësisë nuk mund të hapet nga ky pajisje.');
+    }
+  }, []);
 
   if (authLoading) {
     return (
@@ -225,13 +270,25 @@ export default function ProfileScreen() {
             Porositë e mia
           </Link>
 
+          <Pressable onPress={() => void handlePrivacyPress()} accessibilityRole="link">
+            <Text style={[styles.link, { color: theme.primary }]}>Politika e privatësisë</Text>
+          </Pressable>
+
           <Button
             title={signingOut ? 'Duke dalë…' : 'Dil nga llogaria'}
             variant="outlineDanger"
             onPress={handleSignOutPress}
             loading={signingOut}
-            disabled={signingOut}
+            disabled={signingOut || deletingAccount}
             style={styles.signOutButton}
+          />
+
+          <Button
+            title={deletingAccount ? 'Duke fshirë…' : 'Fshi llogarinë'}
+            variant="danger"
+            onPress={handleDeleteAccountPress}
+            loading={deletingAccount}
+            disabled={signingOut || deletingAccount}
           />
       </EkraniMeTastiere>
     </SafeAreaView>
