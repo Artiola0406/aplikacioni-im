@@ -9,7 +9,7 @@ import { radius, spacing, useTheme } from '@/theme';
 
 function RootStack() {
   const theme = useTheme();
-  const { session, loading, error, riprovo } = useSesioni();
+  const { loading, error, riprovo } = useSesioni();
   const { isHydrated, hydrationError, retryHydration } = useCart();
 
   if (loading) {
