@@ -13,8 +13,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { EkraniListaMeTastiere } from '@/components/EkraniMeTastiere';
 import {
   Button,
@@ -45,8 +43,7 @@ export default function AdminProductsScreen() {
   const theme = useAppTheme();
   const { isConnected } = useNetworkState();
   const tabBarHeight = useBottomTabBarHeight();
-  const insets = useSafeAreaInsets();
-  const listBottomPadding = tabBarHeight + Math.max(insets.bottom, spacing.sm) + spacing.lg;
+  const listBottomPadding = tabBarHeight + spacing.lg;
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>([]);

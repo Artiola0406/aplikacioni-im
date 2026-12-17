@@ -2,7 +2,6 @@ import { router, useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
@@ -164,7 +163,7 @@ export default function AdminOrdersScreen() {
   );
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+    <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <View style={styles.container}>
         <View style={[styles.tabRow, { backgroundColor: theme.surfaceMuted }]}>
           {(Object.keys(TAB_LABELS) as OrdersTab[]).map(key => {
@@ -245,7 +244,7 @@ export default function AdminOrdersScreen() {
           />
         )}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 

@@ -1,7 +1,9 @@
-import { useCallback, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
-
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
+import {
+  MESAZH_TELEFON_I_PAVLEFSHEM,
+  pastroNumrinTelefonit,
+  validoNumrinEKosovesNgaTekst,
+} from '@/lib/telefoni-kosoves';
 import { supabase } from '@/lib/supabase';
 
 export type RestaurantSettings = {
@@ -16,6 +18,74 @@ export type RestaurantSettings = {
 export type RestaurantSettingsResult =
   | { ok: true; settings: RestaurantSettings }
   | { ok: false; message: string };
+
+export type RestaurantSettingsSaveInput = {
+  name: string;
+  phone: string;
+  address: string;
+  hours_text: string;
+};
+
+export type RestaurantSettingsSavePayload = {
+  name: string;
+  phone: string;
+  address: string;
+  hours_text: string;
+};
+
+export type RestaurantSettingsValidationResult =
+  | { ok: false; error: string }
+  | { ok: true; payload: RestaurantSettingsSavePayload };
+
+function mapRestaurantSettingsUpdateError(raw: string): string {
+  const normalized = raw.toUpperCase();
+  if (normalized.includes('RESTAURANT_UPDATE_FORBIDDEN')) {
+    return 'Nuk ke leje për këtë veprim.';
+  }
+  if (normalized.includes('SETTINGS_NOT_FOUND')) {
+    return 'Konfigurimi i restorantit nuk u gjet.';
+  }
+  if (normalized.includes('INVALID_NAME')) {
+    return 'Emri duhet të ketë të paktën 2 karaktere.';
+  }
+  if (normalized.includes('INVALID_PHONE')) {
+    return MESAZH_TELEFON_I_PAVLEFSHEM;
+  }
+  if (normalized.includes('INVALID_ADDRESS')) {
+    return 'Adresa duhet të ketë të paktën 5 karaktere.';
+  }
+  if (normalized.includes('INVALID_HOURS')) {
+    return 'Orari duhet të ketë të paktën 3 karaktere.';
+  }
+  return shpjegoGabiminSupabase(raw);
+}
+
+export function validateRestaurantSettingsSave(
+  input: RestaurantSettingsSaveInput
+): RestaurantSettingsValidationResult {
+  const name = input.name.trim();
+  const phone = pastroNumrinTelefonit(input.phone);
+  const address = input.address.trim();
+  const hours_text = input.hours_text.trim();
+
+  if (Array.from(name).length < 2) {
+    return { ok: false, error: 'Emri duhet të ketë të paktën 2 karaktere.' };
+  }
+  if (!validoNumrinEKosovesNgaTekst(phone)) {
+    return { ok: false, error: MESAZH_TELEFON_I_PAVLEFSHEM };
+  }
+  if (Array.from(address).length < 5) {
+    return { ok: false, error: 'Adresa duhet të ketë të paktën 5 karaktere.' };
+  }
+  if (Array.from(hours_text).length < 3) {
+    return { ok: false, error: 'Orari duhet të ketë të paktën 3 karaktere.' };
+  }
+
+  return {
+    ok: true,
+    payload: { name, phone, address, hours_text },
+  };
+}
 
 export async function getRestaurantSettings(): Promise<RestaurantSettingsResult> {
   const { data, error } = await supabase
@@ -33,6 +103,22 @@ export async function getRestaurantSettings(): Promise<RestaurantSettingsResult>
   return { ok: true, settings: data as RestaurantSettings };
 }
 
+export async function updateRestaurantSettings(
+  payload: RestaurantSettingsSavePayload
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { error } = await supabase.rpc('admin_update_restaurant_settings', {
+    p_name: payload.name,
+    p_phone: payload.phone,
+    p_address: payload.address,
+    p_hours_text: payload.hours_text,
+  });
+
+  if (error) {
+    return { ok: false, message: mapRestaurantSettingsUpdateError(error.message) };
+  }
+  return { ok: true };
+}
+
 export async function setRestaurantOpen(
   open: boolean
 ): Promise<{ ok: true } | { ok: false; message: string }> {
@@ -43,34 +129,4 @@ export async function setRestaurantOpen(
   return { ok: true };
 }
 
-export function useRestaurant() {
-  const [settings, setSettings] = useState<RestaurantSettings | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    const result = await getRestaurantSettings();
-    if (result.ok) {
-      setSettings(result.settings);
-    } else {
-      setSettings(null);
-      setError(result.message);
-    }
-    setLoading(false);
-  }, []);
-
-  const refetch = useCallback(() => {
-    void load();
-  }, [load]);
-
-  useFocusEffect(
-    useCallback(() => {
-      const timer = setTimeout(() => void load(), 0);
-      return () => clearTimeout(timer);
-    }, [load])
-  );
-
-  return { settings, loading, error, refetch };
-}
+export { useRestorantin, useRestaurant } from '@/hooks/use-restorantin';

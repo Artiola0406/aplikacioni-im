@@ -8,7 +8,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import ButoniDil from '@/auth/ButoniDil';
@@ -207,31 +206,31 @@ export default function CourierPanelScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+      <View style={[styles.safe, { backgroundColor: theme.background }]}>
         <View style={styles.container}>
           {heroCard}
           {tabRow}
           <LoadingState label="Po ngarkohen porositë…" />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (error && available.length === 0 && mine.length === 0) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+      <View style={[styles.safe, { backgroundColor: theme.background }]}>
         <View style={styles.container}>
           {heroCard}
           {tabRow}
           <ErrorState message={error} onRetry={() => void loadData(true)} />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (tab === 'available') {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+      <View style={[styles.safe, { backgroundColor: theme.background }]}>
         <FlatList
           data={available}
           keyExtractor={item => item.id}
@@ -267,12 +266,12 @@ export default function CourierPanelScreen() {
             </Card>
           )}
         />
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+    <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <FlatList
         data={mine}
         keyExtractor={item => item.id}
@@ -311,7 +310,7 @@ export default function CourierPanelScreen() {
           </Pressable>
         )}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

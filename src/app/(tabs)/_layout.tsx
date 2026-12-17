@@ -2,13 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect, Tabs } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
-import AppHeaderTitle from '@/components/ui/AppHeaderTitle';
 import { useCart } from '@/context/cart-context';
 import { useProfile } from '@/hooks/use-profile';
-import { spacing, useTheme } from '@/theme';
+import { TAB_BAR_ICON_SIZE, useCompactChrome } from '@/navigation/useCompactChrome';
 
 export default function TabsLayout() {
-  const theme = useTheme();
+  const { tabScreenOptions, theme } = useCompactChrome();
   const { itemCount } = useCart();
   const { isCourier, loading: profileLoading } = useProfile();
 
@@ -25,28 +24,13 @@ export default function TabsLayout() {
   }
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: true,
-        headerTitle: () => <AppHeaderTitle logoSize={40} />,
-        headerTitleAlign: 'left',
-        headerStyle: { backgroundColor: theme.background },
-        headerTintColor: theme.text,
-        headerShadowVisible: false,
-        tabBarStyle: {
-          backgroundColor: theme.surface,
-          borderTopColor: theme.border,
-        },
-        tabBarActiveTintColor: theme.primary,
-        tabBarInactiveTintColor: theme.textSecondary,
-        tabBarLabelStyle: { marginBottom: spacing.xxs },
-        tabBarShowLabel: true,
-      }}
-    >
+    <Tabs screenOptions={tabScreenOptions}>
       <Tabs.Screen
         name="home"
         options={{
-          tabBarIcon: ({ color, size }) => <Ionicons name="home" size={size} color={typeof color === 'string' ? color : theme.primary} />,
+          tabBarIcon: ({ color }) => (
+            <Ionicons name="home" size={TAB_BAR_ICON_SIZE} color={typeof color === 'string' ? color : theme.primary} />
+          ),
           title: 'Menyja',
           tabBarLabel: 'Menyja',
           tabBarAccessibilityLabel: 'Menyja',
@@ -55,7 +39,9 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="offers"
         options={{
-          tabBarIcon: ({ color, size }) => <Ionicons name="pricetag" size={size} color={typeof color === 'string' ? color : theme.primary} />,
+          tabBarIcon: ({ color }) => (
+            <Ionicons name="pricetag" size={TAB_BAR_ICON_SIZE} color={typeof color === 'string' ? color : theme.primary} />
+          ),
           title: 'Ofertat',
           tabBarLabel: 'Ofertat',
           tabBarAccessibilityLabel: 'Ofertat',
@@ -64,7 +50,9 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="cart"
         options={{
-          tabBarIcon: ({ color, size }) => <Ionicons name="cart" size={size} color={typeof color === 'string' ? color : theme.primary} />,
+          tabBarIcon: ({ color }) => (
+            <Ionicons name="cart" size={TAB_BAR_ICON_SIZE} color={typeof color === 'string' ? color : theme.primary} />
+          ),
           title: 'Shporta',
           tabBarLabel: 'Shporta',
           tabBarBadge: itemCount > 0 ? itemCount : undefined,
@@ -75,7 +63,13 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="orders"
         options={{
-          tabBarIcon: ({ color, size }) => <Ionicons name="receipt-outline" size={size} color={typeof color === 'string' ? color : theme.textSecondary} />,
+          tabBarIcon: ({ color }) => (
+            <Ionicons
+              name="receipt-outline"
+              size={TAB_BAR_ICON_SIZE}
+              color={typeof color === 'string' ? color : theme.textSecondary}
+            />
+          ),
           title: 'Porositë',
           tabBarLabel: 'Porositë',
           tabBarAccessibilityLabel: 'Porositë',
@@ -84,7 +78,9 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          tabBarIcon: ({ color, size }) => <Ionicons name="person" size={size} color={typeof color === 'string' ? color : theme.primary} />,
+          tabBarIcon: ({ color }) => (
+            <Ionicons name="person" size={TAB_BAR_ICON_SIZE} color={typeof color === 'string' ? color : theme.primary} />
+          ),
           title: 'Profili',
           tabBarLabel: 'Profili',
           tabBarAccessibilityLabel: 'Profili',

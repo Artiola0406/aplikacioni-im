@@ -3,12 +3,13 @@ import { ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/context/auth-context';
-import AppHeaderTitle from '@/components/ui/AppHeaderTitle';
 import { useProfile } from '@/hooks/use-profile';
+import { useCompactChrome } from '@/navigation/useCompactChrome';
 import { useTheme } from '@/theme';
 
 export default function CourierLayout() {
   const theme = useTheme();
+  const { stackBrandHeaderOptions } = useCompactChrome();
   const { isAuthenticated, loading: authLoading } = useAuth();
   const { isCourier, loading: profileLoading } = useProfile();
 
@@ -42,10 +43,8 @@ export default function CourierLayout() {
       <Stack.Screen
         name="order/[id]"
         options={{
-          headerShown: true,
+          ...stackBrandHeaderOptions,
           title: 'Porosia',
-          headerTitle: () => <AppHeaderTitle logoSize={38} />,
-          headerTitleAlign: 'left',
         }}
       />
     </Stack>

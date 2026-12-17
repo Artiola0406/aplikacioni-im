@@ -10,8 +10,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
 import { EkraniListaMeTastiere } from '@/components/EkraniMeTastiere';
 import { EmptyState, ErrorState, OfflineBanner } from '@/components/ui';
 import FloatingCartBar from '@/components/FloatingCartBar';
@@ -21,7 +19,7 @@ import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { supabase } from '@/lib/supabase';
-import { useRestaurant } from '@/lib/restaurant';
+import { useRestorantin } from '@/hooks/use-restorantin';
 import { radius, spacing, useAppTheme } from '@/theme';
 import type { Product } from '@/types';
 import { productListSelect, productRowToMenuItem, type ProductRow } from '@/types/product';
@@ -40,7 +38,7 @@ export default function HomeScreen() {
 
   const { addItem, subtotalCents, itemCount } = useCart();
   const { isConnected, refresh: refreshNetwork } = useNetworkState();
-  const { settings: restaurantSettings } = useRestaurant();
+  const { settings: restaurantSettings } = useRestorantin();
 
   const [reloadTick, setReloadTick] = useState(0);
 
@@ -114,7 +112,7 @@ export default function HomeScreen() {
 
   if (!isConnected && !loading && products.length === 0) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+      <View style={[styles.safe, { backgroundColor: theme.background }]}>
         <View style={styles.offlineOnly}>
           <OfflineBanner forceShow />
           <ErrorState
@@ -126,13 +124,13 @@ export default function HomeScreen() {
             }}
           />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (loading && products.length === 0) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+      <View style={[styles.safe, { backgroundColor: theme.background }]}>
         <View style={styles.skeletonGrid}>
           {Array.from({ length: 6 }).map((_, i) => (
             <View key={i} style={styles.gridCell}>
@@ -140,17 +138,17 @@ export default function HomeScreen() {
             </View>
           ))}
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (error && products.length === 0) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+      <View style={[styles.safe, { backgroundColor: theme.background }]}>
         <View style={styles.offlineOnly}>
           <ErrorState message={error} onRetry={refetchProducts} />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
@@ -213,7 +211,7 @@ export default function HomeScreen() {
   );
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['top']}>
+    <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <EkraniListaMeTastiere style={styles.flex}>
       <FlatList
         data={visibleProducts}
@@ -259,7 +257,7 @@ export default function HomeScreen() {
           onPress={() => router.push('/(tabs)/cart')}
         />
       ) : null}
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -269,17 +267,6 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: spacing.screen,
     paddingBottom: 130,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginTop: spacing.sm,
-    marginBottom: spacing.lg,
-  },
-  appTitle: {
-    fontSize: 26,
-    fontWeight: '800',
   },
   search: {
     borderRadius: radius.lg,

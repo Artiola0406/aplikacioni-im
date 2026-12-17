@@ -2,7 +2,6 @@ import { useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useState } from 'react';
 import { Alert, FlatList, Linking, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EkraniListaMeTastiere } from '@/components/EkraniMeTastiere';
 import { Button, Card, EmptyState, ErrorState, Input, LoadingState } from '@/components/ui';
@@ -392,7 +391,7 @@ export default function AdminCouriersScreen() {
   );
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+    <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <EkraniListaMeTastiere style={styles.container}>
         {loading ? (
           <LoadingState label="Po ngarkohen korrierët..." />
@@ -407,7 +406,7 @@ export default function AdminCouriersScreen() {
             keyExtractor={item => item.id}
             contentContainerStyle={[
               styles.list,
-              { paddingBottom: tabBarHeight + spacing.lg + spacing.xxl },
+              { paddingBottom: tabBarHeight + spacing.lg },
             ]}
             ListHeaderComponent={listHeader}
             keyboardShouldPersistTaps="handled"
@@ -435,7 +434,7 @@ export default function AdminCouriersScreen() {
           />
         )}
       </EkraniListaMeTastiere>
-    </SafeAreaView>
+    </View>
   );
 }
 

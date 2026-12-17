@@ -14,12 +14,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import { useAuth } from '@/context/auth-context';
+import { useProfile } from '@/hooks/use-profile';
 import { useCart } from '@/context/cart-context';
 import GjendjaBosh from '@/components/GjendjaBosh';
 import Banner from '@/components/ui/Banner';
 import { MINIMUM_ORDER_CENTS, RESTAURANT } from '@/config/restaurant';
 import { useNetworkState } from '@/hooks/use-network-state';
-import { useRestaurant } from '@/lib/restaurant';
+import { useRestorantin } from '@/hooks/use-restorantin';
 import { formatEuro } from '@/lib';
 import { createOrderFromCart } from '@/lib/orders';
 import { supabase } from '@/lib/supabase';
@@ -32,6 +33,16 @@ import { radius, spacing, useTheme } from '@/theme';
 import { effectivePriceCents, type FulfillmentType } from '@/types';
 
 type CheckoutField = 'name' | 'phone' | 'address';
+
+type CheckoutFieldOverrides = Partial<Record<CheckoutField, string>>;
+
+function resolveCheckoutField(
+  override: string | undefined,
+  fromProfile: string | null | undefined
+): string {
+  if (override !== undefined) return override;
+  return fromProfile?.trim() ?? '';
+}
 
 function createIdempotencyKey(): string {
   const cryptoApi = globalThis.crypto;
@@ -77,19 +88,28 @@ function friendlyOrderError(message: string): string {
 
 export default function CheckoutScreen() {
   const { isAuthenticated, loading: authLoading, user } = useAuth();
+  const { profile, loading: profileLoading, refresh: refreshProfile, patchProfile } = useProfile();
   const { items, clearCart, subtotalCents, isHydrated } = useCart();
   const { isConnected } = useNetworkState();
-  const restaurant = useRestaurant();
+  const restaurant = useRestorantin();
   const theme = useTheme();
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
+  const [fieldOverrides, setFieldOverrides] = useState<CheckoutFieldOverrides>({});
+  const profileUserId = user?.id ?? null;
+  const [overridesUserId, setOverridesUserId] = useState(profileUserId);
+  if (profileUserId !== overridesUserId) {
+    setOverridesUserId(profileUserId);
+    setFieldOverrides({});
+  }
+
+  const name = resolveCheckoutField(fieldOverrides.name, profile?.full_name);
+  const phone = resolveCheckoutField(fieldOverrides.phone, profile?.phone);
+  const address = resolveCheckoutField(fieldOverrides.address, profile?.default_address);
+
   const [instructions, setInstructions] = useState('');
   const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>('delivery');
   const [saveAddress, setSaveAddress] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [profileNotice, setProfileNotice] = useState<string | null>(null);
   const [touched, setTouched] = useState<Record<CheckoutField, boolean>>({
     name: false,
     phone: false,
@@ -133,41 +153,11 @@ export default function CheckoutScreen() {
     validoNumrinEKosoves(phoneDigits) &&
     (fulfillmentType === 'pickup' || Array.from(address.trim()).length >= 5);
 
-  useEffect(() => {
-    if (!user) return;
-    let active = true;
-    const userId = user.id;
-
-    async function loadProfile() {
-      try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('full_name, phone, default_address')
-          .eq('id', userId)
-          .maybeSingle();
-
-        if (!active) return;
-        if (error) {
-          setProfileNotice('Të dhënat e profilit nuk u ngarkuan. Mund t’i plotësosh vetë.');
-          return;
-        }
-
-        if (!data) return;
-        setName(current => (current.trim() ? current : data.full_name?.trim() ?? ''));
-        setPhone(current => (current.trim() ? current : data.phone?.trim() ?? ''));
-        setAddress(current => (current.trim() ? current : data.default_address?.trim() ?? ''));
-      } catch {
-        if (active) {
-          setProfileNotice('Të dhënat e profilit nuk u ngarkuan. Mund t’i plotësosh vetë.');
-        }
-      }
-    }
-
-    void loadProfile();
-    return () => {
-      active = false;
-    };
-  }, [user]);
+  const profileNotice = useMemo(() => {
+    if (!user || profileLoading) return null;
+    if (!profile) return 'Të dhënat e profilit nuk u ngarkuan. Mund t’i plotësosh vetë.';
+    return null;
+  }, [user, profile, profileLoading]);
 
   const markTouched = (field: CheckoutField) => {
     setTouched(current => ({ ...current, [field]: true }));
@@ -225,11 +215,16 @@ export default function CheckoutScreen() {
       let addressSaveFailed = false;
       if (saveAddress && fulfillmentType === 'delivery' && user) {
         try {
+          const trimmedAddress = address.trim();
           const { error } = await supabase
             .from('profiles')
-            .update({ default_address: address.trim() })
+            .update({ default_address: trimmedAddress })
             .eq('id', user.id);
           addressSaveFailed = error !== null;
+          if (!addressSaveFailed) {
+            patchProfile({ default_address: trimmedAddress });
+            refreshProfile();
+          }
         } catch {
           addressSaveFailed = true;
         }
@@ -396,6 +391,32 @@ export default function CheckoutScreen() {
                 </View>
               </View>
 
+              {fulfillmentType === 'pickup' && restaurant.settings ? (
+                <View style={[styles.sectionCard, { backgroundColor: theme.surface }]}>
+                  <Text style={[styles.sectionTitle, { color: theme.text }]}>
+                    Marrja në lokal
+                  </Text>
+                  <Text style={[styles.pickupLine, { color: theme.text }]}>
+                    {restaurant.settings.name}
+                  </Text>
+                  {restaurant.settings.address?.trim() ? (
+                    <Text style={[styles.pickupLine, { color: theme.textSecondary }]}>
+                      {restaurant.settings.address.trim()}
+                    </Text>
+                  ) : null}
+                  {restaurant.settings.phone?.trim() ? (
+                    <Text style={[styles.pickupLine, { color: theme.textSecondary }]}>
+                      Tel: {restaurant.settings.phone.trim()}
+                    </Text>
+                  ) : null}
+                  {restaurant.settings.hours_text?.trim() ? (
+                    <Text style={[styles.pickupLine, { color: theme.textSecondary }]}>
+                      Orari: {restaurant.settings.hours_text.trim()}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
+
               <View style={[styles.sectionCard, { backgroundColor: theme.surface }]}>
                 <Text style={[styles.sectionTitle, { color: theme.text }]}>Pagesa</Text>
                 <View
@@ -420,7 +441,7 @@ export default function CheckoutScreen() {
                     accessibilityLabel="Emri i plotë"
                     value={name}
                     onChangeText={value => {
-                      setName(value);
+                      setFieldOverrides(current => ({ ...current, name: value }));
                       setFormError(null);
                     }}
                     onBlur={() => markTouched('name')}
@@ -438,7 +459,10 @@ export default function CheckoutScreen() {
                     accessibilityLabel="Telefoni"
                     value={phone}
                     onChangeText={value => {
-                      setPhone(pastroNumrinTelefonit(value));
+                      setFieldOverrides(current => ({
+                        ...current,
+                        phone: pastroNumrinTelefonit(value),
+                      }));
                       setFormError(null);
                     }}
                     onBlur={() => markTouched('phone')}
@@ -460,7 +484,7 @@ export default function CheckoutScreen() {
                         accessibilityLabel="Adresa e dorëzimit"
                         value={address}
                         onChangeText={value => {
-                          setAddress(value);
+                          setFieldOverrides(current => ({ ...current, address: value }));
                           setFormError(null);
                         }}
                         onBlur={() => markTouched('address')}
@@ -559,8 +583,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.sm,
   },
   backButton: {
     width: 40,
@@ -574,6 +598,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: 140 },
   sectionCard: { borderRadius: radius.large, padding: spacing.md, marginBottom: spacing.md },
   sectionTitle: { fontSize: 17, fontWeight: '800', marginBottom: spacing.md },
+  pickupLine: { fontSize: 15, lineHeight: 22, marginBottom: spacing.xs },
   fulfillmentOptions: { flexDirection: 'row', gap: spacing.sm },
   fulfillmentOption: {
     flex: 1,

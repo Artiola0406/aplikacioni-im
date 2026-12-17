@@ -10,7 +10,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { dil, fshiLlogarine } from '@/auth/hyrja';
 import { PRIVACY_POLICY_URL } from '@/config/legal';
@@ -29,7 +28,12 @@ import {
   useProfile,
   validateProfileSave,
 } from '@/hooks/use-profile';
-import { useRestaurant } from '@/lib/restaurant';
+import { useRestorantin } from '@/hooks/use-restorantin';
+import {
+  validateRestaurantSettingsSave,
+  type RestaurantSettings,
+  type RestaurantSettingsSaveInput,
+} from '@/lib/restaurant';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
 type DraftFields = {
@@ -90,9 +94,10 @@ export default function ProfileScreen() {
     refresh,
     saveProfile,
   } = useProfile();
-  const restaurant = useRestaurant();
+  const restaurant = useRestorantin();
 
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [restaurantSuccessMessage, setRestaurantSuccessMessage] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
 
@@ -152,17 +157,17 @@ export default function ProfileScreen() {
 
   if (authLoading) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <View style={styles.loadingWrap}>
           <ActivityIndicator size="large" color={theme.primary} />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <View style={[styles.container, { paddingBottom: tabBarHeight + spacing.md }]}>
           <Text style={[styles.title, { color: theme.text }]}>Profili</Text>
           <GjendjaBosh
@@ -176,14 +181,14 @@ export default function ProfileScreen() {
             Nuk ke llogari? Regjistrohu
           </Link>
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   const restaurantPlaceholder = 'Nuk është shtuar';
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+    <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <EkraniMeTastiere
         style={styles.flex}
         extraBottomInset={tabBarHeight + spacing.lg}
@@ -217,35 +222,65 @@ export default function ProfileScreen() {
             </>
           ) : null}
 
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>Restoranti</Text>
-          {restaurant.loading ? (
-            <View style={styles.sectionLoading}>
-              <ActivityIndicator size="small" color={theme.primary} />
-              <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-                Duke ngarkuar…
+          {!profileLoading && isAdmin ? (
+            <>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>
+                Të dhënat e restorantit
               </Text>
-            </View>
-          ) : restaurant.error ? (
-            <ErrorState message={restaurant.error} onRetry={restaurant.refetch} />
+              {restaurantSuccessMessage ? <Banner message={restaurantSuccessMessage} /> : null}
+              {restaurant.loading ? (
+                <View style={styles.sectionLoading}>
+                  <ActivityIndicator size="small" color={theme.primary} />
+                  <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
+                    Duke ngarkuar…
+                  </Text>
+                </View>
+              ) : restaurant.error ? (
+                <ErrorState message={restaurant.error} onRetry={restaurant.refetch} />
+              ) : restaurant.settings ? (
+                <RestaurantSettingsEditCard
+                  key={restaurantSettingsFormKey(restaurant.settings)}
+                  settings={restaurant.settings}
+                  saving={restaurant.saving}
+                  saveSettings={restaurant.saveSettings}
+                  onClearSuccess={() => setRestaurantSuccessMessage(null)}
+                  onSaveSuccess={() => setRestaurantSuccessMessage('Të dhënat e restorantit u ruajtën.')}
+                />
+              ) : null}
+            </>
           ) : (
-            <Card style={styles.card}>
-              <ProfileInfoRow
-                label="Emri"
-                value={restaurant.settings?.name ?? restaurantPlaceholder}
-              />
-              <ProfileInfoRow
-                label="Telefoni"
-                value={restaurant.settings?.phone?.trim() || restaurantPlaceholder}
-              />
-              <ProfileInfoRow
-                label="Adresa"
-                value={restaurant.settings?.address?.trim() || restaurantPlaceholder}
-              />
-              <ProfileInfoRow
-                label="Orari"
-                value={restaurant.settings?.hours_text?.trim() || restaurantPlaceholder}
-              />
-            </Card>
+            <>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>Restoranti</Text>
+              {restaurant.loading ? (
+                <View style={styles.sectionLoading}>
+                  <ActivityIndicator size="small" color={theme.primary} />
+                  <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
+                    Duke ngarkuar…
+                  </Text>
+                </View>
+              ) : restaurant.error ? (
+                <ErrorState message={restaurant.error} onRetry={restaurant.refetch} />
+              ) : (
+                <Card style={styles.card}>
+                  <ProfileInfoRow
+                    label="Emri"
+                    value={restaurant.settings?.name ?? restaurantPlaceholder}
+                  />
+                  <ProfileInfoRow
+                    label="Telefoni"
+                    value={restaurant.settings?.phone?.trim() || restaurantPlaceholder}
+                  />
+                  <ProfileInfoRow
+                    label="Adresa"
+                    value={restaurant.settings?.address?.trim() || restaurantPlaceholder}
+                  />
+                  <ProfileInfoRow
+                    label="Orari"
+                    value={restaurant.settings?.hours_text?.trim() || restaurantPlaceholder}
+                  />
+                </Card>
+              )}
+            </>
           )}
 
           {!profileLoading && isAdmin ? (
@@ -291,7 +326,7 @@ export default function ProfileScreen() {
             disabled={signingOut || deletingAccount}
           />
       </EkraniMeTastiere>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -348,7 +383,7 @@ function ProfileEditCard({
     }
     const message = validation.error;
     if (message.includes('Emri')) errors.fullName = message;
-    else if (message.includes('Telefon')) errors.phone = message;
+    else if (message.includes('Telefon') || message.includes('Numri')) errors.phone = message;
     else if (message.includes('Adres')) errors.defaultAddress = message;
     return errors;
   }, [validation]);
@@ -470,6 +505,188 @@ function ProfileInfoRow({ label, value }: { label: string; value: string }) {
       <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>{label}</Text>
       <Text style={[styles.infoValue, { color: theme.text }]}>{value}</Text>
     </View>
+  );
+}
+
+type RestaurantDraftFields = {
+  name: string;
+  phone: string;
+  address: string;
+  hoursText: string;
+};
+
+type RestaurantFieldKey = keyof RestaurantDraftFields;
+
+function restaurantDraftFromSettings(settings: RestaurantSettings): RestaurantDraftFields {
+  return {
+    name: settings.name?.trim() ?? '',
+    phone: settings.phone?.trim() ?? '',
+    address: settings.address?.trim() ?? '',
+    hoursText: settings.hours_text?.trim() ?? '',
+  };
+}
+
+function restaurantDraftsEqual(a: RestaurantDraftFields, b: RestaurantDraftFields): boolean {
+  return (
+    a.name.trim() === b.name.trim() &&
+    a.phone.trim() === b.phone.trim() &&
+    a.address.trim() === b.address.trim() &&
+    a.hoursText.trim() === b.hoursText.trim()
+  );
+}
+
+function restaurantSettingsFormKey(settings: RestaurantSettings): string {
+  return `${settings.id}:${settings.name}:${settings.phone ?? ''}:${settings.address ?? ''}:${settings.hours_text ?? ''}`;
+}
+
+type RestaurantSettingsEditCardProps = {
+  settings: RestaurantSettings;
+  saving: boolean;
+  saveSettings: (
+    input: RestaurantSettingsSaveInput
+  ) => Promise<{ ok: true } | { ok: false; error: string }>;
+  onSaveSuccess: () => void;
+  onClearSuccess: () => void;
+};
+
+function RestaurantSettingsEditCard({
+  settings,
+  saving,
+  saveSettings,
+  onSaveSuccess,
+  onClearSuccess,
+}: RestaurantSettingsEditCardProps) {
+  const initialDraft = restaurantDraftFromSettings(settings);
+  const [draft, setDraft] = useState<RestaurantDraftFields>(initialDraft);
+  const [baseline, setBaseline] = useState<RestaurantDraftFields>(initialDraft);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [touched, setTouched] = useState<Record<RestaurantFieldKey, boolean>>({
+    name: false,
+    phone: false,
+    address: false,
+    hoursText: false,
+  });
+
+  const validation = useMemo(
+    () =>
+      validateRestaurantSettingsSave({
+        name: draft.name,
+        phone: draft.phone,
+        address: draft.address,
+        hours_text: draft.hoursText,
+      }),
+    [draft]
+  );
+
+  const fieldErrors = useMemo(() => {
+    const errors: Record<RestaurantFieldKey, string | undefined> = {
+      name: undefined,
+      phone: undefined,
+      address: undefined,
+      hoursText: undefined,
+    };
+    if (validation.ok) return errors;
+    const message = validation.error;
+    if (message.includes('Emri')) errors.name = message;
+    else if (message.includes('Telefon') || message.includes('shifra')) errors.phone = message;
+    else if (message.includes('Adres')) errors.address = message;
+    else if (message.includes('Orari')) errors.hoursText = message;
+    return errors;
+  }, [validation]);
+
+  const showFieldError = (field: RestaurantFieldKey) =>
+    touched[field] || saveError !== null ? fieldErrors[field] : undefined;
+
+  const isDirty = !restaurantDraftsEqual(draft, baseline);
+  const canSave = isDirty && validation.ok && !saving;
+
+  const markTouched = (field: RestaurantFieldKey) => {
+    setTouched(current => ({ ...current, [field]: true }));
+  };
+
+  const updateField = (field: RestaurantFieldKey, value: string) => {
+    onClearSuccess();
+    setSaveError(null);
+    setDraft(current => ({ ...current, [field]: value }));
+  };
+
+  const handleSave = async () => {
+    setTouched({ name: true, phone: true, address: true, hoursText: true });
+    setSaveError(null);
+    onClearSuccess();
+
+    const result = await saveSettings({
+      name: draft.name,
+      phone: draft.phone,
+      address: draft.address,
+      hours_text: draft.hoursText,
+    });
+
+    if (!result.ok) {
+      setSaveError(result.error);
+      return;
+    }
+
+    const next = restaurantDraftFromSettings({
+      ...settings,
+      name: draft.name.trim(),
+      phone: draft.phone.trim(),
+      address: draft.address.trim(),
+      hours_text: draft.hoursText.trim(),
+    });
+    setBaseline(next);
+    onSaveSuccess();
+  };
+
+  return (
+    <Card style={styles.card}>
+      {saveError ? <Banner message={saveError} variant="error" /> : null}
+
+      <Input
+        label="Emri i restorantit"
+        value={draft.name}
+        onChangeText={value => updateField('name', value)}
+        onBlur={() => markTouched('name')}
+        error={showFieldError('name')}
+        autoCapitalize="words"
+      />
+
+      <PhoneInput
+        label="Telefoni i restorantit"
+        value={draft.phone}
+        onChangeText={value => updateField('phone', value)}
+        onBlur={() => markTouched('phone')}
+        error={showFieldError('phone')}
+        placeholder="044123456"
+      />
+
+      <Input
+        label="Adresa"
+        value={draft.address}
+        onChangeText={value => updateField('address', value)}
+        onBlur={() => markTouched('address')}
+        error={showFieldError('address')}
+        multiline
+        numberOfLines={3}
+        inputStyle={styles.addressInput}
+      />
+
+      <Input
+        label="Orari"
+        value={draft.hoursText}
+        onChangeText={value => updateField('hoursText', value)}
+        onBlur={() => markTouched('hoursText')}
+        error={showFieldError('hoursText')}
+        placeholder="09:00 - 23:00"
+      />
+
+      <Button
+        title="Ruaj"
+        onPress={() => void handleSave()}
+        disabled={!canSave}
+        loading={saving}
+      />
+    </Card>
   );
 }
 
