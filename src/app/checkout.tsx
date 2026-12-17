@@ -19,7 +19,7 @@ import GjendjaBosh from '@/components/GjendjaBosh';
 import Banner from '@/components/ui/Banner';
 import { MINIMUM_ORDER_CENTS, RESTAURANT } from '@/config/restaurant';
 import { useNetworkState } from '@/hooks/use-network-state';
-import { useRestaurant } from '@/lib/restaurant';
+import { useRestorantin } from '@/hooks/use-restorantin';
 import { formatEuro } from '@/lib';
 import { createOrderFromCart } from '@/lib/orders';
 import { supabase } from '@/lib/supabase';
@@ -79,7 +79,7 @@ export default function CheckoutScreen() {
   const { isAuthenticated, loading: authLoading, user } = useAuth();
   const { items, clearCart, subtotalCents, isHydrated } = useCart();
   const { isConnected } = useNetworkState();
-  const restaurant = useRestaurant();
+  const restaurant = useRestorantin();
   const theme = useTheme();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -396,6 +396,32 @@ export default function CheckoutScreen() {
                 </View>
               </View>
 
+              {fulfillmentType === 'pickup' && restaurant.settings ? (
+                <View style={[styles.sectionCard, { backgroundColor: theme.surface }]}>
+                  <Text style={[styles.sectionTitle, { color: theme.text }]}>
+                    Marrja në lokal
+                  </Text>
+                  <Text style={[styles.pickupLine, { color: theme.text }]}>
+                    {restaurant.settings.name}
+                  </Text>
+                  {restaurant.settings.address?.trim() ? (
+                    <Text style={[styles.pickupLine, { color: theme.textSecondary }]}>
+                      {restaurant.settings.address.trim()}
+                    </Text>
+                  ) : null}
+                  {restaurant.settings.phone?.trim() ? (
+                    <Text style={[styles.pickupLine, { color: theme.textSecondary }]}>
+                      Tel: {restaurant.settings.phone.trim()}
+                    </Text>
+                  ) : null}
+                  {restaurant.settings.hours_text?.trim() ? (
+                    <Text style={[styles.pickupLine, { color: theme.textSecondary }]}>
+                      Orari: {restaurant.settings.hours_text.trim()}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
+
               <View style={[styles.sectionCard, { backgroundColor: theme.surface }]}>
                 <Text style={[styles.sectionTitle, { color: theme.text }]}>Pagesa</Text>
                 <View
@@ -574,6 +600,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: 140 },
   sectionCard: { borderRadius: radius.large, padding: spacing.md, marginBottom: spacing.md },
   sectionTitle: { fontSize: 17, fontWeight: '800', marginBottom: spacing.md },
+  pickupLine: { fontSize: 15, lineHeight: 22, marginBottom: spacing.xs },
   fulfillmentOptions: { flexDirection: 'row', gap: spacing.sm },
   fulfillmentOption: {
     flex: 1,

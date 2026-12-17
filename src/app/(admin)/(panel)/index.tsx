@@ -3,12 +3,14 @@ import { useCallback, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
+import { useRestorantin } from '@/hooks/use-restorantin';
 import { getRestaurantSettings, setRestaurantOpen } from '@/lib/restaurant';
 import { supabase } from '@/lib/supabase';
 import { spacing, typography, useTheme } from '@/theme';
 
 export default function AdminDashboardScreen() {
   const theme = useTheme();
+  const { patchSettings } = useRestorantin();
   const [counts, setCounts] = useState<{ products: number; pendingOrders: number } | null>(null);
   const [isOpen, setIsOpen] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
@@ -71,8 +73,9 @@ export default function AdminDashboardScreen() {
         return;
       }
       setIsOpen(open);
+      patchSettings({ is_open: open });
     },
-    []
+    [patchSettings]
   );
 
   const onToggleRestaurant = useCallback(() => {

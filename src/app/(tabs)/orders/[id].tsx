@@ -15,7 +15,7 @@ import {
   getStatusLabel,
 } from '@/lib/order-status';
 import { cancelMyOrder, getOrder } from '@/lib/orders';
-import { getRestaurantSettings, type RestaurantSettings } from '@/lib/restaurant';
+import { useRestorantin } from '@/hooks/use-restorantin';
 import { supabase } from '@/lib/supabase';
 import { spacing, typography, useTheme } from '@/theme';
 import type { OrderItemRow, OrderRow } from '@/types';
@@ -31,7 +31,7 @@ export default function CustomerOrderDetailScreen() {
   const id = normalizeId(idParam);
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [items, setItems] = useState<OrderItemRow[]>([]);
-  const [restaurant, setRestaurant] = useState<RestaurantSettings | null>(null);
+  const { settings: restaurant } = useRestorantin();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -57,25 +57,19 @@ export default function CustomerOrderDetailScreen() {
     setItems(result.items);
   }, [id]);
 
-  const loadRestaurant = useCallback(async () => {
-    const result = await getRestaurantSettings();
-    if (!mountedRef.current) return;
-    if (result.ok) setRestaurant(result.settings);
-  }, []);
-
   useFocusEffect(
     useCallback(() => {
       mountedRef.current = true;
       setLoading(true);
       void (async () => {
-        await Promise.all([loadOrder(), loadRestaurant()]);
+        await loadOrder();
         if (mountedRef.current) setLoading(false);
       })();
       return () => {
         mountedRef.current = false;
         requestGenRef.current += 1;
       };
-    }, [loadOrder, loadRestaurant])
+    }, [loadOrder])
   );
 
   useEffect(() => {

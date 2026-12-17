@@ -1,11 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import AppLogo from '@/components/ui/AppLogo';
+import { useRestorantin } from '@/hooks/use-restorantin';
 import { spacing, typography, useTheme } from '@/theme';
 
 export const COMPACT_HEADER_LOGO_SIZE = 34;
-
-const APP_NAME = 'Porosia';
 
 type Props = {
   logoSize?: number;
@@ -13,11 +12,14 @@ type Props = {
 
 export default function AppHeaderTitle({ logoSize = COMPACT_HEADER_LOGO_SIZE }: Props) {
   const theme = useTheme();
+  const { settings, loading } = useRestorantin();
+  const displayName = settings?.name?.trim() || (loading ? '…' : '');
+
   return (
     <View style={styles.row}>
       <AppLogo size={logoSize} />
       <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
-        {APP_NAME}
+        {displayName}
       </Text>
     </View>
   );

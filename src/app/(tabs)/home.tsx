@@ -19,7 +19,7 @@ import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { supabase } from '@/lib/supabase';
-import { useRestaurant } from '@/lib/restaurant';
+import { useRestorantin } from '@/hooks/use-restorantin';
 import { radius, spacing, useAppTheme } from '@/theme';
 import type { Product } from '@/types';
 import { productListSelect, productRowToMenuItem, type ProductRow } from '@/types/product';
@@ -38,7 +38,7 @@ export default function HomeScreen() {
 
   const { addItem, subtotalCents, itemCount } = useCart();
   const { isConnected, refresh: refreshNetwork } = useNetworkState();
-  const { settings: restaurantSettings } = useRestaurant();
+  const { settings: restaurantSettings } = useRestorantin();
 
   const [reloadTick, setReloadTick] = useState(0);
 
