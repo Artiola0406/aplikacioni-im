@@ -5,6 +5,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { SesioniProvider, useSesioni } from '@/auth/sesioni';
 import { OrderStatusToastProvider } from '@/components/OrderStatusToastProvider';
 import { CartProvider, useCart } from '@/context/cart-context';
+import { ProfileProvider } from '@/context/profile-context';
 import { RestaurantSettingsProvider } from '@/context/restaurant-settings-context';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -74,13 +75,15 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <SesioniProvider>
-        <RestaurantSettingsProvider>
-          <CartProvider>
-            <OrderStatusToastProvider>
-              <RootStack />
-            </OrderStatusToastProvider>
-          </CartProvider>
-        </RestaurantSettingsProvider>
+        <ProfileProvider>
+          <RestaurantSettingsProvider>
+            <CartProvider>
+              <OrderStatusToastProvider>
+                <RootStack />
+              </OrderStatusToastProvider>
+            </CartProvider>
+          </RestaurantSettingsProvider>
+        </ProfileProvider>
       </SesioniProvider>
     </SafeAreaProvider>
   );

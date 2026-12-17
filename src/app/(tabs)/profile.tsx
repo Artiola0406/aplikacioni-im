@@ -325,7 +325,7 @@ function ProfileEditCard({
     }
     const message = validation.error;
     if (message.includes('Emri')) errors.fullName = message;
-    else if (message.includes('Telefon')) errors.phone = message;
+    else if (message.includes('Telefon') || message.includes('Numri')) errors.phone = message;
     else if (message.includes('Adres')) errors.defaultAddress = message;
     return errors;
   }, [validation]);
