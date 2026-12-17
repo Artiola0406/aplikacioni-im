@@ -309,22 +309,44 @@ export default function ProfileScreen() {
             <Text style={[styles.link, { color: theme.primary }]}>Politika e privatësisë</Text>
           </Pressable>
 
-          <Button
-            title={signingOut ? 'Duke dalë…' : 'Dil nga llogaria'}
-            variant="outlineDanger"
-            onPress={handleSignOutPress}
-            loading={signingOut}
-            disabled={signingOut || deletingAccount}
-            style={styles.signOutButton}
-          />
+          <View style={styles.accountActions}>
+            <Button
+              title={signingOut ? 'Duke dalë…' : 'Dil nga llogaria'}
+              variant="secondary"
+              onPress={handleSignOutPress}
+              loading={signingOut}
+              disabled={signingOut || deletingAccount}
+              accessibilityLabel="Dil nga llogaria"
+              style={[
+                styles.signOutButton,
+                { backgroundColor: theme.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border },
+              ]}
+              textStyle={{ color: theme.text, fontWeight: typography.weight.semibold }}
+            />
 
-          <Button
-            title={deletingAccount ? 'Duke fshirë…' : 'Fshi llogarinë'}
-            variant="danger"
-            onPress={handleDeleteAccountPress}
-            loading={deletingAccount}
-            disabled={signingOut || deletingAccount}
-          />
+            <View
+              style={[styles.dangerZone, { borderTopColor: theme.border }]}
+              accessibilityRole="summary"
+            >
+              <Text style={[styles.dangerTitle, { color: theme.textSecondary }]}>Zona e rrezikut</Text>
+              <Button
+                title={deletingAccount ? 'Duke fshirë…' : 'Fshi llogarinë'}
+                variant="outlineDanger"
+                onPress={handleDeleteAccountPress}
+                loading={deletingAccount}
+                disabled={signingOut || deletingAccount}
+                accessibilityLabel="Fshi llogarinë"
+                style={[
+                  styles.deleteAccountButton,
+                  { backgroundColor: theme.errorSurface, borderColor: theme.error },
+                ]}
+                textStyle={{ color: theme.error }}
+              />
+              <Text style={[styles.dangerHint, { color: theme.textSecondary }]}>
+                Llogaria, profili dhe porositë fshihen përgjithmonë. Ky veprim nuk kthehet mbrapsht.
+              </Text>
+            </View>
+          </View>
       </EkraniMeTastiere>
     </View>
   );
@@ -732,5 +754,20 @@ const styles = StyleSheet.create({
   action: { borderRadius: radius.large, padding: spacing.md, marginBottom: spacing.sm },
   actionText: { fontSize: typography.size.body, fontWeight: '700' },
   link: { fontWeight: '700', marginBottom: spacing.lg },
-  signOutButton: { marginTop: spacing.sm },
+  accountActions: { marginTop: spacing.sm, gap: spacing.sm },
+  signOutButton: { marginTop: spacing.xs },
+  dangerZone: {
+    marginTop: spacing.xl,
+    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: spacing.sm,
+  },
+  dangerTitle: {
+    fontSize: typography.size.small,
+    fontWeight: typography.weight.semibold,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  deleteAccountButton: { minHeight: 48 },
+  dangerHint: { fontSize: typography.size.caption, lineHeight: 18 },
 });

@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, Linking, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { EkraniListaMeTastiere } from '@/components/EkraniMeTastiere';
 import { Button, Card, EmptyState, ErrorState, Input, LoadingState } from '@/components/ui';
@@ -15,7 +15,7 @@ import {
   type CourierRow,
 } from '@/lib/couriers-admin';
 import { validoNumrinEKosoves } from '@/lib/telefoni-kosoves';
-import { spacing, typography, useTheme } from '@/theme';
+import { radius, spacing, typography, useTheme } from '@/theme';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -27,9 +27,93 @@ function getCourierDisplayName(courier: CourierRow): string {
   return 'Pa emër';
 }
 
+function courierAvatarLetter(courier: CourierRow): string {
+  const name = courier.full_name?.trim();
+  if (name && name.length > 0) {
+    return name.charAt(0).toLocaleUpperCase('sq');
+  }
+  const email = courier.email?.trim();
+  if (email && email.length > 0) {
+    return email.charAt(0).toLocaleUpperCase('sq');
+  }
+  return 'K';
+}
+
 function formatOptionalText(value: string | null): string {
   const trimmed = value?.trim();
   return trimmed ? trimmed : '—';
+}
+
+type AddCourierFormProps = {
+  email: string;
+  onEmailChange: (value: string) => void;
+  emailError?: string;
+  newName: string;
+  onNewNameChange: (value: string) => void;
+  newNameError?: string;
+  newPhone: string;
+  onNewPhoneChange: (value: string) => void;
+  newPhoneError?: string;
+  adding: boolean;
+  formDisabled: boolean;
+  onSubmit: () => void;
+};
+
+function AddCourierForm({
+  email,
+  onEmailChange,
+  emailError,
+  newName,
+  onNewNameChange,
+  newNameError,
+  newPhone,
+  onNewPhoneChange,
+  newPhoneError,
+  adding,
+  formDisabled,
+  onSubmit,
+}: AddCourierFormProps) {
+  const theme = useTheme();
+
+  return (
+    <Card style={styles.formCard}>
+      <Text style={[styles.formTitle, { color: theme.text }]}>Shto korrier të ri</Text>
+      <Input
+        label="Email i përdoruesit"
+        value={email}
+        onChangeText={onEmailChange}
+        error={emailError}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        editable={!adding}
+      />
+      <Input
+        label="Emri (opsional)"
+        value={newName}
+        onChangeText={onNewNameChange}
+        error={newNameError}
+        autoCapitalize="words"
+        editable={!adding}
+      />
+      <PhoneInput
+        label="Telefoni (opsional)"
+        value={newPhone}
+        onChangeText={onNewPhoneChange}
+        error={newPhoneError}
+        placeholder="044123456"
+        editable={!adding}
+      />
+      <Button
+        title="Bëje korrier"
+        onPress={onSubmit}
+        loading={adding}
+        disabled={formDisabled}
+        accessibilityLabel="Bëje korrier"
+        style={styles.addButton}
+      />
+    </Card>
+  );
 }
 
 type CourierCardProps = {
@@ -50,11 +134,13 @@ function CourierCard({
   onRemove,
 }: CourierCardProps) {
   const theme = useTheme();
+  const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState(item.full_name?.trim() ?? '');
   const [editPhone, setEditPhone] = useState(item.phone?.trim() ?? '');
   const [nameError, setNameError] = useState<string | undefined>();
   const [phoneError, setPhoneError] = useState<string | undefined>();
 
+  const displayName = getCourierDisplayName(item);
   const storedPhoneDigits = item.phone?.replace(/\D/g, '') ?? '';
   const canCall = storedPhoneDigits.length > 0 && validoNumrinEKosoves(storedPhoneDigits);
 
@@ -97,64 +183,91 @@ function CourierCard({
 
   return (
     <Card style={styles.courierCard}>
-      <Text style={[styles.name, { color: theme.text }]}>{getCourierDisplayName(item)}</Text>
-      <Text style={[styles.meta, { color: theme.textSecondary }]}>{formatOptionalText(item.email)}</Text>
-      <View style={styles.phoneRow}>
-        <Text style={[styles.meta, styles.phoneText, { color: theme.textSecondary }]}>
-          {formatOptionalText(item.phone)}
-        </Text>
-        {canCall && item.phone ? (
-          <Button
-            title="Thirr korrierin"
-            variant="secondary"
-            onPress={() => void onCall(item.phone!)}
-            style={styles.phoneBtn}
-            disabled={busyElsewhere || isSaving || isRemoving}
-          />
-        ) : null}
+      <View style={styles.courierRow}>
+        <View style={[styles.avatar, { backgroundColor: theme.primarySurface }]}>
+          <Text style={[styles.avatarLetter, { color: theme.primary }]}>{courierAvatarLetter(item)}</Text>
+        </View>
+        <View style={styles.courierMeta}>
+          <Text style={[styles.courierName, { color: theme.text }]} numberOfLines={1}>
+            {displayName}
+          </Text>
+          <Text style={[styles.courierMetaLine, { color: theme.textSecondary }]} numberOfLines={1}>
+            {formatOptionalText(item.email)}
+          </Text>
+          <Text style={[styles.courierMetaLine, { color: theme.textSecondary }]} numberOfLines={1}>
+            {formatOptionalText(item.phone)}
+          </Text>
+        </View>
       </View>
 
-      <View style={styles.editSection}>
-        <Input
-          label="Emri"
-          value={editName}
-          onChangeText={value => {
-            setEditName(value);
-            if (nameError) setNameError(undefined);
-          }}
-          error={nameError}
-          editable={!isSaving && !isRemoving && !busyElsewhere}
-          autoCapitalize="words"
-        />
-        <PhoneInput
-          label="Telefoni"
-          value={editPhone}
-          onChangeText={value => {
-            setEditPhone(value);
-            if (phoneError) setPhoneError(undefined);
-          }}
-          error={phoneError}
-          placeholder="044123456"
-          editable={!isSaving && !isRemoving && !busyElsewhere}
+      {canCall && item.phone ? (
+        <Pressable
+          onPress={() => void onCall(item.phone!)}
+          disabled={busyElsewhere || isSaving || isRemoving}
+          accessibilityRole="button"
+          accessibilityLabel="Thirr korrierin"
+          style={styles.callLink}
+        >
+          <Text style={[styles.callLinkText, { color: theme.primary }]}>Thirr korrierin</Text>
+        </Pressable>
+      ) : null}
+
+      <View style={styles.cardActions}>
+        <Button
+          title={editOpen ? 'Mbyll' : 'Ndrysho'}
+          variant="secondary"
+          onPress={() => setEditOpen(open => !open)}
+          disabled={busyElsewhere || isSaving || isRemoving}
+          style={styles.cardActionBtn}
         />
         <Button
-          title="Ruaj"
-          onPress={onSavePress}
-          loading={isSaving}
-          disabled={busyElsewhere || isRemoving}
-          style={styles.saveButton}
+          title="Hiqe nga korrierët"
+          variant="outlineDanger"
+          onPress={() => onRemove(item)}
+          loading={isRemoving}
+          disabled={adding || busyElsewhere || isSaving}
+          accessibilityLabel="Hiqe nga korrierët"
+          style={[
+            styles.cardActionBtn,
+            { backgroundColor: theme.surface, borderColor: theme.error },
+          ]}
+          textStyle={{ color: theme.error }}
         />
       </View>
 
-      <Button
-        title="Hiqe nga korrierët"
-        variant="danger"
-        onPress={() => onRemove(item)}
-        loading={isRemoving}
-        disabled={adding || busyElsewhere || isSaving}
-        style={[styles.removeButton, { backgroundColor: theme.accent }]}
-        textStyle={{ color: theme.onPrimary }}
-      />
+      {editOpen ? (
+        <View style={styles.editSection}>
+          <Input
+            label="Emri"
+            value={editName}
+            onChangeText={value => {
+              setEditName(value);
+              if (nameError) setNameError(undefined);
+            }}
+            error={nameError}
+            editable={!isSaving && !isRemoving && !busyElsewhere}
+            autoCapitalize="words"
+          />
+          <PhoneInput
+            label="Telefoni"
+            value={editPhone}
+            onChangeText={value => {
+              setEditPhone(value);
+              if (phoneError) setPhoneError(undefined);
+            }}
+            error={phoneError}
+            placeholder="044123456"
+            editable={!isSaving && !isRemoving && !busyElsewhere}
+          />
+          <Button
+            title="Ruaj"
+            onPress={onSavePress}
+            loading={isSaving}
+            disabled={busyElsewhere || isRemoving}
+            style={styles.saveButton}
+          />
+        </View>
+      ) : null}
     </Card>
   );
 }
@@ -343,96 +456,79 @@ export default function AdminCouriersScreen() {
     [performRemove, removingId, savingId]
   );
 
+  const formBusy = adding || removingId !== null || savingId !== null;
+
   const listHeader = (
-    <Card style={styles.formCard}>
-      <Input
-        label="Email i përdoruesit"
-        value={email}
-        onChangeText={value => {
-          setEmail(value);
-          if (emailError) setEmailError(undefined);
-        }}
-        error={emailError}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoCorrect={false}
-        editable={!adding}
-      />
-      <Input
-        label="Emri (opsional)"
-        value={newName}
-        onChangeText={value => {
-          setNewName(value);
-          if (newNameError) setNewNameError(undefined);
-        }}
-        error={newNameError}
-        autoCapitalize="words"
-        editable={!adding}
-      />
-      <PhoneInput
-        label="Telefoni (opsional)"
-        value={newPhone}
-        onChangeText={value => {
-          setNewPhone(value);
-          if (newPhoneError) setNewPhoneError(undefined);
-        }}
-        error={newPhoneError}
-        placeholder="044123456"
-        editable={!adding}
-      />
-      <Button
-        title="Bëje korrier"
-        onPress={() => void onMakeCourier()}
-        loading={adding}
-        disabled={removingId !== null || savingId !== null}
-        style={styles.addButton}
-      />
-    </Card>
+    <Text style={[styles.screenTitle, { color: theme.text }]}>Korrierët ({couriers.length})</Text>
   );
+
+  const listFooter = (
+    <AddCourierForm
+      email={email}
+      onEmailChange={value => {
+        setEmail(value);
+        if (emailError) setEmailError(undefined);
+      }}
+      emailError={emailError}
+      newName={newName}
+      onNewNameChange={value => {
+        setNewName(value);
+        if (newNameError) setNewNameError(undefined);
+      }}
+      newNameError={newNameError}
+      newPhone={newPhone}
+      onNewPhoneChange={value => {
+        setNewPhone(value);
+        if (newPhoneError) setNewPhoneError(undefined);
+      }}
+      newPhoneError={newPhoneError}
+      adding={adding}
+      formDisabled={formBusy}
+      onSubmit={() => void onMakeCourier()}
+    />
+  );
+
+  const listEmpty = loading && couriers.length === 0 ? (
+    <LoadingState label="Po ngarkohen korrierët..." />
+  ) : listError ? (
+    <ErrorState message={listError} onRetry={() => void loadCouriers(true)} />
+  ) : (
+    <EmptyState
+      icon="bicycle-outline"
+      title="Nuk ka korrierë ende"
+      description="Lëviz poshtë dhe plotëso formën «Shto korrier të ri» për të shtuar një përdorues të regjistruar."
+    />
+  );
+
+  const listData = loading && couriers.length === 0 ? [] : couriers;
 
   return (
     <View style={[styles.safe, { backgroundColor: theme.background }]}>
-      <EkraniListaMeTastiere style={styles.container}>
-        {loading ? (
-          <LoadingState label="Po ngarkohen korrierët..." />
-        ) : listError ? (
-          <>
-            {listHeader}
-            <ErrorState message={listError} onRetry={() => void loadCouriers(true)} />
-          </>
-        ) : (
-          <FlatList
-            data={couriers}
-            keyExtractor={item => item.id}
-            contentContainerStyle={[
-              styles.list,
-              { paddingBottom: tabBarHeight + spacing.lg },
-            ]}
-            ListHeaderComponent={listHeader}
-            keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets
-            refreshing={refreshing}
-            onRefresh={() => void loadCouriers(false)}
-            ListEmptyComponent={
-              <EmptyState
-                icon="bicycle-outline"
-                title="Nuk ka korrierë ende"
-                description="Shto një përdorues me email që është regjistruar në aplikacion."
-              />
-            }
-            renderItem={({ item }) => (
-              <CourierCard
-                key={`${item.id}:${item.full_name ?? ''}:${item.phone ?? ''}`}
-                item={item}
-                adding={adding}
-                removingId={removingId}
-                savingId={savingId}
-                onSave={onSaveCourier}
-                onRemove={onRemoveCourier}
-              />
-            )}
-          />
-        )}
+      <EkraniListaMeTastiere style={styles.flex}>
+        <FlatList
+          data={listData}
+          keyExtractor={item => item.id}
+          style={[styles.listFlex, { backgroundColor: theme.background }]}
+          contentContainerStyle={[styles.listContent, { paddingBottom: tabBarHeight + spacing.md }]}
+          ListHeaderComponent={listHeader}
+          ListFooterComponent={listFooter}
+          ListEmptyComponent={listEmpty}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          refreshing={refreshing}
+          onRefresh={() => void loadCouriers(false)}
+          renderItem={({ item }) => (
+            <CourierCard
+              key={`${item.id}:${item.full_name ?? ''}:${item.phone ?? ''}`}
+              item={item}
+              adding={adding}
+              removingId={removingId}
+              savingId={savingId}
+              onSave={onSaveCourier}
+              onRemove={onRemoveCourier}
+            />
+          )}
+        />
       </EkraniListaMeTastiere>
     </View>
   );
@@ -440,23 +536,38 @@ export default function AdminCouriersScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  container: { flex: 1, padding: spacing.md },
-  formCard: { gap: spacing.md, marginBottom: spacing.md },
-  addButton: { marginTop: spacing.xxs },
-  list: { paddingBottom: spacing.xl, gap: spacing.sm },
-  courierCard: { gap: spacing.xxs, marginBottom: spacing.sm },
-  name: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
-  meta: { fontSize: typography.size.small },
-  phoneRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginTop: spacing.xxs,
+  flex: { flex: 1 },
+  listFlex: { flex: 1 },
+  listContent: { paddingHorizontal: spacing.md, gap: spacing.sm, flexGrow: 1 },
+  screenTitle: {
+    fontSize: typography.size.title,
+    fontWeight: typography.weight.bold,
+    marginBottom: spacing.sm,
+    marginTop: spacing.xs,
   },
-  phoneText: { flex: 1 },
-  phoneBtn: { minHeight: 40, paddingVertical: spacing.xs },
-  editSection: { gap: spacing.sm, marginTop: spacing.sm },
+  formCard: { gap: spacing.md, marginTop: spacing.lg },
+  formTitle: {
+    fontSize: typography.size.subtitle,
+    fontWeight: typography.weight.bold,
+  },
+  addButton: { marginTop: spacing.xxs },
+  courierCard: { gap: spacing.sm },
+  courierRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.round,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarLetter: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
+  courierMeta: { flex: 1, gap: spacing.xxs },
+  courierName: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
+  courierMetaLine: { fontSize: typography.size.small },
+  callLink: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  callLinkText: { fontSize: typography.size.small, fontWeight: typography.weight.semibold },
+  cardActions: { flexDirection: 'row', gap: spacing.sm },
+  cardActionBtn: { flex: 1, minHeight: 44 },
+  editSection: { gap: spacing.sm, marginTop: spacing.xs },
   saveButton: { marginTop: spacing.xxs },
-  removeButton: { marginTop: spacing.sm },
 });
