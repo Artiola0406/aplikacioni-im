@@ -473,7 +473,90 @@
 
     .no-results.is-visible { display: block; }
 
-    @media print {
+    .lang-switch {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.5rem 0.75rem;
+      flex-wrap: wrap;
+      font-size: 0.9375rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lang-switch a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: var(--touch);
+      padding: 0 1rem;
+      color: var(--brand);
+      font-weight: 600;
+      text-decoration: none;
+      border-radius: 10px;
+    }
+
+    .lang-switch a:hover { background: var(--toc-active); }
+
+    .lang-switch a:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .lang-switch__sep {
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    #sq,
+    #en {
+      scroll-margin-top: calc(var(--header-h) + 2.5rem);
+    }
+
+    .lang-divider {
+      margin: 2.5rem 0 1.25rem;
+      padding-top: 1.5rem;
+      border-top: 2px solid var(--border);
+    }
+
+    .toc-inline {
+      margin-bottom: 1rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .toc-inline h2 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 0.75rem;
+      font-weight: 600;
+    }
+
+    .toc-inline ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .toc-inline a {
+      display: block;
+      padding: 0.45rem 0.65rem;
+      border-radius: 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.875rem;
+      line-height: 1.35;
+    }
+
+    .toc-inline a:hover { color: var(--brand); }
+
+  @media print {
       #progress, .top-bar, .toolbar, .search-wrap, .toc-drawer, #back-top, #copy-toast,
       .icon-btn, summary::after { display: none !important; }
       .layout { display: block; max-width: none; padding: 0; }
@@ -503,6 +586,12 @@
     <button type="button" class="icon-btn" id="btn-theme" aria-label="Ndrysho temën">◐</button>
   </header>
 
+  <nav class="lang-switch" aria-label="Gjuha / Language">
+    <a href="#sq" lang="sq">Shqip</a>
+    <span class="lang-switch__sep" aria-hidden="true">|</span>
+    <a href="#en" lang="en">English</a>
+  </nav>
+
   <div class="search-wrap">
     <label for="search">Kërko në politikë</label>
     <input type="search" id="search" placeholder="Kërko fjalë kyçe (p.sh. email, porosi, fshirje)…" autocomplete="off" enterkeyhint="search" />
@@ -529,6 +618,7 @@
     </nav>
 
     <main id="main-content">
+      <div id="sq" lang="sq">
       <header class="hero">
         <h1>Porosia</h1>
         <p class="subtitle">Politika e privatësisë për aplikacionin mobil të porosive të ushqimit.</p>
@@ -718,11 +808,225 @@
             <p>Për pyetje rreth privatësisë ose të dhënave personale:</p>
             <div class="contact-row">
               <a class="email-link" href="mailto:artiola.qollaku@umib.net">artiola.qollaku@umib.net</a>
-              <button type="button" class="icon-btn" id="btn-copy-email" data-email="artiola.qollaku@umib.net">Kopjo emailin</button>
+              <button type="button" class="icon-btn btn-copy-email" id="btn-copy-email" data-email="artiola.qollaku@umib.net" data-toast="U kopjua">Kopjo emailin</button>
             </div>
           </div>
         </details>
       </section>
+      </div>
+
+      <div class="lang-divider" role="separator" aria-hidden="true"></div>
+
+      <div id="en" lang="en">
+      <header class="hero">
+        <h1>Porosia</h1>
+        <p class="subtitle">Privacy policy for the mobile food ordering application.</p>
+        <p class="updated">Last updated: <time datetime="2026-12-19">19 December 2026</time></p>
+      </header>
+
+      <nav class="toc-inline" aria-label="Table of contents">
+        <h2>Contents</h2>
+        <ul>
+          <li><a href="#en-app">The app</a></li>
+          <li><a href="#en-data">Data we collect</a></li>
+          <li><a href="#en-purpose">Why we use it</a></li>
+          <li><a href="#en-storage">Storage and security</a></li>
+          <li><a href="#en-third-parties">Third parties</a></li>
+          <li><a href="#en-rights">Your rights</a></li>
+          <li><a href="#en-deletion">Account deletion</a></li>
+          <li><a href="#en-retention">Retention</a></li>
+          <li><a href="#en-children">Children</a></li>
+          <li><a href="#en-changes">Policy changes</a></li>
+          <li><a href="#en-contact">Contact</a></li>
+        </ul>
+      </nav>
+
+      <div class="toolbar">
+        <button type="button" class="icon-btn" id="btn-expand-en">Expand all</button>
+        <button type="button" class="icon-btn" id="btn-collapse-en">Collapse all</button>
+      </div>
+
+      <section class="policy-section" id="en-app" data-keywords="porosia restaurant skenderaj mitrovica local mobile">
+        <details open>
+          <summary>1. What the app is and who provides it</summary>
+          <div class="section-body">
+            <p>
+              <strong>Porosia</strong> is a mobile app (Expo / React Native) for ordering food from a
+              local restaurant in the Skenderaj and Mitrovica area. You browse the menu, add items to
+              your cart, choose delivery or pickup at the restaurant, pay cash on delivery or pickup,
+              and track your order status inside the app.
+            </p>
+            <p>
+              The app is developed as a university project; the data controller for questions about this policy
+              is the contact in the <a href="#en-contact">Contact</a> section. Public restaurant information (name,
+              phone, address, opening hours, open/closed status) comes from the database and is shown in the app.
+            </p>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="en-data" data-keywords="email password name phone address order note cart session">
+        <details open>
+          <summary>2. What data we collect</summary>
+          <div class="section-body">
+            <ul>
+              <li><strong>Account:</strong> email address and password (stored encrypted with the Supabase Auth provider); name; phone (optional at sign-up).</li>
+              <li><strong>Profile:</strong> name, phone, and saved delivery address, so checkout is faster when you order.</li>
+              <li><strong>Orders:</strong> name and phone for contact, delivery address and instructions (when you choose delivery), items, quantity, prices calculated on the server, optional notes per item, fulfillment type (delivery or pickup), order status.</li>
+              <li><strong>Cart on device:</strong> items and notes stored locally until you confirm the order or clear the cart — not sent to the server before ordering.</li>
+              <li><strong>Session:</strong> technical session data on your device so you stay signed in.</li>
+              <li><strong>Network:</strong> checked only to show when you are offline; no history is stored.</li>
+            </ul>
+            <p>
+              <strong>We do not collect:</strong> GPS location, card payments, push notifications, third-party advertising
+              analytics, or Google/Apple sign-in. Product images load from URLs set by the administrator
+              (or a placeholder is shown when there is no image).
+            </p>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="en-purpose" data-keywords="login processing delivery notification banner realtime">
+        <details>
+          <summary>3. Why we use your data</summary>
+          <div class="section-body">
+            <ul>
+              <li>Authentication and account management (sign-in, password reset with a code from email).</li>
+              <li>Creating and processing orders, including contact for delivery or pickup.</li>
+              <li>Showing your order status; status updates may appear as an in-app banner (Supabase Realtime on your orders, with polling as a fallback).</li>
+              <li>Letting restaurant staff and couriers see only the data needed to prepare and deliver the order, according to their role in the system.</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="en-storage" data-keywords="supabase https rls security row level security">
+        <details>
+          <summary>4. Where data is stored and how it is protected</summary>
+          <div class="section-body">
+            <p>
+              Account, profile, and order data are stored in <strong>Supabase</strong> (Postgres and Auth on
+              their servers). The connection to Supabase uses <strong>HTTPS</strong>. Data access is controlled by
+              authentication and <strong>Row Level Security (RLS)</strong>: you only see your own data;
+              the restaurant administrator and couriers have access according to the role assigned by the system.
+            </p>
+            <p>
+              On your device we store your sign-in session and cart contents (local storage). These are removed when
+              you sign out or uninstall the app.
+            </p>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="en-third-parties" data-keywords="sale ads expo eas sharing">
+        <details>
+          <summary>5. We do not sell your data; third parties</summary>
+          <div class="section-body">
+            <p>
+              <strong>We do not sell</strong> or <strong>share</strong> your data for third-party advertising or
+              marketing.
+            </p>
+            <p>Necessary technical providers:</p>
+            <ul>
+              <li><strong>Supabase</strong> — storage, authentication, and realtime; acts as a technical processor under their terms.</li>
+              <li><strong>Expo / EAS</strong> — building and distributing the mobile app (this does not include your order data in the content of their separate policies).</li>
+            </ul>
+            <p>
+              Authorized restaurant staff and couriers may see your name, phone, address, and order items
+              only to fulfill the order.
+            </p>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="en-rights" data-keywords="access correction deletion profile">
+        <details>
+          <summary>6. Your rights</summary>
+          <div class="section-body">
+            <p>You may:</p>
+            <ul>
+              <li><strong>View and update</strong> your name, phone, and saved address under <strong>Profile</strong> in the app.</li>
+              <li><strong>Request access</strong> to data linked to your account (e.g. by email to the contact below).</li>
+              <li><strong>Request correction</strong> if some data is inaccurate.</li>
+              <li><strong>Request deletion</strong> of your account and related data, as described in the next section.</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="en-deletion" data-keywords="delete account delete_my_account profile rpc">
+        <details>
+          <summary>7. How to delete your account and data</summary>
+          <div class="section-body">
+            <p><strong>Inside the app:</strong></p>
+            <ol>
+              <li>Open <strong>Profile</strong> (bottom tab).</li>
+              <li>Choose <strong>«Fshi llogarinë»</strong> (Delete account) and confirm.</li>
+              <li>The app calls the <code>delete_my_account</code> function in Supabase, which removes the user from authentication and, by cascade, the profile, orders, and order items linked to that account.</li>
+            </ol>
+            <p>
+              <strong>By email:</strong> if you cannot do this from the app, send a message from your account email to
+              <a href="mailto:artiola.qollaku@umib.net?subject=Account%20deletion">artiola.qollaku@umib.net</a>
+              with the subject «Fshirje llogarie» (account deletion).
+            </p>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="en-retention" data-keywords="time retention deletion history">
+        <details>
+          <summary>8. Data retention</summary>
+          <div class="section-body">
+            <p>
+              Account data and order history remain until you delete your account or request
+              deletion by email. After account deletion, orders and their items linked to that user
+              are removed from the server according to the account deletion function.
+            </p>
+            <p>
+              Local data on your device (session, cart) is deleted when you sign out or remove the app.
+            </p>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="en-children" data-keywords="children 13 years">
+        <details>
+          <summary>9. Children</summary>
+          <div class="section-body">
+            <p>
+              The app is not intended for children under 13 and we do not knowingly collect data
+              from children. If you believe we have collected data about a child, contact us so we can delete it.
+            </p>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="en-changes" data-keywords="update policy version">
+        <details>
+          <summary>10. Changes to this policy</summary>
+          <div class="section-body">
+            <p>
+              This policy may be updated from time to time. The date of the latest update is shown at the top of
+              this page. Continued use of the app after changes means you accept the version
+              published here.
+            </p>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="en-contact" data-keywords="contact email questions">
+        <details>
+          <summary>11. Contact</summary>
+          <div class="section-body">
+            <p>For questions about privacy or personal data:</p>
+            <div class="contact-row">
+              <a class="email-link" href="mailto:artiola.qollaku@umib.net">artiola.qollaku@umib.net</a>
+              <button type="button" class="icon-btn btn-copy-email" data-email="artiola.qollaku@umib.net" data-toast="Copied">Copy email</button>
+            </div>
+          </div>
+        </details>
+      </section>
+      </div>
     </main>
   </div>
 
@@ -750,7 +1054,6 @@
       var searchInput = document.getElementById('search');
       var noResults = document.getElementById('no-results');
       var backTop = document.getElementById('back-top');
-      var copyBtn = document.getElementById('btn-copy-email');
       var copyToast = document.getElementById('copy-toast');
 
       function trySetTheme(value) {
@@ -805,12 +1108,25 @@
       });
 
       document.getElementById('btn-expand').addEventListener('click', function () {
-        detailsList.forEach(function (d) { d.open = true; });
+        document.querySelectorAll('#sq .policy-section details').forEach(function (d) { d.open = true; });
       });
 
       document.getElementById('btn-collapse').addEventListener('click', function () {
-        detailsList.forEach(function (d) { d.open = false; });
+        document.querySelectorAll('#sq .policy-section details').forEach(function (d) { d.open = false; });
       });
+
+      var btnExpandEn = document.getElementById('btn-expand-en');
+      var btnCollapseEn = document.getElementById('btn-collapse-en');
+      if (btnExpandEn) {
+        btnExpandEn.addEventListener('click', function () {
+          document.querySelectorAll('#en .policy-section details').forEach(function (d) { d.open = true; });
+        });
+      }
+      if (btnCollapseEn) {
+        btnCollapseEn.addEventListener('click', function () {
+          document.querySelectorAll('#en .policy-section details').forEach(function (d) { d.open = false; });
+        });
+      }
 
       function updateProgress() {
         var scrollTop = window.scrollY || document.documentElement.scrollTop;
@@ -850,7 +1166,7 @@
           });
         }, { rootMargin: '-20% 0px -60% 0px', threshold: 0 });
 
-        sections.forEach(function (sec) {
+        document.querySelectorAll('#sq .policy-section').forEach(function (sec) {
           if (sec.id) tocObserver.observe(sec);
         });
       } else {
@@ -873,14 +1189,16 @@
         noResults.classList.toggle('is-visible', q.length > 0 && visible === 0);
       });
 
-      function showCopyToast() {
+      function showCopyToast(message) {
+        if (message) copyToast.textContent = message;
+        else copyToast.textContent = 'U kopjua';
         copyToast.classList.add('is-shown');
         window.setTimeout(function () {
           copyToast.classList.remove('is-shown');
         }, 2000);
       }
 
-      function fallbackCopy(text) {
+      function fallbackCopy(text, toastMsg) {
         var ta = document.createElement('textarea');
         ta.value = text;
         ta.setAttribute('readonly', '');
@@ -890,20 +1208,26 @@
         ta.select();
         try {
           document.execCommand('copy');
-          showCopyToast();
+          showCopyToast(toastMsg);
         } catch (err) { /* ignore */ }
         document.body.removeChild(ta);
       }
 
-      copyBtn.addEventListener('click', function () {
-        var text = copyBtn.getAttribute('data-email') || CONTACT_EMAIL;
+      function handleCopyClick(btn) {
+        var text = btn.getAttribute('data-email') || CONTACT_EMAIL;
+        var toastMsg = btn.getAttribute('data-toast') || 'U kopjua';
+        function onCopied() { showCopyToast(toastMsg); }
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(showCopyToast).catch(function () {
-            fallbackCopy(text);
+          navigator.clipboard.writeText(text).then(onCopied).catch(function () {
+            fallbackCopy(text, toastMsg);
           });
         } else {
-          fallbackCopy(text);
+          fallbackCopy(text, toastMsg);
         }
+      }
+
+      document.querySelectorAll('.btn-copy-email').forEach(function (btn) {
+        btn.addEventListener('click', function () { handleCopyClick(btn); });
       });
     })();
   </script>
