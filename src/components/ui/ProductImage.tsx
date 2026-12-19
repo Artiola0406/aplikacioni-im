@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image, type ImageSource } from 'expo-image';
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -22,6 +22,7 @@ type Props = {
   imageUrl?: string | null;
   variant?: ProductImageVariant;
   emriProduktit?: string;
+  recyclingKey?: string;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
   iconSize?: number;
@@ -47,11 +48,12 @@ function burimNgaImageUrl(imageUrl?: string | null): ImageSourcePropType | null 
   return null;
 }
 
-export default function ProductImage({
+function ProductImageInner({
   source,
   imageUrl,
   variant = 'karte',
   emriProduktit,
+  recyclingKey,
   accessibilityLabel = 'Imazhi i produktit',
   style,
   iconSize = 36,
@@ -113,11 +115,13 @@ export default function ProductImage({
       {showImage && resolvedSource ? (
         <Image
           key={sourceKey ?? 'img'}
+          recyclingKey={recyclingKey ?? sourceKey ?? undefined}
           source={resolvedSource as ImageSource}
           accessibilityLabel={accessibilityLabel}
           contentFit="cover"
           contentPosition="center"
-          transition={200}
+          cachePolicy="memory-disk"
+          transition={175}
           style={[StyleSheet.absoluteFill, !imageReady ? styles.hiddenWhileLoading : null]}
           onLoad={() => {
             if (sourceKey) setLoadedKey(sourceKey);
@@ -145,3 +149,5 @@ const styles = StyleSheet.create({
     opacity: 0,
   },
 });
+
+export default memo(ProductImageInner);

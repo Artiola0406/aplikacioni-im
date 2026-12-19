@@ -19,6 +19,8 @@ export default function MenuItemCard({ item, onAdd, onPress }: Props) {
     <CardWrapper style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]} onPress={onPress}>
       <FotoProdukti
         variant="miniature"
+        madhesiaFoto="thumb"
+        recyclingKey={item.id}
         emriProduktit={item.name}
         imageUrl={item.imageUrl || item.image}
         style={styles.image}

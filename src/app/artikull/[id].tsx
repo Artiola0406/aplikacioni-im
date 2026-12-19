@@ -169,6 +169,8 @@ export default function DetajetProduktit() {
           <OfflineBanner />
         <FotoProdukti
           variant="karte"
+          madhesiaFoto="full"
+          recyclingKey={produkt.id}
           emriProduktit={produkt.name}
           imageUrl={produkt.imageUrl}
           style={styles.heroImage}

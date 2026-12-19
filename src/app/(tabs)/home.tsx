@@ -1,7 +1,9 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -20,6 +22,7 @@ import { useCart } from '@/context/cart-context';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { supabase } from '@/lib/supabase';
 import { useRestorantin } from '@/hooks/use-restorantin';
+import { zgjidhBuriminFotoProduktit } from '@/lib/burimi-foto-produktit';
 import { radius, spacing, useAppTheme } from '@/theme';
 import type { Product } from '@/types';
 import { productListSelect, productRowToMenuItem, type ProductRow } from '@/types/product';
@@ -76,6 +79,24 @@ export default function HomeScreen() {
     };
   }, [reloadTick]);
 
+  useEffect(() => {
+    if (products.length === 0) return;
+    const urls: string[] = [];
+    for (const product of products.slice(0, 6)) {
+      const burim = zgjidhBuriminFotoProduktit(
+        product.name,
+        product.imageUrl,
+        'thumb'
+      );
+      if (burim?.lloji === 'url') {
+        urls.push(burim.uri);
+      }
+    }
+    if (urls.length > 0) {
+      void Promise.all(urls.map(uri => Image.prefetch(uri)));
+    }
+  }, [products]);
+
   const onRefresh = useCallback(() => {
     refreshNetwork();
     setRefreshing(true);
@@ -101,14 +122,33 @@ export default function HomeScreen() {
 
   const restaurantClosed = restaurantSettings?.is_open === false;
 
-  const openProduct = (item: Product) => {
+  const openProduct = useCallback((item: Product) => {
     router.push({ pathname: '/artikull/[id]', params: { id: item.id } });
-  };
+  }, []);
 
-  const handleAdd = (item: Product) => {
-    if (!item.isAvailable || !isConnected) return;
-    addItem(item, SINGLE_RESTAURANT_ID);
-  };
+  const handleAdd = useCallback(
+    (item: Product) => {
+      if (!item.isAvailable || !isConnected) return;
+      addItem(item, SINGLE_RESTAURANT_ID);
+    },
+    [addItem, isConnected]
+  );
+
+  const keyExtractor = useCallback((item: Product) => item.id, []);
+
+  const renderProductItem = useCallback(
+    ({ item }: { item: Product }) => (
+      <View style={styles.gridCell}>
+        <ProductCard
+          item={item}
+          onPress={() => openProduct(item)}
+          onAdd={handleAdd}
+          addDisabled={!isConnected}
+        />
+      </View>
+    ),
+    [handleAdd, isConnected, openProduct]
+  );
 
   if (!isConnected && !loading && products.length === 0) {
     return (
@@ -215,16 +255,20 @@ export default function HomeScreen() {
       <EkraniListaMeTastiere style={styles.flex}>
       <FlatList
         data={visibleProducts}
-        keyExtractor={item => item.id}
+        keyExtractor={keyExtractor}
         numColumns={NUM_COLUMNS}
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.listContent}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => void onRefresh()}
+            onRefresh={onRefresh}
             tintColor={theme.primary}
             colors={[theme.primary]}
           />
@@ -237,16 +281,7 @@ export default function HomeScreen() {
             description="Provo një kategori tjetër ose ndrysho kërkimin."
           />
         }
-        renderItem={({ item }) => (
-          <View style={styles.gridCell}>
-            <ProductCard
-              item={item}
-              onPress={() => openProduct(item)}
-              onAdd={handleAdd}
-              addDisabled={!isConnected}
-            />
-          </View>
-        )}
+        renderItem={renderProductItem}
       />
       </EkraniListaMeTastiere>
 

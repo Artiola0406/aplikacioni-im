@@ -107,6 +107,8 @@ export default function CartScreen() {
                   <View style={styles.itemRow}>
                     <FotoProdukti
                       variant="miniature"
+                      madhesiaFoto="thumb"
+                      recyclingKey={item.id}
                       emriProduktit={item.name}
                       imageUrl={item.imageUrl ?? item.image}
                       iconSize={28}

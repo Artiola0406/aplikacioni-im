@@ -10,9 +10,7 @@
     "@supabase/supabase-js": "^2.118.0",
     "expo": "~58.1.2",
     "expo-constants": "~58.0.13",
-    "expo-device": "~58.0.5",
     "expo-font": "~58.0.10",
-    "expo-glass-effect": "~58.0.6",
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.35",
@@ -36,6 +34,7 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
+    "sharp": "^0.34.5",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -46,6 +45,7 @@
     "web": "expo start --web",
     "lint": "npm run check:assets && expo lint",
     "check:assets": "node ./scripts/check-assets.mjs",
+    "optimize:assets": "node ./scripts/optimize-assets.mjs",
     "typecheck": "tsc --noEmit"
   },
   "private": true

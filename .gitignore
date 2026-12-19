@@ -42,3 +42,6 @@ example
 # generated native folders
 /ios
 /android
+
+# backup i fotove origjinale (skripti optimize-assets)
+assets-original/

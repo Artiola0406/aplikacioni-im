@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -241,6 +242,8 @@ export default function AdminProductsScreen() {
           <View style={styles.imageWrap}>
             <FotoProdukti
               variant="karte"
+              madhesiaFoto="thumb"
+              recyclingKey={item.id}
               emriProduktit={item.name}
               imageUrl={item.imageUrl}
               style={styles.cardImage}
@@ -377,6 +380,10 @@ export default function AdminProductsScreen() {
         }
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
       />
     </EkraniListaMeTastiere>
   );

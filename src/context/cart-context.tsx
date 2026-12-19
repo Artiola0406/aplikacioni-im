@@ -310,7 +310,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setItemNote,
       clearCart,
       retryHydration,
-      retryPersistence: () => void retryPersistence(),
+      retryPersistence,
     }),
     [
       addItem,

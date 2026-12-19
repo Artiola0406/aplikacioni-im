@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import FotoProdukti from '@/components/FotoProdukti';
@@ -28,7 +29,7 @@ export function ProductCardSkeleton() {
   );
 }
 
-export default function ProductCard({ item, onPress, onAdd, addDisabled = false }: Props) {
+function ProductCard({ item, onPress, onAdd, addDisabled = false }: Props) {
   const theme = useTheme();
   const unavailable = !item.isAvailable;
   const isOffer = item.isOffer && item.offerPriceCents !== null;
@@ -51,6 +52,8 @@ export default function ProductCard({ item, onPress, onAdd, addDisabled = false 
       <View>
         <FotoProdukti
           variant="karte"
+          madhesiaFoto="thumb"
+          recyclingKey={item.id}
           emriProduktit={item.name}
           imageUrl={item.imageUrl || item.image}
         />
@@ -181,3 +184,5 @@ const styles = StyleSheet.create({
   skeletonLineWide: { width: '85%' },
   skeletonLineShort: { width: '45%', marginBottom: spacing.sm },
 });
+
+export default memo(ProductCard);

@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import {
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -53,7 +54,7 @@ type OfferCardProps = {
   actionsDisabled: boolean;
 };
 
-function OfferCard({ item, onOpen, onAdd, actionsDisabled }: OfferCardProps) {
+const OfferCard = memo(function OfferCard({ item, onOpen, onAdd, actionsDisabled }: OfferCardProps) {
   const theme = useTheme();
   const offerCents = item.offerPriceCents;
   const discount =
@@ -65,6 +66,8 @@ function OfferCard({ item, onOpen, onAdd, actionsDisabled }: OfferCardProps) {
         <View style={styles.imageWrap}>
           <FotoProdukti
             variant="karte"
+            madhesiaFoto="thumb"
+            recyclingKey={item.id}
             emriProduktit={item.name}
             imageUrl={item.imageUrl}
             iconSize={42}
@@ -99,7 +102,7 @@ function OfferCard({ item, onOpen, onAdd, actionsDisabled }: OfferCardProps) {
       </Card>
     </Pressable>
   );
-}
+});
 
 export default function OffersScreen() {
   const theme = useTheme();
@@ -162,14 +165,31 @@ export default function OffersScreen() {
     setReloadTick(v => v + 1);
   }, [refreshNetwork]);
 
-  const handleAdd = (item: Product) => {
-    if (!isConnected) return;
-    addItem(item, SINGLE_RESTAURANT_ID);
-  };
-
-  const openProduct = (item: Product) => {
+  const openProduct = useCallback((item: Product) => {
     router.push({ pathname: '/artikull/[id]', params: { id: item.id } });
-  };
+  }, []);
+
+  const handleAddOffer = useCallback(
+    (item: Product) => {
+      if (!isConnected) return;
+      addItem(item, SINGLE_RESTAURANT_ID);
+    },
+    [addItem, isConnected]
+  );
+
+  const keyExtractor = useCallback((item: Product) => item.id, []);
+
+  const renderOfferItem = useCallback(
+    ({ item }: { item: Product }) => (
+      <OfferCard
+        item={item}
+        onOpen={() => openProduct(item)}
+        onAdd={() => handleAddOffer(item)}
+        actionsDisabled={!isConnected}
+      />
+    ),
+    [handleAddOffer, isConnected, openProduct]
+  );
 
   if (!isConnected && !loading && offers.length === 0) {
     return (
@@ -223,10 +243,14 @@ export default function OffersScreen() {
     <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <FlatList
         data={offers}
-        keyExtractor={item => item.id}
+        keyExtractor={keyExtractor}
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={listEmpty}
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -235,14 +259,7 @@ export default function OffersScreen() {
             colors={[theme.primary]}
           />
         }
-        renderItem={({ item }) => (
-          <OfferCard
-            item={item}
-            onOpen={() => openProduct(item)}
-            onAdd={() => handleAdd(item)}
-            actionsDisabled={!isConnected}
-          />
-        )}
+        renderItem={renderOfferItem}
       />
     </View>
   );

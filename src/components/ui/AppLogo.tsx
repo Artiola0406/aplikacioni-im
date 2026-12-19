@@ -12,6 +12,8 @@ export default function AppLogo({ size = 40, style }: Props) {
       source={require('../../../assets/images/logo.png')}
       accessibilityLabel="Logoja e Porosia"
       contentFit="contain"
+      cachePolicy="memory-disk"
+      transition={150}
       style={[{ width: size, height: size }, style]}
     />
   );

@@ -1,7 +1,10 @@
 import type { ImageSourcePropType } from 'react-native';
 
 import { RESTAURANT_CONFIG } from '@/config/restaurant';
-import { gjejFotonLokaleTeProduktit } from '@/data/fotot-produkteve';
+import {
+  gjejFotonLokaleTeProduktit,
+  type MadhesiaFotoProdukti,
+} from '@/data/fotot-produkteve';
 
 function eshteUrlHttp(url: string): boolean {
   const e = url.trim();
@@ -19,9 +22,10 @@ export type BurimFotoProdukti =
  */
 export function zgjidhBuriminFotoProduktit(
   emriProduktit: string,
-  imageUrl?: string | null
+  imageUrl?: string | null,
+  madhesia: MadhesiaFotoProdukti = 'full'
 ): BurimFotoProdukti {
-  const lokal = gjejFotonLokaleTeProduktit(emriProduktit);
+  const lokal = gjejFotonLokaleTeProduktit(emriProduktit, madhesia);
   if (lokal) {
     return { lloji: 'lokal', burimi: lokal };
   }
