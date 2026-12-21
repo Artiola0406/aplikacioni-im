@@ -24,6 +24,14 @@ export default function OrdersLayout() {
           headerBackButtonDisplayMode: Platform.OS === 'ios' ? 'minimal' : undefined,
         }}
       />
+      <Stack.Screen
+        name="gjurmo/[id]"
+        options={{
+          title: 'Gjurmo porosinë',
+          headerBackTitle: Platform.OS === 'ios' ? 'Kthehu' : undefined,
+          headerBackButtonDisplayMode: Platform.OS === 'ios' ? 'minimal' : undefined,
+        }}
+      />
     </Stack>
   );
 }

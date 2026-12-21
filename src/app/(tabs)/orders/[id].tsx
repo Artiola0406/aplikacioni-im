@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import {
   getFulfillmentLabel,
   getStatusLabel,
 } from '@/lib/order-status';
+import { mundTeGjurmojePorosine } from '@/lib/lokacioni/porosi-lokacioni';
 import { cancelMyOrder, getOrder } from '@/lib/orders';
 import { useRestorantin } from '@/hooks/use-restorantin';
 import { supabase } from '@/lib/supabase';
@@ -183,6 +184,14 @@ export default function CustomerOrderDetailScreen() {
 
         <OrderStatusStepper status={order.status} fulfillmentType={fulfillmentType} />
 
+        {mundTeGjurmojePorosine(order) ? (
+          <Button
+            title="Gjurmo porosinë"
+            onPress={() => router.push(`/(tabs)/orders/gjurmo/${order.id}` as Href)}
+            style={styles.trackBtn}
+          />
+        ) : null}
+
         <Card style={styles.sectionCard}>
           <Text style={[styles.section, { color: theme.text }]}>Produktet</Text>
           {items.map(item => (
@@ -275,4 +284,5 @@ const styles = StyleSheet.create({
   totalLabel: { fontWeight: '800', fontSize: typography.size.body },
   line: { fontSize: typography.size.small, marginTop: spacing.xxs },
   cancelBtn: { marginTop: spacing.sm },
+  trackBtn: { marginBottom: spacing.md },
 });

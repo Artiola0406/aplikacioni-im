@@ -88,6 +88,66 @@ export function buildKosovaMapHtml(config: MapHtmlConfig): string {
       var cfg = ${initial};
       var map = null;
       var markers = { selected: null, client: null, courier: null };
+      var courierAnimId = null;
+
+      function cancelCourierAnim() {
+        if (courierAnimId != null) {
+          cancelAnimationFrame(courierAnimId);
+          courierAnimId = null;
+        }
+      }
+
+      function easeInOut(t) {
+        return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      }
+
+      function moveCourierMarker(pin, durationMs) {
+        if (!map || !pin || pin.lat == null || pin.lng == null) return;
+        cancelCourierAnim();
+        var target = { lat: pin.lat, lng: pin.lng };
+        var dur = typeof durationMs === 'number' && durationMs > 0 ? durationMs : 2000;
+        if (!markers.courier) {
+          setMarker('courier', target, cfg.courierColor, false);
+          cfg.courierPin = target;
+          return;
+        }
+        var m = markers.courier;
+        var start = m.getLngLat();
+        var startLat = start.lat;
+        var startLng = start.lng;
+        var t0 = null;
+        function step(ts) {
+          if (t0 == null) t0 = ts;
+          var p = Math.min(1, (ts - t0) / dur);
+          var e = easeInOut(p);
+          var lat = startLat + (target.lat - startLat) * e;
+          var lng = startLng + (target.lng - startLng) * e;
+          m.setLngLat([lng, lat]);
+          if (p < 1) {
+            courierAnimId = requestAnimationFrame(step);
+          } else {
+            courierAnimId = null;
+            cfg.courierPin = target;
+          }
+        }
+        courierAnimId = requestAnimationFrame(step);
+      }
+
+      function setCourierFromMsg(pin, animate, durationMs) {
+        if (!pin || pin.lat == null || pin.lng == null) {
+          cancelCourierAnim();
+          clearMarker('courier');
+          cfg.courierPin = null;
+          return;
+        }
+        if (animate && markers.courier) {
+          moveCourierMarker(pin, durationMs);
+        } else {
+          cancelCourierAnim();
+          setMarker('courier', pin, cfg.courierColor, false);
+          cfg.courierPin = pin;
+        }
+      }
 
       function post(obj) {
         if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
@@ -141,7 +201,12 @@ export function buildKosovaMapHtml(config: MapHtmlConfig): string {
           setMarker('selected', sel, cfg.selectedColor, true);
         }
         setMarker('client', cli, cfg.clientColor, false);
-        setMarker('courier', cour, cfg.courierColor, false);
+        var animateCour = !!data.animateCourier;
+        if (cour) {
+          setCourierFromMsg(cour, animateCour, data.courierDurationMs);
+        } else {
+          setCourierFromMsg(null, false);
+        }
       }
 
       function initMap() {
@@ -185,6 +250,13 @@ export function buildKosovaMapHtml(config: MapHtmlConfig): string {
             if (msg.clientPin !== undefined) cfg.clientPin = msg.clientPin;
             if (msg.courierPin !== undefined) cfg.courierPin = msg.courierPin;
             applyMarkers(msg);
+          }
+          if (msg.type === 'setCourierPin') {
+            setCourierFromMsg(
+              msg.lat != null && msg.lng != null ? { lat: msg.lat, lng: msg.lng } : null,
+              !!msg.animate,
+              msg.durationMs
+            );
           }
           if (msg.type === 'setTheme' && msg.styleUrl && map) {
             cfg.styleUrl = msg.styleUrl;

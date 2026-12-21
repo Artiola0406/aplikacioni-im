@@ -48,6 +48,7 @@ export default function KosovaMap({
   const isDark = colorScheme === 'dark';
   const { isOnline, refresh } = useConnectivity();
   const webRef = useRef<WebView>(null);
+  const courierHadPinRef = useRef(false);
 
   const [loadState, setLoadState] = useState<MapLoadState>('loading');
   const [retryCount, setRetryCount] = useState(0);
@@ -72,10 +73,10 @@ export default function KosovaMap({
       courierColor: theme.success,
       selectedPin,
       clientPin,
-      courierPin,
+      courierPin: null,
       readOnly,
     });
-  }, [apiKey, colorScheme, theme.primary, theme.accent, theme.success, retryCount, selectedPin, clientPin, courierPin, readOnly]);
+  }, [apiKey, colorScheme, theme.primary, theme.accent, theme.success, retryCount, selectedPin, clientPin, readOnly]);
 
   const postToWebView = useCallback((payload: object) => {
     const script = `(function(){ if (window.handleRNMessage) { window.handleRNMessage(${JSON.stringify(payload)}); } })(); true;`;
@@ -88,9 +89,26 @@ export default function KosovaMap({
       type: 'setMarkers',
       selectedPin,
       clientPin,
-      courierPin,
     });
-  }, [selectedPin, clientPin, courierPin, loadState, apiKey, postToWebView]);
+  }, [selectedPin, clientPin, loadState, apiKey, postToWebView]);
+
+  useEffect(() => {
+    if (loadState !== 'ready' || !apiKey) return;
+    if (!courierPin) {
+      courierHadPinRef.current = false;
+      postToWebView({ type: 'setCourierPin', lat: null, lng: null, animate: false });
+      return;
+    }
+    const animate = courierHadPinRef.current;
+    courierHadPinRef.current = true;
+    postToWebView({
+      type: 'setCourierPin',
+      lat: courierPin.lat,
+      lng: courierPin.lng,
+      animate,
+      durationMs: 2200,
+    });
+  }, [courierPin, loadState, apiKey, postToWebView]);
 
   useEffect(() => {
     if (loadState !== 'ready' || !apiKey) return;

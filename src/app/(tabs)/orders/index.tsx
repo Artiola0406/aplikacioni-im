@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import GjendjaGabim from '@/components/GjendjaGabim';
-import { Badge, Card, EmptyState } from '@/components/ui';
+import { Badge, Button, Card, EmptyState } from '@/components/ui';
 import { formatMoney } from '@/config/restaurant';
 import { useAuth } from '@/context/auth-context';
 import {
@@ -14,6 +14,7 @@ import {
   getStatusBadgeTone,
   getStatusLabel,
 } from '@/lib/order-status';
+import { mundTeGjurmojePorosine } from '@/lib/lokacioni/porosi-lokacioni';
 import { getMyOrders } from '@/lib/orders';
 import { spacing, typography, useTheme } from '@/theme';
 import type { OrderRow } from '@/types';
@@ -74,6 +75,10 @@ export default function MyOrdersScreen() {
 
   const openOrder = useCallback((orderId: string) => {
     router.push(`/(tabs)/orders/${orderId}` as Href);
+  }, []);
+
+  const openTracking = useCallback((orderId: string) => {
+    router.push(`/(tabs)/orders/gjurmo/${orderId}` as Href);
   }, []);
 
   const contentPaddingBottom = tabBarHeight + spacing.sm;
@@ -151,6 +156,14 @@ export default function MyOrdersScreen() {
                   <Text style={[styles.total, { color: theme.text }]}>
                     {formatMoney(item.total_cents)}
                   </Text>
+                  {mundTeGjurmojePorosine(item) ? (
+                    <Button
+                      title="Gjurmo"
+                      variant="secondary"
+                      onPress={() => openTracking(item.id)}
+                      style={styles.trackBtn}
+                    />
+                  ) : null}
                 </Card>
               </Pressable>
             )}
@@ -176,4 +189,5 @@ const styles = StyleSheet.create({
   orderCode: { fontWeight: '800', fontSize: typography.size.body },
   meta: { fontSize: typography.size.small },
   total: { marginTop: spacing.xs, fontSize: typography.size.subtitle, fontWeight: '800' },
+  trackBtn: { marginTop: spacing.sm },
 });

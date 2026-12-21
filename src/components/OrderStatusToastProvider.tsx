@@ -27,6 +27,7 @@ import {
   getStatusLabel,
   isActiveStatus,
 } from '@/lib/order-status';
+import { mundTeGjurmojePorosine } from '@/lib/lokacioni/porosi-lokacioni';
 import { getMyOrders } from '@/lib/orders';
 import { supabase } from '@/lib/supabase';
 import { radius, spacing, typography, useTheme } from '@/theme';
@@ -39,6 +40,7 @@ type ToastItem = {
   orderId: string;
   status: OrderStatus;
   fulfillmentType: FulfillmentType;
+  canTrack: boolean;
 };
 
 const OrderStatusToastContext = createContext<null>(null);
@@ -132,6 +134,7 @@ export function OrderStatusToastProvider({ children }: { children: ReactNode }) 
         orderId,
         status: newStatus,
         fulfillmentType: order.fulfillment_type,
+        canTrack: mundTeGjurmojePorosine(order),
       });
     },
     [enqueueToast]
@@ -292,6 +295,16 @@ export function OrderStatusToastProvider({ children }: { children: ReactNode }) 
     });
   }, [activeToast, animateOut, clearDismissTimer, showNextToast]);
 
+  const onTrackPress = useCallback(() => {
+    if (!activeToast?.canTrack || activeToast.status !== 'on_the_way') return;
+    const orderId = activeToast.orderId;
+    clearDismissTimer();
+    animateOut(() => {
+      showNextToast();
+      router.push(`/(tabs)/orders/gjurmo/${orderId}` as Href);
+    });
+  }, [activeToast, animateOut, clearDismissTimer, showNextToast]);
+
   const toastLabel =
     activeToast === null
       ? ''
@@ -329,6 +342,20 @@ export function OrderStatusToastProvider({ children }: { children: ReactNode }) 
               <Text style={[styles.toastMessage, { color: theme.textSecondary }]}>
                 {toastLabel}
               </Text>
+              {activeToast.canTrack && activeToast.status === 'on_the_way' ? (
+                <Pressable
+                  onPress={onTrackPress}
+                  style={({ pressed }) => [
+                    styles.trackLink,
+                    pressed ? { opacity: 0.85 } : null,
+                  ]}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.trackLinkText, { color: theme.primary }]}>
+                    Gjurmo porosinë
+                  </Text>
+                </Pressable>
+              ) : null}
             </Pressable>
           </Animated.View>
         </View>
@@ -370,5 +397,13 @@ const styles = StyleSheet.create({
   toastMessage: {
     fontSize: typography.size.body,
     fontWeight: typography.weight.semibold,
+  },
+  trackLink: {
+    marginTop: spacing.sm,
+    paddingTop: spacing.xs,
+  },
+  trackLinkText: {
+    fontSize: typography.size.body,
+    fontWeight: typography.weight.bold,
   },
 });

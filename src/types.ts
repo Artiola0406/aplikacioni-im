@@ -83,6 +83,9 @@ export type CourierLocationRow = {
   courier_id: string;
   latitude: number;
   longitude: number;
+  heading?: number | null;
+  speed?: number | null;
+  accuracy?: number | null;
   updated_at: string;
 };
 
