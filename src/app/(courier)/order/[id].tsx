@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import {
@@ -22,11 +23,13 @@ import {
   POLL_MS,
   setDeliveryStatus,
 } from '@/lib/courier';
+import { openLocationSettings } from '@/lib/lokacioni/gps';
 import { courierShouldShowLocationCard } from '@/lib/lokacioni/porosi-lokacioni';
+import { useCourierTracking } from '@/hooks/useCourierTracking';
 import { formatOrderCode, getStatusLabel } from '@/lib/order-status';
 import { supabase } from '@/lib/supabase';
 import { spacing, typography, useTheme } from '@/theme';
-import type { OrderItemRow, OrderRow } from '@/types';
+import type { OrderItemRow, OrderRow, OrderStatus } from '@/types';
 
 function normalizeId(raw: string | string[] | undefined): string | undefined {
   if (raw === undefined) return undefined;
@@ -48,6 +51,13 @@ export default function CourierOrderDetailScreen() {
   const requestIdRef = useRef(0);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const realtimeSubscribedRef = useRef(false);
+
+  const isAssignedToMe = Boolean(order && order.courier_id === user?.id);
+  const courierTracking = useCourierTracking(order?.id, order?.status ?? ('pending' as OrderStatus), {
+    isAssignedToMe,
+    deliveryLat: order?.delivery_lat,
+    deliveryLng: order?.delivery_lng,
+  });
 
   const stopPolling = useCallback(() => {
     if (pollTimerRef.current) {
@@ -219,6 +229,53 @@ export default function CourierOrderDetailScreen() {
 
         <OrderStatusStepper status={status} fulfillmentType="delivery" />
 
+        {isMine && (status === 'ready_for_delivery' || status === 'on_the_way') ? (
+          <Card style={styles.sectionCard}>
+            <Text style={[styles.section, { color: theme.text }]}>Gjurmimi për klientin</Text>
+            {status === 'ready_for_delivery' ? (
+              <Text style={[styles.line, { color: theme.textSecondary }]}>
+                Gjurmimi nis kur porosia kalon në rrugë
+              </Text>
+            ) : null}
+            {status === 'on_the_way' && courierTracking.trackingActive ? (
+              <>
+                <View style={styles.trackingRow}>
+                  <Ionicons name="navigate-circle" size={22} color={theme.primary} />
+                  <Text style={[styles.trackingActive, { color: theme.primary }]}>
+                    Po ndan lokacionin me klientin
+                  </Text>
+                </View>
+                <Text style={[styles.line, { color: theme.textSecondary }]}>
+                  Mbaje aplikacionin të hapur gjatë dërgesës
+                </Text>
+              </>
+            ) : null}
+            {status === 'on_the_way' && courierTracking.permissionBlocked ? (
+              <>
+                <Text style={[styles.line, { color: theme.textSecondary }]}>
+                  {courierTracking.permissionMessage}
+                </Text>
+                {courierTracking.canOpenSettings ? (
+                  <Button
+                    title="Hap Cilësimet"
+                    variant="secondary"
+                    onPress={() => openLocationSettings()}
+                    style={styles.settingsBtn}
+                  />
+                ) : null}
+              </>
+            ) : null}
+            {__DEV__ && status === 'on_the_way' ? (
+              <Button
+                title="Simulo lëvizjen"
+                variant="secondary"
+                onPress={() => courierTracking.filloSimulimin?.()}
+                style={styles.settingsBtn}
+              />
+            ) : null}
+          </Card>
+        ) : null}
+
         <Card style={styles.sectionCard}>
           <Text style={[styles.section, { color: theme.text }]}>Klienti</Text>
           <Text style={[styles.line, { color: theme.text }]}>{order.customer_name}</Text>
@@ -334,5 +391,8 @@ const styles = StyleSheet.create({
   totalLabel: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
   cashHint: { fontSize: typography.size.caption, marginTop: spacing.xxs },
   actionBtn: { marginBottom: spacing.sm },
+  trackingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  trackingActive: { fontSize: typography.size.small, fontWeight: typography.weight.semibold },
+  settingsBtn: { marginTop: spacing.sm },
   done: { textAlign: 'center', fontWeight: typography.weight.bold, marginTop: spacing.md },
 });
