@@ -97,9 +97,9 @@ Anulimi: klienti vetëm nga pending; admini nga pending, preparing, ready_for_de
 Statuset ndryshohen vetëm me RPC (admin_set_order_status, claim_order, set_delivery_status,
 cancel_my_order), kurrë me update direkt nga aplikacioni.
 
-NUK KA: hartë, GPS, gjurmim të korrierit, courier_locations, simulim lokacioni, push notifications,
-Google/Apple login, Më mbaj të kyçur, pagesë online. Mos instalo react-native-maps ose expo-location.
-Hiq kodin ekzistues të simulimit.
+NUK KA: push notifications,
+Google/Apple login, Më mbaj të kyçur, pagesë online. Mos instalo react-native-maps apo @maplibre/maplibre-react-native.
+Harta lejohet me react-native-webview, MapLibre GL JS dhe Geoapify; expo-location vetëm në foreground (jo GPS në background / ekran të fikur).
 
 NJOFTIMI: kur ndryshon statusi i porosisë së klientit, shfaqet banner brenda aplikacionit (në çdo ekran),
 me Supabase Realtime mbi tabelën orders (filtër user_id) dhe polling çdo 20 s si rezervë.
@@ -127,3 +127,16 @@ RREGULLA PUNE PËR CURSOR: mos fshij punë që s'lidhet me detyrën; ndrysho vet
 trajto loading, bosh dhe gabim në çdo ekran; pas ndryshimeve ekzekuto npx tsc --noEmit dhe
 npx expo lint dhe rregulloji gabimet; Expo SDK 58 (kontrollo API-n para se të përdorësh paketë);
 commit me mesazh të qartë.
+
+## Lokacioni — rregulla
+
+Këto rregulla vlejnë për të gjitha detyrat e lokacionit në degën e lokacionit/hartës:
+
+- Ruaj gjithçka ekzistuese; prek vetëm skedarët e nevojshëm.
+- E gjithë UI në shqip, tema e çelët/errët, ngjyrat dhe komponentët ekzistues të Porosia.
+- TypeScript strict; pas çdo detyre ekzekuto `npx tsc --noEmit` dhe `npx expo lint` dhe rregullo gabimet.
+- Asnjë çelës në kod; vetëm `process.env.EXPO_PUBLIC_*`.
+- SQL shkruhet në skedar të ri te `supabase/` (idempotent: `IF NOT EXISTS`, `DROP POLICY IF EXISTS`). Agjenti NUK e ekzekuton; përdoruesi ekzekuton në Supabase SQL Editor, me SELECT-e verifikimi.
+- Kufiri i Kosovës (afërsisht): west 19.95, south 41.80, east 21.85, north 43.32. Hapja e hartës: qendra [20.9, 42.6], zoom 7.5.
+- Kursim i kredite Geoapify: autocomplete me debounce 600 ms, minimumi 3 shkronja, max 5 rezultate, cache në memorie për kërkimet; reverse geocoding vetëm kur përdoruesi e lëshon pin-in (jo gjatë zvarritjes), me cache sipas koordinatave të rrumbullakosura; mos ngarko hartën pa nevojë.
+- Çdo detyrë përfundon pa git add/commit/push. Në fund jep raport me 5 pjesë: (1) çfarë ndryshoi, (2) si testohet në iPhone me Expo Go, (3) rezultati i tsc/lint, (4) çfarë mbetet, (5) komandat git për degën `artiola/lokacioni` dhe mesazhi i commit-it që përdoruesi ekzekuton vetë në PowerShell.
