@@ -71,12 +71,12 @@ export default function KosovaMap({
       selectedColor: theme.primary,
       clientColor: theme.accent,
       courierColor: theme.success,
-      selectedPin,
-      clientPin,
+      selectedPin: null,
+      clientPin: null,
       courierPin: null,
       readOnly,
     });
-  }, [apiKey, colorScheme, theme.primary, theme.accent, theme.success, retryCount, selectedPin, clientPin, readOnly]);
+  }, [apiKey, colorScheme, theme.primary, theme.accent, theme.success, retryCount, readOnly]);
 
   const postToWebView = useCallback((payload: object) => {
     const script = `(function(){ if (window.handleRNMessage) { window.handleRNMessage(${JSON.stringify(payload)}); } })(); true;`;

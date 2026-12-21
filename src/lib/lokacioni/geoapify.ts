@@ -68,7 +68,7 @@ function propsToResult(props: GeoapifyProperties): GeocodingResult | null {
   if (countryCode && countryCode !== 'xk') {
     if (__DEV__) {
       console.warn(
-        `[Geoapify] country_code="${props.country_code}" për pikë brenda Kosovës (${lat}, ${lon}); pranohet sipas rect.`
+        `[Geoapify] country_code="${props.country_code}" për pikë brenda kufirit të Kosovës; pranohet sipas rect.`
       );
     }
   }

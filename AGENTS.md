@@ -139,4 +139,14 @@ Këto rregulla vlejnë për të gjitha detyrat e lokacionit në degën e lokacio
 - SQL shkruhet në skedar të ri te `supabase/` (idempotent: `IF NOT EXISTS`, `DROP POLICY IF EXISTS`). Agjenti NUK e ekzekuton; përdoruesi ekzekuton në Supabase SQL Editor, me SELECT-e verifikimi.
 - Kufiri i Kosovës (afërsisht): west 19.95, south 41.80, east 21.85, north 43.32. Hapja e hartës: qendra [20.9, 42.6], zoom 7.5.
 - Kursim i kredite Geoapify: autocomplete me debounce 600 ms, minimumi 3 shkronja, max 5 rezultate, cache në memorie për kërkimet; reverse geocoding vetëm kur përdoruesi e lëshon pin-in (jo gjatë zvarritjes), me cache sipas koordinatave të rrumbullakosura; mos ngarko hartën pa nevojë.
-- Çdo detyrë përfundon pa git add/commit/push. Në fund jep raport me 5 pjesë: (1) çfarë ndryshoi, (2) si testohet në iPhone me Expo Go, (3) rezultati i tsc/lint, (4) çfarë mbetet, (5) komandat git për degën `artiola/lokacioni` dhe mesazhi i commit-it që përdoruesi ekzekuton vetë në PowerShell.
+- Çdo detyrë përfundon pa git add/commit/push (përveç kur përdoruesi kërkon një commit audit). Në fund jep raport me 5 pjesë: (1) çfarë ndryshoi, (2) si testohet në iPhone me Expo Go, (3) rezultati i tsc/lint, (4) çfarë mbetet, (5) komandat git dhe mesazhi i commit-it.
+
+### Gjendja aktuale (lokacioni)
+
+**Rrugë në app:** modal `/zgjedh-lokacionin` (picker), `checkout` me `zgjedhja-e-dorezimit`, profili (`saved_lat`, `saved_lng`, `default_address`), detaj admin/korrier me `KartaLokacionitKlientit`, klient `/(tabs)/orders/gjurmo/[id]`, `dev-harta` dhe lidhja në home vetëm me `__DEV__`.
+
+**Komponentë dhe shërbime:** `KosovaMap` + `mapHtml` (WebView MapLibre, Geoapify tiles); `ZgjedhesiLokacionit`; `geoapify.ts` (autocomplete/reverse, cache); `gps.ts` (foreground); `useCourierTracking` (korrier upsert); `useKlientiGjurmimKorrieri` (klient lexon `courier_locations`); `kurrier-shkrimi` / `lexim-korrieri`; `eta-korrieri` (Haversine, pa Routing).
+
+**Baza e të dhënave (ekzekutim manual SQL):** `orders.delivery_lat`, `delivery_lng`, `delivery_address`; profili me koordinata të ruajtura; `courier_locations` (një rresht për porosi, Realtime); RLS: klienti lexon lokacionin e korrierit vetëm kur porosia e vet është `on_the_way`. Skedarë: `supabase/lokacioni.sql`, `supabase/lokacioni-create-order.sql`.
+
+**Kufizime MVP:** gjurmimi i korrierit funksionon vetëm në foreground (aplikacioni i korrierit i hapur); pa GPS në background; pa Geoapify Routing; ETA e klientit llogaritet në klient; trigger në DB pastron `courier_locations` kur porosia kalon në status terminal. Asnjë `console.log` me koordinata në prodhim.

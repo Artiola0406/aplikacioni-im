@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -51,21 +51,33 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [gpsCanOpenSettings, setGpsCanOpenSettings] = useState(false);
 
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const geocodePin = useCallback((lat: number, lng: number) => {
+    if (!mountedRef.current) return;
     setGeocoding(true);
     setGeocodeError(null);
     setPreviewVisible(false);
     void reverseGeocode(lat, lng)
       .then(result => {
+        if (!mountedRef.current) return;
         setPreviewAddress(result.formatted);
         setPreviewVisible(true);
       })
       .catch(err => {
+        if (!mountedRef.current) return;
         setPreviewAddress(null);
         setGeocodeError(err instanceof Error ? err.message : 'Adresa nuk u gjet.');
       })
       .finally(() => {
-        setGeocoding(false);
+        if (mountedRef.current) setGeocoding(false);
       });
   }, []);
 
@@ -89,14 +101,16 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
     setSearchLoading(true);
     void searchAddress(text)
       .then(results => {
+        if (!mountedRef.current) return;
         setSearchResults(results);
       })
       .catch(() => {
+        if (!mountedRef.current) return;
         setSearchResults([]);
         setSearchError('Kërkimi i adresës dështoi. Kontrollo internetin dhe provo përsëri.');
       })
       .finally(() => {
-        setSearchLoading(false);
+        if (mountedRef.current) setSearchLoading(false);
       });
   }, []);
 
@@ -121,6 +135,7 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
     setGpsCanOpenSettings(false);
     void gjejVendndodhjenTime()
       .then(result => {
+        if (!mountedRef.current) return;
         if (!result.ok) {
           setGpsError(result.message);
           setGpsCanOpenSettings(result.canOpenSettings === true);
@@ -132,7 +147,7 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
         geocodePin(result.lat, result.lng);
       })
       .finally(() => {
-        setGpsLoading(false);
+        if (mountedRef.current) setGpsLoading(false);
       });
   }, [geocodePin]);
 

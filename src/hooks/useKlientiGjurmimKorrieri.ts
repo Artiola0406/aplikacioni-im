@@ -164,7 +164,9 @@ export function useKlientiGjurmimKorrieri(params: KlientiGjurmimParams): Klienti
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` },
         payload => {
-          if (cancelled || !payload.new || typeof payload.new !== 'object') return;
+          if (cancelled || !mountedRef.current || !payload.new || typeof payload.new !== 'object') {
+            return;
+          }
           const row = payload.new as OrderRow;
           if (!row.status) return;
           setOrderStatus(row.status);
@@ -211,7 +213,7 @@ export function useKlientiGjurmimKorrieri(params: KlientiGjurmimParams): Klienti
           filter: `order_id=eq.${orderId}`,
         },
         payload => {
-          if (cancelled || trackingEndedRef.current) return;
+          if (cancelled || !mountedRef.current || trackingEndedRef.current) return;
           const pin = payloadToPin(payload.new);
           if (pin) {
             setPositionLoaded(true);
@@ -228,7 +230,7 @@ export function useKlientiGjurmimKorrieri(params: KlientiGjurmimParams): Klienti
           filter: `order_id=eq.${orderId}`,
         },
         payload => {
-          if (cancelled || trackingEndedRef.current) return;
+          if (cancelled || !mountedRef.current || trackingEndedRef.current) return;
           const pin = payloadToPin(payload.new);
           if (pin) {
             setPositionLoaded(true);
