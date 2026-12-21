@@ -10,6 +10,8 @@ export type CreateOrderInput = {
   customer: string;
   phone: string;
   address: string;
+  deliveryLat?: number | null;
+  deliveryLng?: number | null;
   instructions?: string;
   fulfillmentType: FulfillmentType;
   items: { productId: string; quantity: number; note?: string }[];
@@ -55,6 +57,15 @@ function shnderrOGabiminPostgres(message: string, items?: CartItem[]): string {
     return 'Numri duhet të ketë 9 shifra dhe të fillojë me 043, 044, 045, 048 ose 049.';
   }
   if (normalized.includes('adresa e dorëzimit')) return 'Adresa duhet të ketë të paktën 5 karaktere.';
+  if (normalized.includes('lokacioni i dorëzimit') || normalized.includes('në hartë')) {
+    return 'Zgjidh adresën e dërgesës në hartë para se të konfirmosh porosinë.';
+  }
+  if (normalized.includes('jashtë kosovës')) {
+    return 'Lokacioni i dërgesës duhet të jetë brenda Kosovës.';
+  }
+  if (normalized.includes('koordinatat e dorëzimit')) {
+    return 'Koordinatat e dërgesës nuk janë të vlefshme për këtë lloj porosie.';
+  }
   if (normalized.includes('duhet të jesh i kyçur')) return 'Hyr për të përfunduar porosinë.';
   if (normalized.includes('shporta është bosh')) return 'Shporta është bosh. Shto produkte para se të porositësh.';
   if (normalized.includes('artikull i pavlefshëm')) return 'Një artikull në shportë nuk është i vlefshëm.';
@@ -81,6 +92,10 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
       p_delivery_instructions: input.instructions?.trim() || null,
       p_fulfillment_type: input.fulfillmentType,
       p_idempotency_key: input.idempotencyKey,
+      p_delivery_lat:
+        input.fulfillmentType === 'delivery' && input.deliveryLat != null ? input.deliveryLat : null,
+      p_delivery_lng:
+        input.fulfillmentType === 'delivery' && input.deliveryLng != null ? input.deliveryLng : null,
     };
 
     const { data, error } = await supabase.rpc('create_order', payload);
@@ -101,6 +116,8 @@ export type CreateOrderFromCartInput = {
   customerName: string;
   customerPhone: string;
   deliveryAddress: string;
+  deliveryLat?: number | null;
+  deliveryLng?: number | null;
   deliveryInstructions?: string;
   fulfillmentType?: FulfillmentType;
   idempotencyKey: string;
@@ -113,6 +130,8 @@ export async function createOrderFromCart(
     customer: input.customerName,
     phone: input.customerPhone,
     address: input.deliveryAddress,
+    deliveryLat: input.deliveryLat,
+    deliveryLng: input.deliveryLng,
     instructions: input.deliveryInstructions,
     fulfillmentType: input.fulfillmentType ?? 'delivery',
     items: input.items.map(item => ({

@@ -22,6 +22,8 @@ export type KosovaMapProps = {
   selectedPin?: LatLng | null;
   clientPin?: LatLng | null;
   courierPin?: LatLng | null;
+  flyToTarget?: LatLng | null;
+  flyToZoom?: number;
   onPinMove?: (lat: number, lng: number) => void;
   onMapReady?: () => void;
   style?: StyleProp<ViewStyle>;
@@ -33,6 +35,8 @@ export default function KosovaMap({
   selectedPin = null,
   clientPin = null,
   courierPin = null,
+  flyToTarget = null,
+  flyToZoom = 14,
   onPinMove,
   onMapReady,
   style,
@@ -92,6 +96,16 @@ export default function KosovaMap({
       styleUrl: geoapifyStyleUrl(apiKey, isDark),
     });
   }, [isDark, loadState, apiKey, postToWebView]);
+
+  useEffect(() => {
+    if (loadState !== 'ready' || !apiKey || !flyToTarget) return;
+    postToWebView({
+      type: 'flyTo',
+      lat: flyToTarget.lat,
+      lng: flyToTarget.lng,
+      zoom: flyToZoom,
+    });
+  }, [flyToTarget, flyToZoom, loadState, apiKey, postToWebView]);
 
   const onMessage = useCallback(
     (event: WebViewMessageEvent) => {

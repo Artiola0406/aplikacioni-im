@@ -67,6 +67,7 @@ function RootStack() {
       <Stack.Screen name="login" />
       <Stack.Screen name="register" />
       <Stack.Screen name="checkout" />
+      <Stack.Screen name="zgjedh-lokacionin" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }

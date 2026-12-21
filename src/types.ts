@@ -64,6 +64,8 @@ export type OrderRow = {
   customer_name: string;
   customer_phone: string;
   delivery_address: string | null;
+  delivery_lat?: number | null;
+  delivery_lng?: number | null;
   delivery_instructions: string | null;
   fulfillment_type: FulfillmentType;
   payment_method: string;

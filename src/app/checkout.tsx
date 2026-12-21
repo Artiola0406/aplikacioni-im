@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect, router, type Href } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Redirect, router, useFocusEffect, type Href } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   ActivityIndicator,
@@ -22,6 +22,13 @@ import { MINIMUM_ORDER_CENTS, RESTAURANT } from '@/config/restaurant';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { useRestorantin } from '@/hooks/use-restorantin';
 import { formatEuro } from '@/lib';
+import { isInKosovo } from '@/lib/lokacioni/kosova';
+import {
+  lexoZgjedhjenCheckout,
+  pastroZgjedhjenCheckout,
+  zgjedhjaNgaProfili,
+  type ZgjedhjaEDorezimit,
+} from '@/lib/lokacioni/zgjedhja-e-dorezimit';
 import { createOrderFromCart } from '@/lib/orders';
 import { supabase } from '@/lib/supabase';
 import {
@@ -32,7 +39,7 @@ import {
 import { radius, spacing, useTheme } from '@/theme';
 import { effectivePriceCents, type FulfillmentType } from '@/types';
 
-type CheckoutField = 'name' | 'phone' | 'address';
+type CheckoutField = 'name' | 'phone';
 
 type CheckoutFieldOverrides = Partial<Record<CheckoutField, string>>;
 
@@ -79,6 +86,12 @@ function friendlyOrderError(message: string): string {
   if (normalized.includes('emri')) return 'Emri duhet të ketë të paktën 2 karaktere.';
   if (normalized.includes('telefon')) return MESAZH_TELEFON_I_PAVLEFSHEM;
   if (normalized.includes('adres')) return 'Adresa duhet të ketë të paktën 5 karaktere.';
+  if (normalized.includes('lokacioni') || normalized.includes('në hartë')) {
+    return 'Zgjidh adresën e dërgesës në hartë para se të konfirmosh porosinë.';
+  }
+  if (normalized.includes('jashtë kosovës')) {
+    return 'Lokacioni i dërgesës duhet të jetë brenda Kosovës.';
+  }
   if (normalized.includes('kyçur') || normalized.includes('hyr')) {
     return 'Hyr në llogari për të përfunduar porosinë.';
   }
@@ -95,16 +108,29 @@ export default function CheckoutScreen() {
   const theme = useTheme();
   const [fieldOverrides, setFieldOverrides] = useState<CheckoutFieldOverrides>({});
   const profileUserId = user?.id ?? null;
-  const [overridesUserId, setOverridesUserId] = useState(profileUserId);
-  if (profileUserId !== overridesUserId) {
-    setOverridesUserId(profileUserId);
+  const prevProfileUserId = useRef(profileUserId);
+  const [deliveryTouched, setDeliveryTouched] = useState(false);
+  const [confirmedDelivery, setConfirmedDelivery] = useState<ZgjedhjaEDorezimit | null>(null);
+
+  useEffect(() => {
+    if (prevProfileUserId.current === profileUserId) return;
+    prevProfileUserId.current = profileUserId;
     setFieldOverrides({});
-  }
+    setConfirmedDelivery(null);
+    pastroZgjedhjenCheckout();
+  }, [profileUserId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const fromStore = lexoZgjedhjenCheckout();
+      if (fromStore) {
+        setConfirmedDelivery(fromStore);
+      }
+    }, [])
+  );
 
   const name = resolveCheckoutField(fieldOverrides.name, profile?.full_name);
   const phone = resolveCheckoutField(fieldOverrides.phone, profile?.phone);
-  const address = resolveCheckoutField(fieldOverrides.address, profile?.default_address);
-
   const [instructions, setInstructions] = useState('');
   const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>('delivery');
   const [saveAddress, setSaveAddress] = useState(false);
@@ -113,7 +139,6 @@ export default function CheckoutScreen() {
   const [touched, setTouched] = useState<Record<CheckoutField, boolean>>({
     name: false,
     phone: false,
-    address: false,
   });
   const submittingRef = useRef(false);
   const idempotencyRef = useRef<{ fingerprint: string; key: string } | null>(null);
@@ -142,16 +167,26 @@ export default function CheckoutScreen() {
   const phoneDigits = pastroNumrinTelefonit(phone);
   const phoneError =
     touched.phone && !validoNumrinEKosoves(phoneDigits) ? MESAZH_TELEFON_I_PAVLEFSHEM : null;
-  const addressError =
-    fulfillmentType === 'delivery' &&
-    touched.address &&
-    Array.from(address.trim()).length < 5
-      ? 'Adresa duhet të ketë të paktën 5 karaktere.'
+  const savedDeliveryFromProfile = useMemo(
+    () =>
+      zgjedhjaNgaProfili(profile?.saved_lat, profile?.saved_lng, profile?.saved_address),
+    [profile?.saved_lat, profile?.saved_lng, profile?.saved_address]
+  );
+  const deliverySelection: ZgjedhjaEDorezimit | null =
+    confirmedDelivery ?? savedDeliveryFromProfile;
+
+  const deliveryLocationValid =
+    deliverySelection != null &&
+    Array.from(deliverySelection.address.trim()).length >= 5 &&
+    isInKosovo(deliverySelection.lat, deliverySelection.lng);
+  const deliveryError =
+    fulfillmentType === 'delivery' && deliveryTouched && !deliveryLocationValid
+      ? 'Zgjidh dhe konfirmo adresën e dërgesës në hartë.'
       : null;
   const formIsValid =
     Array.from(name.trim()).length >= 2 &&
     validoNumrinEKosoves(phoneDigits) &&
-    (fulfillmentType === 'pickup' || Array.from(address.trim()).length >= 5);
+    (fulfillmentType === 'pickup' || deliveryLocationValid);
 
   const profileNotice = useMemo(() => {
     if (!user || profileLoading) return null;
@@ -182,7 +217,22 @@ export default function CheckoutScreen() {
     }
   }, [cartFingerprint]);
 
+  const openLocationPicker = useCallback(() => {
+    setDeliveryTouched(true);
+    if (deliverySelection) {
+      router.push({
+        pathname: '/zgjedh-lokacionin',
+        params: { lat: String(deliverySelection.lat), lng: String(deliverySelection.lng) },
+      });
+      return;
+    }
+    router.push('/zgjedh-lokacionin');
+  }, [deliverySelection]);
+
   const handleSubmit = async () => {
+    if (fulfillmentType === 'delivery') {
+      setDeliveryTouched(true);
+    }
     if (submittingRef.current || !canSubmit) return;
 
     submittingRef.current = true;
@@ -200,7 +250,9 @@ export default function CheckoutScreen() {
         items,
         customerName: name.trim(),
         customerPhone: phone.trim(),
-        deliveryAddress: fulfillmentType === 'delivery' ? address.trim() : '',
+        deliveryAddress: fulfillmentType === 'delivery' ? (deliverySelection?.address.trim() ?? '') : '',
+        deliveryLat: fulfillmentType === 'delivery' ? deliverySelection?.lat : null,
+        deliveryLng: fulfillmentType === 'delivery' ? deliverySelection?.lng : null,
         deliveryInstructions: instructions.trim() || undefined,
         fulfillmentType,
         idempotencyKey: currentAttempt.key,
@@ -213,16 +265,24 @@ export default function CheckoutScreen() {
 
       idempotencyRef.current = null;
       let addressSaveFailed = false;
-      if (saveAddress && fulfillmentType === 'delivery' && user) {
+      if (saveAddress && fulfillmentType === 'delivery' && user && deliverySelection) {
         try {
-          const trimmedAddress = address.trim();
+          const trimmedAddress = deliverySelection.address.trim();
           const { error } = await supabase
             .from('profiles')
-            .update({ default_address: trimmedAddress })
+            .update({
+              saved_lat: deliverySelection.lat,
+              saved_lng: deliverySelection.lng,
+              saved_address: trimmedAddress,
+            })
             .eq('id', user.id);
           addressSaveFailed = error !== null;
           if (!addressSaveFailed) {
-            patchProfile({ default_address: trimmedAddress });
+            patchProfile({
+              saved_lat: deliverySelection.lat,
+              saved_lng: deliverySelection.lng,
+              saved_address: trimmedAddress,
+            });
             refreshProfile();
           }
         } catch {
@@ -236,7 +296,7 @@ export default function CheckoutScreen() {
       const warnings: string[] = [];
 
       if (!cartCleared) warnings.push('Shporta nuk u pastrua në pajisje.');
-      if (addressSaveFailed) warnings.push('Adresa nuk u ruajt në profil.');
+      if (addressSaveFailed) warnings.push('Adresa e ruajtur nuk u përditësua në profil.');
 
       if (warnings.length > 0) {
         Alert.alert(
@@ -480,37 +540,55 @@ export default function CheckoutScreen() {
 
                   {fulfillmentType === 'delivery' ? (
                     <>
-                      <TextInput
-                        accessibilityLabel="Adresa e dorëzimit"
-                        value={address}
-                        onChangeText={value => {
-                          setFieldOverrides(current => ({ ...current, address: value }));
-                          setFormError(null);
-                        }}
-                        onBlur={() => markTouched('address')}
-                        placeholder="Adresa e dorëzimit"
-                        placeholderTextColor={theme.textSecondary}
+                      <View
                         style={[
-                          styles.input,
-                          { backgroundColor: theme.surfaceMuted, color: theme.text, borderColor: theme.border },
+                          styles.deliveryCard,
+                          { backgroundColor: theme.surfaceMuted, borderColor: theme.border },
                         ]}
-                        returnKeyType="next"
-                      />
-                      {addressError ? <Text style={[styles.fieldError, { color: theme.error }]}>{addressError}</Text> : null}
+                      >
+                        <Text style={[styles.deliveryLabel, { color: theme.textSecondary }]}>
+                          Adresa e dërgesës
+                        </Text>
+                        {deliverySelection ? (
+                          <Text style={[styles.deliveryAddress, { color: theme.text }]}>
+                            {deliverySelection.address}
+                          </Text>
+                        ) : (
+                          <Text style={[styles.deliveryPlaceholder, { color: theme.textSecondary }]}>
+                            Nuk është zgjedhur ende lokacioni.
+                          </Text>
+                        )}
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={openLocationPicker}
+                          style={[styles.deliveryPickerBtn, { borderColor: theme.primary }]}
+                        >
+                          <Ionicons name="map-outline" size={18} color={theme.primary} />
+                          <Text style={[styles.deliveryPickerText, { color: theme.primary }]}>
+                            {deliverySelection ? 'Ndrysho lokacionin' : 'Zgjidh adresën në hartë'}
+                          </Text>
+                        </Pressable>
+                      </View>
+                      {deliveryError ? (
+                        <Text style={[styles.fieldError, { color: theme.error }]}>{deliveryError}</Text>
+                      ) : null}
 
                       <Pressable
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked: saveAddress }}
                         onPress={() => setSaveAddress(current => !current)}
                         style={styles.saveAddressOption}
+                        disabled={!deliverySelection}
                       >
                         <Ionicons
                           name={saveAddress ? 'checkbox' : 'square-outline'}
                           size={20}
-                          color={saveAddress ? theme.primary : theme.textSecondary}
+                          color={
+                            saveAddress && deliverySelection ? theme.primary : theme.textSecondary
+                          }
                         />
                         <Text style={[styles.saveAddressText, { color: theme.textSecondary }]}>
-                          Ruaj adresën në profil
+                          Ruaj si adresë të profilit
                         </Text>
                       </Pressable>
                     </>
@@ -631,6 +709,25 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   fieldError: { marginTop: -spacing.xs, fontSize: 12 },
+  deliveryCard: {
+    borderWidth: 1,
+    borderRadius: radius.medium,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  deliveryLabel: { fontSize: 12, fontWeight: '600' },
+  deliveryAddress: { fontSize: 15, lineHeight: 22 },
+  deliveryPlaceholder: { fontSize: 14 },
+  deliveryPickerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: 44,
+    borderRadius: radius.medium,
+    borderWidth: 1,
+  },
+  deliveryPickerText: { fontWeight: '700', fontSize: 14 },
   saveAddressOption: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
   saveAddressText: { fontSize: 14 },
   orderRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md, marginBottom: spacing.md },

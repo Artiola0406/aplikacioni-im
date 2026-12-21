@@ -128,5 +128,3 @@ export async function setRestaurantOpen(
   }
   return { ok: true };
 }
-
-export { useRestorantin, useRestaurant } from '@/hooks/use-restorantin';

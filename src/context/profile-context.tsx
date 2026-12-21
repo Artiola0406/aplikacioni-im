@@ -20,6 +20,9 @@ import type { Profile, UserRole } from '@/types';
 
 export type UserProfile = Profile & {
   default_address: string | null;
+  saved_lat: number | null;
+  saved_lng: number | null;
+  saved_address: string | null;
 };
 
 export type ProfileSaveInput = {
@@ -50,7 +53,11 @@ type ProfileContextValue = {
   error: string | null;
   refresh: () => void;
   saveProfile: (input: ProfileSaveInput) => Promise<SaveProfileResult>;
-  patchProfile: (patch: Partial<Pick<UserProfile, 'full_name' | 'phone' | 'default_address'>>) => void;
+  patchProfile: (
+    patch: Partial<
+      Pick<UserProfile, 'full_name' | 'phone' | 'default_address' | 'saved_lat' | 'saved_lng' | 'saved_address'>
+    >
+  ) => void;
 };
 
 const VALID_ROLES: UserRole[] = ['customer', 'restaurant_admin', 'driver'];
@@ -99,7 +106,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(() => setAttempt(v => v + 1), []);
 
   const patchProfile = useCallback(
-    (patch: Partial<Pick<UserProfile, 'full_name' | 'phone' | 'default_address'>>) => {
+    (
+      patch: Partial<
+        Pick<UserProfile, 'full_name' | 'phone' | 'default_address' | 'saved_lat' | 'saved_lng' | 'saved_address'>
+      >
+    ) => {
       setProfile(current => (current ? { ...current, ...patch } : current));
     },
     []
@@ -174,7 +185,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setError(null);
       const { data, error: dbError } = await supabase
         .from('profiles')
-        .select('id, role, full_name, phone, default_address')
+        .select('id, role, full_name, phone, default_address, saved_lat, saved_lng, saved_address')
         .eq('id', user.id)
         .maybeSingle();
 
@@ -202,6 +213,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         full_name: string | null;
         phone: string | null;
         default_address: string | null;
+        saved_lat: number | null;
+        saved_lng: number | null;
+        saved_address: string | null;
       };
       const role = parseProfileRole(row.role);
       if (!role) {
@@ -217,6 +231,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         full_name: row.full_name,
         phone: row.phone,
         default_address: row.default_address,
+        saved_lat: row.saved_lat,
+        saved_lng: row.saved_lng,
+        saved_address: row.saved_address,
       });
       setError(null);
       setLoading(false);

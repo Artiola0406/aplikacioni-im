@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Link, router, type Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
@@ -197,14 +197,19 @@ export default function HomeScreen() {
       <OfflineBanner />
 
       {__DEV__ ? (
-        <Link href={'/dev-harta' as Href} asChild>
-          <Pressable
-            style={[styles.devLink, { backgroundColor: theme.surfaceMuted, borderColor: theme.border }]}
-            accessibilityRole="link"
-          >
-            <Text style={[styles.devLinkText, { color: theme.primary }]}>Provë harte (zhvillim)</Text>
-          </Pressable>
-        </Link>
+        <Pressable
+          onPress={() => router.push('/dev-harta' as Href)}
+          style={StyleSheet.flatten([
+            styles.devLink,
+            { backgroundColor: theme.surfaceMuted, borderColor: theme.border },
+          ])}
+          accessibilityRole="button"
+          accessibilityLabel="Provë harte zhvillim"
+        >
+          <Text style={StyleSheet.flatten([styles.devLinkText, { color: theme.primary }])}>
+            Provë harte (zhvillim)
+          </Text>
+        </Pressable>
       ) : null}
 
       {restaurantClosed ? (

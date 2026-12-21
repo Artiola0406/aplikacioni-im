@@ -154,6 +154,12 @@ export function buildKosovaMapHtml(config: MapHtmlConfig): string {
             applyMarkers({});
             post({ type: 'ready' });
           });
+          map.on('click', function (ev) {
+            var ll = ev.lngLat;
+            cfg.selectedPin = { lat: ll.lat, lng: ll.lng };
+            setMarker('selected', cfg.selectedPin, cfg.selectedColor, true);
+            post({ type: 'pinMove', lat: ll.lat, lng: ll.lng });
+          });
           map.on('error', function (e) {
             post({ type: 'error', message: e && e.error ? String(e.error) : 'map error' });
           });
@@ -176,6 +182,12 @@ export function buildKosovaMapHtml(config: MapHtmlConfig): string {
             cfg.styleUrl = msg.styleUrl;
             map.setStyle(msg.styleUrl);
             map.once('style.load', function () { applyMarkers({}); });
+          }
+          if (msg.type === 'flyTo' && map && msg.lat != null && msg.lng != null) {
+            var zoom = typeof msg.zoom === 'number' ? msg.zoom : 14;
+            map.flyTo({ center: [msg.lng, msg.lat], zoom: zoom });
+            cfg.selectedPin = { lat: msg.lat, lng: msg.lng };
+            setMarker('selected', cfg.selectedPin, cfg.selectedColor, true);
           }
         } catch (e) {}
       };
