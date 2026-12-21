@@ -1,0 +1,193 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  StyleSheet,
+  useColorScheme,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import WebView, { type WebViewMessageEvent } from 'react-native-webview';
+
+import ErrorState from '@/components/ui/ErrorState';
+import LoadingState from '@/components/ui/LoadingState';
+import { useConnectivity } from '@/hooks/useConnectivity';
+import { getGeoapifyApiKey } from '@/lib/lokacioni/geoapify';
+import { KOSOVA_CENTER } from '@/lib/lokacioni/kosova';
+import type { LatLng } from '@/lib/lokacioni/kosova';
+import { useTheme } from '@/theme';
+
+import { buildKosovaMapHtml, geoapifyStyleUrl } from './mapHtml';
+
+export type KosovaMapProps = {
+  selectedPin?: LatLng | null;
+  clientPin?: LatLng | null;
+  courierPin?: LatLng | null;
+  onPinMove?: (lat: number, lng: number) => void;
+  onMapReady?: () => void;
+  style?: StyleProp<ViewStyle>;
+};
+
+type MapLoadState = 'loading' | 'ready' | 'error';
+
+export default function KosovaMap({
+  selectedPin = null,
+  clientPin = null,
+  courierPin = null,
+  onPinMove,
+  onMapReady,
+  style,
+}: KosovaMapProps) {
+  const theme = useTheme();
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === 'dark';
+  const { isOnline, refresh } = useConnectivity();
+  const webRef = useRef<WebView>(null);
+
+  const [loadState, setLoadState] = useState<MapLoadState>('loading');
+  const [retryCount, setRetryCount] = useState(0);
+
+  const apiKey = useMemo(() => {
+    try {
+      return getGeoapifyApiKey();
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const html = useMemo(() => {
+    if (!apiKey) return '';
+    void retryCount;
+    return buildKosovaMapHtml({
+      apiKey,
+      isDark: colorScheme === 'dark',
+      center: KOSOVA_CENTER,
+      selectedColor: theme.primary,
+      clientColor: theme.accent,
+      courierColor: theme.success,
+      selectedPin,
+      clientPin,
+      courierPin,
+    });
+  }, [apiKey, colorScheme, theme.primary, theme.accent, theme.success, retryCount, selectedPin, clientPin, courierPin]);
+
+  const postToWebView = useCallback((payload: object) => {
+    const script = `(function(){ if (window.handleRNMessage) { window.handleRNMessage(${JSON.stringify(payload)}); } })(); true;`;
+    webRef.current?.injectJavaScript(script);
+  }, []);
+
+  useEffect(() => {
+    if (loadState !== 'ready' || !apiKey) return;
+    postToWebView({
+      type: 'setMarkers',
+      selectedPin,
+      clientPin,
+      courierPin,
+    });
+  }, [selectedPin, clientPin, courierPin, loadState, apiKey, postToWebView]);
+
+  useEffect(() => {
+    if (loadState !== 'ready' || !apiKey) return;
+    postToWebView({
+      type: 'setTheme',
+      styleUrl: geoapifyStyleUrl(apiKey, isDark),
+    });
+  }, [isDark, loadState, apiKey, postToWebView]);
+
+  const onMessage = useCallback(
+    (event: WebViewMessageEvent) => {
+      try {
+        const msg = JSON.parse(event.nativeEvent.data) as {
+          type: string;
+          lat?: number;
+          lng?: number;
+        };
+        if (msg.type === 'ready') {
+          setLoadState('ready');
+          onMapReady?.();
+        } else if (msg.type === 'pinMove' && msg.lat != null && msg.lng != null) {
+          onPinMove?.(msg.lat, msg.lng);
+        } else if (msg.type === 'error') {
+          setLoadState('error');
+        }
+      } catch {
+        setLoadState('error');
+      }
+    },
+    [onMapReady, onPinMove]
+  );
+
+  const handleRetry = useCallback(() => {
+    void refresh();
+    setLoadState('loading');
+    setRetryCount(c => c + 1);
+  }, [refresh]);
+
+  if (!apiKey) {
+    return (
+      <View style={[styles.container, style]}>
+        <ErrorState
+          title="Harta nuk është konfiguruar"
+          message="Mungon çelësi i Geoapify. Shto EXPO_PUBLIC_GEOAPIFY_API_KEY në .env.local."
+        />
+      </View>
+    );
+  }
+
+  if (!isOnline) {
+    return (
+      <View style={[styles.container, style]}>
+        <ErrorState
+          title="Pa lidhje interneti"
+          message="Harta kërkon internet për të ngarkuar."
+          onRetry={handleRetry}
+        />
+      </View>
+    );
+  }
+
+  if (loadState === 'error') {
+    return (
+      <View style={[styles.container, style]}>
+        <ErrorState
+          title="Harta nuk u ngarkua"
+          message="Kontrollo lidhjen dhe provo përsëri."
+          onRetry={handleRetry}
+        />
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.container, style]}>
+      {/* @ts-expect-error WebView props union në RN 0.88 */}
+      <WebView
+        key={retryCount}
+        ref={webRef}
+        source={{ html }}
+        style={styles.webview}
+        originWhitelist={['*']}
+        javaScriptEnabled
+        domStorageEnabled
+        scrollEnabled={false}
+        onMessage={onMessage}
+        onError={() => setLoadState('error')}
+        onHttpError={() => setLoadState('error')}
+      />
+      {loadState === 'loading' ? (
+        <View style={[styles.loadingOverlay, { backgroundColor: theme.background }]}>
+          <LoadingState label="Po ngarkohet harta..." />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, minHeight: 200, overflow: 'hidden' },
+  webview: { flex: 1, backgroundColor: 'transparent' },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFill,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+});

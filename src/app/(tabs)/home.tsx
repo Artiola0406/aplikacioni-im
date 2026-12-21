@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { Link, router, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
@@ -196,6 +196,17 @@ export default function HomeScreen() {
     <View>
       <OfflineBanner />
 
+      {__DEV__ ? (
+        <Link href={'/dev-harta' as Href} asChild>
+          <Pressable
+            style={[styles.devLink, { backgroundColor: theme.surfaceMuted, borderColor: theme.border }]}
+            accessibilityRole="link"
+          >
+            <Text style={[styles.devLinkText, { color: theme.primary }]}>Provë harte (zhvillim)</Text>
+          </Pressable>
+        </Link>
+      ) : null}
+
       {restaurantClosed ? (
         <View style={[styles.closedBanner, { backgroundColor: theme.dangerSurface, borderColor: theme.accent }]}>
           <Text style={[styles.closedText, { color: theme.accent }]}>Restoranti është mbyllur</Text>
@@ -351,5 +362,19 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
     fontSize: 14,
+  },
+  devLink: {
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.sm,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  devLinkText: {
+    fontWeight: '700',
+    fontSize: 14,
+    textAlign: 'center',
   },
 });
