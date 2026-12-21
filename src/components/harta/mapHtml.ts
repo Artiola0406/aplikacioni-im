@@ -18,6 +18,7 @@ export type MapHtmlConfig = {
   selectedPin: LatLng | null;
   clientPin: LatLng | null;
   courierPin: LatLng | null;
+  readOnly?: boolean;
 };
 
 function styleId(isDark: boolean): string {
@@ -42,6 +43,7 @@ export function buildKosovaMapHtml(config: MapHtmlConfig): string {
     selectedPin: config.selectedPin,
     clientPin: config.clientPin,
     courierPin: config.courierPin,
+    readOnly: !!config.readOnly,
   });
 
   return `<!DOCTYPE html>
@@ -133,7 +135,11 @@ export function buildKosovaMapHtml(config: MapHtmlConfig): string {
         var sel = data.selectedPin !== undefined ? data.selectedPin : cfg.selectedPin;
         var cli = data.clientPin !== undefined ? data.clientPin : cfg.clientPin;
         var cour = data.courierPin !== undefined ? data.courierPin : cfg.courierPin;
-        setMarker('selected', sel, cfg.selectedColor, true);
+        if (cfg.readOnly) {
+          clearMarker('selected');
+        } else {
+          setMarker('selected', sel, cfg.selectedColor, true);
+        }
         setMarker('client', cli, cfg.clientColor, false);
         setMarker('courier', cour, cfg.courierColor, false);
       }
@@ -154,12 +160,14 @@ export function buildKosovaMapHtml(config: MapHtmlConfig): string {
             applyMarkers({});
             post({ type: 'ready' });
           });
-          map.on('click', function (ev) {
-            var ll = ev.lngLat;
-            cfg.selectedPin = { lat: ll.lat, lng: ll.lng };
-            setMarker('selected', cfg.selectedPin, cfg.selectedColor, true);
-            post({ type: 'pinMove', lat: ll.lat, lng: ll.lng });
-          });
+          if (!cfg.readOnly) {
+            map.on('click', function (ev) {
+              var ll = ev.lngLat;
+              cfg.selectedPin = { lat: ll.lat, lng: ll.lng };
+              setMarker('selected', cfg.selectedPin, cfg.selectedColor, true);
+              post({ type: 'pinMove', lat: ll.lat, lng: ll.lng });
+            });
+          }
           map.on('error', function (e) {
             post({ type: 'error', message: e && e.error ? String(e.error) : 'map error' });
           });
@@ -186,8 +194,10 @@ export function buildKosovaMapHtml(config: MapHtmlConfig): string {
           if (msg.type === 'flyTo' && map && msg.lat != null && msg.lng != null) {
             var zoom = typeof msg.zoom === 'number' ? msg.zoom : 14;
             map.flyTo({ center: [msg.lng, msg.lat], zoom: zoom });
-            cfg.selectedPin = { lat: msg.lat, lng: msg.lng };
-            setMarker('selected', cfg.selectedPin, cfg.selectedColor, true);
+            if (!cfg.readOnly) {
+              cfg.selectedPin = { lat: msg.lat, lng: msg.lng };
+              setMarker('selected', cfg.selectedPin, cfg.selectedColor, true);
+            }
           }
         } catch (e) {}
       };

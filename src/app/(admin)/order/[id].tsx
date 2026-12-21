@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import GjendjaGabim from '@/components/GjendjaGabim';
+import KartaLokacionitKlientit from '@/components/lokacioni/KartaLokacionitKlientit';
 import OrderStatusStepper from '@/components/OrderStatusStepper';
 import { Badge, Button, Card, LoadingState } from '@/components/ui';
 import { formatMoney } from '@/config/restaurant';
@@ -197,25 +198,18 @@ export default function AdminOrderDetailScreen() {
               style={styles.phoneBtn}
             />
           </View>
-          {isDelivery ? (
-            <>
-              {order.delivery_address ? (
-                <Text style={[styles.line, { color: theme.textSecondary }]}>
-                  {order.delivery_address}
-                </Text>
-              ) : (
-                <Text style={[styles.line, { color: theme.textSecondary }]}>
-                  Adresa nuk është e regjistruar.
-                </Text>
-              )}
-              {order.delivery_instructions ? (
-                <Text style={[styles.line, { color: theme.textSecondary }]}>
-                  {order.delivery_instructions}
-                </Text>
-              ) : null}
-            </>
+          {isDelivery && order.delivery_instructions ? (
+            <Text style={[styles.line, { color: theme.textSecondary }]}>
+              {order.delivery_instructions}
+            </Text>
           ) : null}
         </Card>
+
+        <KartaLokacionitKlientit
+          deliveryAddress={isDelivery ? order.delivery_address : null}
+          deliveryLat={isDelivery ? order.delivery_lat : null}
+          deliveryLng={isDelivery ? order.delivery_lng : null}
+        />
 
         <Card style={styles.sectionCard}>
           <Text style={[styles.section, { color: theme.text }]}>Produktet</Text>

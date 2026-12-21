@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import GjendjaGabim from '@/components/GjendjaGabim';
+import KartaLokacionitKlientit from '@/components/lokacioni/KartaLokacionitKlientit';
 import OrderStatusStepper from '@/components/OrderStatusStepper';
 import { Button, Card, LoadingState } from '@/components/ui';
 import { useSesioni } from '@/auth/sesioni';
@@ -21,6 +22,7 @@ import {
   POLL_MS,
   setDeliveryStatus,
 } from '@/lib/courier';
+import { courierShouldShowLocationCard } from '@/lib/lokacioni/porosi-lokacioni';
 import { formatOrderCode, getStatusLabel } from '@/lib/order-status';
 import { supabase } from '@/lib/supabase';
 import { spacing, typography, useTheme } from '@/theme';
@@ -205,6 +207,7 @@ export default function CourierOrderDetailScreen() {
   const isMine = order.courier_id === user?.id;
   const canStart = status === 'ready_for_delivery' && isMine;
   const canDeliver = status === 'on_the_way' && isMine;
+  const showLocationCard = courierShouldShowLocationCard(order, user?.id);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
@@ -230,21 +233,25 @@ export default function CourierOrderDetailScreen() {
               style={styles.phoneBtn}
             />
           </View>
-          {order.delivery_address ? (
+          {!showLocationCard && order.delivery_address ? (
             <Text style={[styles.line, { color: theme.textSecondary }]}>
               {order.delivery_address}
             </Text>
-          ) : (
-            <Text style={[styles.line, { color: theme.textSecondary }]}>
-              Adresa nuk është e regjistruar.
-            </Text>
-          )}
+          ) : null}
           {order.delivery_instructions ? (
             <Text style={[styles.instructions, { color: theme.textSecondary }]}>
               {order.delivery_instructions}
             </Text>
           ) : null}
         </Card>
+
+        {showLocationCard ? (
+          <KartaLokacionitKlientit
+            deliveryAddress={order.delivery_address}
+            deliveryLat={order.delivery_lat}
+            deliveryLng={order.delivery_lng}
+          />
+        ) : null}
 
         <Card style={styles.sectionCard}>
           <Text style={[styles.section, { color: theme.text }]}>Produktet</Text>

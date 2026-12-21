@@ -26,6 +26,7 @@ export type KosovaMapProps = {
   flyToZoom?: number;
   onPinMove?: (lat: number, lng: number) => void;
   onMapReady?: () => void;
+  readOnly?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -39,6 +40,7 @@ export default function KosovaMap({
   flyToZoom = 14,
   onPinMove,
   onMapReady,
+  readOnly = false,
   style,
 }: KosovaMapProps) {
   const theme = useTheme();
@@ -71,8 +73,9 @@ export default function KosovaMap({
       selectedPin,
       clientPin,
       courierPin,
+      readOnly,
     });
-  }, [apiKey, colorScheme, theme.primary, theme.accent, theme.success, retryCount, selectedPin, clientPin, courierPin]);
+  }, [apiKey, colorScheme, theme.primary, theme.accent, theme.success, retryCount, selectedPin, clientPin, courierPin, readOnly]);
 
   const postToWebView = useCallback((payload: object) => {
     const script = `(function(){ if (window.handleRNMessage) { window.handleRNMessage(${JSON.stringify(payload)}); } })(); true;`;

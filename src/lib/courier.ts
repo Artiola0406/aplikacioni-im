@@ -16,6 +16,8 @@ export type MyCourierDeliveryOrder = {
   created_at: string;
   status: OrderStatus;
   delivery_address: string | null;
+  delivery_lat?: number | null;
+  delivery_lng?: number | null;
 };
 
 export type CourierRpcResult<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -56,7 +58,9 @@ export async function listMyActiveDeliveryOrders(
 
   const { data, error } = await supabase
     .from('orders')
-    .select('id, total_cents, created_at, status, delivery_address')
+    .select(
+      'id, total_cents, created_at, status, delivery_address, delivery_lat, delivery_lng'
+    )
     .eq('courier_id', userId)
     .eq('fulfillment_type', 'delivery')
     .in('status', ['ready_for_delivery', 'on_the_way'])
