@@ -97,7 +97,7 @@ Anulimi: klienti vetëm nga pending; admini nga pending, preparing, ready_for_de
 Statuset ndryshohen vetëm me RPC (admin_set_order_status, claim_order, set_delivery_status,
 cancel_my_order), kurrë me update direkt nga aplikacioni.
 
-NUK KA: push notifications,
+NUK KA (ende në runtime): dërgim push i largët nga serveri (FCM) — vetëm përgatitje klienti;
 Google/Apple login, Më mbaj të kyçur, pagesë online. Mos instalo react-native-maps apo @maplibre/maplibre-react-native.
 Harta lejohet me react-native-webview, MapLibre GL JS dhe Geoapify; expo-location vetëm në foreground (jo GPS në background / ekran të fikur).
 
@@ -127,6 +127,18 @@ RREGULLA PUNE PËR CURSOR: mos fshij punë që s'lidhet me detyrën; ndrysho vet
 trajto loading, bosh dhe gabim në çdo ekran; pas ndryshimeve ekzekuto npx tsc --noEmit dhe
 npx expo lint dhe rregulloji gabimet; Expo SDK 58 (kontrollo API-n para se të përdorësh paketë);
 commit me mesazh të qartë.
+
+## Njoftimet — rregulla
+
+- Klienti **nuk shkruan kurrë** te tabela `notifications`; vetëm trigger-at e databazës.
+- Asnjë njoftim (push ose lokale) **nuk përmban** adresë, telefon, koordinata ose email.
+- Push i largët **nuk provohet** në Expo Go; kodi nuk duhet të prishet atje — përdor fallback lokal (`src/lib/njoftimet/mjedisi.ts`) dhe njoftimet në app (`OrderStatusToastProvider`).
+- Të gjitha tekstet e njoftimeve në **shqip standard**.
+- Kanalet Android (krijimi në fazën e ardhshme): `porosi-te-reja` (admin, IMPORTANCE_HIGH, zë, dridhje), `dergesa` (korrier, HIGH), `statusi-porosise` (klient, HIGH), `informim` (DEFAULT).
+- Trigger-at e njoftimeve **nuk duhet të prishin** transaksionin e porosisë — përdor bllok `EXCEPTION` në SQL.
+- Zbulimi i mjedisit: `Constants.executionEnvironment === 'storeClient'` → Expo Go; push i largët vetëm në pajisje fizike jashtë Expo Go dhe jashtë web.
+- `app.json`: plugin `expo-notifications` (ikonë 96×96 e bardhë, `color` #F2600C, `defaultChannel` default); `enableBackgroundRemoteNotifications: false` për iOS; `android.googleServicesFile` për EAS (skedari në repo, jo në `.gitignore`).
+- Çelësat Firebase service account: `*firebase-adminsdk*.json`, `*service-account*.json` në `.gitignore` — jo në Git.
 
 ## Lokacioni — rregulla
 
