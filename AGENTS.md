@@ -6,7 +6,8 @@
 - Tabela aktuale në Supabase: products (id, name, description, price, category, is_available).
 - Statusi i projektit: M0 pjesërisht (mbetje kuizi në `src/app/IDETE.md`). M1: klienti Supabase me çelës publishable. **Faza 3 (kod):** një restorant (`src/config/restaurant.ts`), menu publike nga Supabase në `/(tabs)/home`, shportë e unifikuar, migrime RLS në `supabase/migrations/` — ekzekutimi manual në Dashboard. Navigim publik + auth në checkout/shto-produkt (P1). Toolchain: `tsc`, `expo lint`, `expo-doctor` 20/20 (shih `docs/PHASE_3_IMPLEMENTATION.md`).
 - **Brenda MVP-së (Faza 5+):** roli korrieri (`driver`), statusi i porosisë deri në dorëzim, **Supabase Realtime** për status dhe lokacion, **hartë** me shenjë korrieri; gjurmimi fillon me **simulim** (koordinata të paracaktuara), pastaj GPS real në foreground.
-- **Jashtë MVP-së:** paneli web, pagesa online me kartelë, njoftimet push, GPS në background / ekran të fikur (kërkon development build).
+- **Jashtë MVP-së:** paneli web, pagesa online me kartelë, GPS në background / ekran të fikur (kërkon development build).
+- **Njoftimet (N2, kod):** tabelat `push_tokens` / `notifications`, trigger-at SQL, Edge Function `send-push`, regjistrim token-i në build (jo Expo Go), lista + toast + `OrderStatusToastProvider` për status porosie.
 
 ## Agjenti
 - Agjenti që punon në këtë projekt: Cursor (modaliteti Agent).
@@ -97,12 +98,14 @@ Anulimi: klienti vetëm nga pending; admini nga pending, preparing, ready_for_de
 Statuset ndryshohen vetëm me RPC (admin_set_order_status, claim_order, set_delivery_status,
 cancel_my_order), kurrë me update direkt nga aplikacioni.
 
-NUK KA (ende në runtime): dërgim push i largët nga serveri (FCM) — vetëm përgatitje klienti;
-Google/Apple login, Më mbaj të kyçur, pagesë online. Mos instalo react-native-maps apo @maplibre/maplibre-react-native.
+NUK KA në Expo Go / emulator: push i largët (FCM/APNs) — fallback me njoftime lokale + UI në app.
+NUK KA: Google/Apple login, Më mbaj të kyçur, pagesë online. Mos instalo react-native-maps apo @maplibre/maplibre-react-native.
 Harta lejohet me react-native-webview, MapLibre GL JS dhe Geoapify; expo-location vetëm në foreground (jo GPS në background / ekran të fikur).
 
-NJOFTIMI: kur ndryshon statusi i porosisë së klientit, shfaqet banner brenda aplikacionit (në çdo ekran),
-me Supabase Realtime mbi tabelën orders (filtër user_id) dhe polling çdo 20 s si rezervë.
+NJOFTIMI (dy shtresa, pa PII në push): (1) `OrderStatusToastProvider` — banner status porosie për klientin
+(Realtime `orders` + polling 20 s); (2) tabela `notifications` + Realtime, toast në app (`NjoftimetProvider`),
+push i largët përmes Edge Function `send-push` vetëm në build native (Android/iOS) me leje të dhënë.
+Dalja nga llogaria fshin token-in e pajisjes nga `push_tokens`.
 
 RESTORANTI: tabela restaurant_settings (një rresht): name, phone, address, hours_text, is_open.
 Admini ka çelës Hap/Mbyll restorantin. Kur is_open = false, create_order refuzon dhe klienti sheh
@@ -134,11 +137,23 @@ commit me mesazh të qartë.
 - Asnjë njoftim (push ose lokale) **nuk përmban** adresë, telefon, koordinata ose email.
 - Push i largët **nuk provohet** në Expo Go; kodi nuk duhet të prishet atje — përdor fallback lokal (`src/lib/njoftimet/mjedisi.ts`) dhe njoftimet në app (`OrderStatusToastProvider`).
 - Të gjitha tekstet e njoftimeve në **shqip standard**.
-- Kanalet Android (krijimi në fazën e ardhshme): `porosi-te-reja` (admin, IMPORTANCE_HIGH, zë, dridhje), `dergesa` (korrier, HIGH), `statusi-porosise` (klient, HIGH), `informim` (DEFAULT).
+- Kanalet Android (krijohen në `src/lib/njoftimet/regjistrimi.ts`): `porosi-te-reja`, `dergesa`, `statusi-porosise`, `informim`.
 - Trigger-at e njoftimeve **nuk duhet të prishin** transaksionin e porosisë — përdor bllok `EXCEPTION` në SQL.
 - Zbulimi i mjedisit: `Constants.executionEnvironment === 'storeClient'` → Expo Go; push i largët vetëm në pajisje fizike jashtë Expo Go dhe jashtë web.
-- `app.json`: plugin `expo-notifications` (ikonë 96×96 e bardhë, `color` #F2600C, `defaultChannel` default); `enableBackgroundRemoteNotifications: false` për iOS; `android.googleServicesFile` për EAS (skedari në repo, jo në `.gitignore`).
-- Çelësat Firebase service account: `*firebase-adminsdk*.json`, `*service-account*.json` në `.gitignore` — jo në Git.
+- `app.json`: plugin `expo-notifications` (ikonë 96×96 e bardhë, `color` #F2600C, `defaultChannel` default); `enableBackgroundRemoteNotifications: false` për iOS (pa push në background / ekran të fikur); `android.googleServicesFile` për EAS (`google-services.json` në repo, vetëm konfigurim klienti).
+- Çelësat Firebase **service account**: `*firebase-adminsdk*.json`, `*service-account*.json` në `.gitignore` — jo në Git.
+- **RLS:** `notifications` — lexim/fshirje vetëm `user_id = auth.uid()`; `push_tokens` — CRUD vetëm për token-et e përdoruesit; insert `notifications` vetëm nga trigger (SECURITY DEFINER).
+- **Log prodhim:** asnjë `console.log` në app me token, përmbajtje njoftimi ose PII; Edge Function logjon vetëm statistika (`tokens`, `ok`, `errors`), jo token-e.
+
+### Gjendja aktuale (njoftimet)
+
+**SQL (ekzekutim manual në Supabase):** `supabase/njoftimet-tabelat.sql`, `supabase/njoftimet-trigger.sql`, `supabase/njoftimet-kujtesat.sql` (webhook DB → Edge Function).
+
+**Edge Function:** `supabase/functions/send-push` — dërgon te Expo Push API; kërkon sekretet `WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` në panel (jo në app).
+
+**App:** `PushNjoftimetMount` + `regjistrimi.ts` (leje, kanale, token); `NjoftimetProvider` (lista, badge, toast); `/njoftimet`; `ZileNjoftimet` në header; `CilesimetNjoftimePush` në profile; `prekja.ts` navigon nga tap i push-it.
+
+**Kufizime:** Expo Go = vetëm njoftime lokale + toast; iOS pa `enableBackgroundRemoteNotifications`; push kur app është i mbyllur varet nga OS/Expo (jo garantuar në MVP); leja e refuzuar = pa push, UI mbetet funksionale; pa internet = lista në cache të zbrazët/gabim, Realtime rifillon kur kthehet lidhja; `profiles.notifications_enabled` çaktivizon dërgimin nga serveri.
 
 ## Lokacioni — rregulla
 

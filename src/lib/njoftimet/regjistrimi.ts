@@ -227,6 +227,7 @@ export function usePushRegistration(
 
       if (!userId) {
         await lexoDhePublikoLejen();
+        if (!aktiv) return;
         return;
       }
 
@@ -234,24 +235,24 @@ export function usePushRegistration(
       await regjistroTokeninPush(uid);
       if (!aktiv) return;
       await lexoDhePublikoLejen();
+      if (!aktiv) return;
     }
 
     void fillim();
 
-    if (!userId || !mbeshtetet) {
-      return;
-    }
-
     const uid = userId;
-    const tokenSub = Notifications.addPushTokenListener(event => {
-      const token = event.data?.trim();
-      if (!token) return;
-      void ruajTokenPushNeSupabase(uid, token);
-    });
+    const tokenSub =
+      uid && mbeshtetet
+        ? Notifications.addPushTokenListener(event => {
+            const token = event.data?.trim();
+            if (!token) return;
+            void ruajTokenPushNeSupabase(uid, token);
+          })
+        : null;
 
     return () => {
       aktiv = false;
-      tokenSub.remove();
+      tokenSub?.remove();
     };
   }, [userId, loading, mbeshtetet, publikoGjendjen, lexoDhePublikoLejen]);
 }

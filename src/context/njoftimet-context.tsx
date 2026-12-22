@@ -210,10 +210,10 @@ export function NjoftimetProvider({ children }: { children: ReactNode }) {
     [rifresko, userId]
   );
 
-  const ngarko = useCallback(async () => {
+  const ngarko = useCallback(async (forUserId: string | null) => {
     await Promise.resolve();
 
-    if (!userId) {
+    if (!forUserId) {
       setLista([]);
       setLoading(false);
       setError(null);
@@ -233,6 +233,8 @@ export function NjoftimetProvider({ children }: { children: ReactNode }) {
       .order('created_at', { ascending: false })
       .limit(50);
 
+    if (forUserId !== userId) return;
+
     if (dbError) {
       setError(shpjegoGabiminSupabase(dbError.message));
       setLista([]);
@@ -248,6 +250,8 @@ export function NjoftimetProvider({ children }: { children: ReactNode }) {
       if (mapped) rows.push(mapped);
     }
 
+    if (forUserId !== userId) return;
+
     setLista(rows);
     setLoading(false);
     initialLoadDoneRef.current = true;
@@ -255,11 +259,16 @@ export function NjoftimetProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   useEffect(() => {
+    let cancelled = false;
     void (async () => {
       await Promise.resolve();
-      await ngarko();
+      if (cancelled) return;
+      await ngarko(userId);
     })();
-  }, [ngarko, tick]);
+    return () => {
+      cancelled = true;
+    };
+  }, [ngarko, userId, tick]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', state => {
