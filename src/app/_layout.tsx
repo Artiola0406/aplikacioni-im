@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { SesioniProvider, useSesioni } from '@/auth/sesioni';
+import PushNjoftimetMount from '@/components/PushNjoftimetMount';
 import { OrderStatusToastProvider } from '@/components/OrderStatusToastProvider';
 import { CartProvider, useCart } from '@/context/cart-context';
 import { ProfileProvider } from '@/context/profile-context';
@@ -77,13 +78,15 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SesioniProvider>
         <ProfileProvider>
-          <RestaurantSettingsProvider>
-            <CartProvider>
-              <OrderStatusToastProvider>
-                <RootStack />
-              </OrderStatusToastProvider>
-            </CartProvider>
-          </RestaurantSettingsProvider>
+          <PushNjoftimetMount>
+            <RestaurantSettingsProvider>
+              <CartProvider>
+                <OrderStatusToastProvider>
+                  <RootStack />
+                </OrderStatusToastProvider>
+              </CartProvider>
+            </RestaurantSettingsProvider>
+          </PushNjoftimetMount>
         </ProfileProvider>
       </SesioniProvider>
     </SafeAreaProvider>

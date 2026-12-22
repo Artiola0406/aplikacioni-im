@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 
+import { fshiTokeninPushPajisjes } from '@/lib/njoftimet/token-pajisje';
 import { formatoGabiminSupabaseNgaMesazhi } from '@/lib/supabase-errors';
 import { supabase } from '@/lib/supabase';
 
@@ -160,6 +161,11 @@ export async function caktoFjalekalimTeRi(
 
 export async function dil(): Promise<RezultatiHyrjes<void>> {
   try {
+    try {
+      await fshiTokeninPushPajisjes();
+    } catch {
+      // dalja nuk bllokohet
+    }
     const { error } = await supabase.auth.signOut();
     if (error) return { ok: false, error: mesazhAuth(error) };
     return { ok: true, data: undefined };

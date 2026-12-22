@@ -34,6 +34,7 @@ import {
   type RestaurantSettings,
   type RestaurantSettingsSaveInput,
 } from '@/lib/restaurant';
+import { usePushGjendja } from '@/lib/njoftimet/regjistrimi';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
 type DraftFields = {
@@ -95,6 +96,7 @@ export default function ProfileScreen() {
     saveProfile,
   } = useProfile();
   const restaurant = useRestorantin();
+  const pushGjendja = usePushGjendja();
 
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [restaurantSuccessMessage, setRestaurantSuccessMessage] = useState<string | null>(null);
@@ -304,6 +306,12 @@ export default function ProfileScreen() {
           <Link href="/(tabs)/orders" style={[styles.link, { color: theme.primary }]}>
             Porositë e mia
           </Link>
+
+          {pushGjendja.mesazhProfili ? (
+            <Text style={[styles.pushInfo, { color: theme.textSecondary }]}>
+              {pushGjendja.mesazhProfili}
+            </Text>
+          ) : null}
 
           <Pressable onPress={() => void handlePrivacyPress()} accessibilityRole="link">
             <Text style={[styles.link, { color: theme.primary }]}>Politika e privatësisë</Text>
@@ -747,6 +755,13 @@ const styles = StyleSheet.create({
   avatarMeta: { flex: 1, gap: spacing.xxs },
   avatarTitle: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
   roleBadge: { fontWeight: '800', fontSize: typography.size.small },
+  pushInfo: {
+    fontSize: typography.size.small,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.sm,
+  },
   addressInput: { minHeight: 72, textAlignVertical: 'top' },
   infoRow: { gap: spacing.xxs },
   infoLabel: { fontSize: typography.size.small, fontWeight: typography.weight.semibold },
