@@ -605,6 +605,9 @@
           <li><a href="#aplikacioni">Aplikacioni</a></li>
           <li><a href="#te-dhenat">Të dhënat</a></li>
           <li><a href="#qellimi">Qëllimi</a></li>
+          <li><a href="#lejet">Lejet e pajisjes</a></li>
+          <li><a href="#lokacioni">Lokacioni</a></li>
+          <li><a href="#njoftimet">Njoftimet</a></li>
           <li><a href="#ruajtja">Ruajtja dhe mbrojtja</a></li>
           <li><a href="#palet">Palët e treta</a></li>
           <li><a href="#te-drejtat">Të drejtat</a></li>
@@ -622,7 +625,7 @@
       <header class="hero">
         <h1>Porosia</h1>
         <p class="subtitle">Politika e privatësisë për aplikacionin mobil të porosive të ushqimit.</p>
-        <p class="updated">Përditësuar më: <time datetime="2026-12-19">19 dhjetor 2026</time></p>
+        <p class="updated">Përditësuar më: <time datetime="2026-12-22">22 dhjetor 2026</time></p>
       </header>
 
       <div class="toolbar">
@@ -651,22 +654,24 @@
         </details>
       </section>
 
-      <section class="policy-section" id="te-dhenat" data-keywords="email fjalëkalim emër telefon adresë porosi shënim shportë sesion">
+      <section class="policy-section" id="te-dhenat" data-keywords="email fjalëkalim emër telefon adresë porosi shënim shportë sesion koordinata push token">
         <details open>
           <summary>2. Çfarë të dhënash mbledhim</summary>
           <div class="section-body">
             <ul>
-              <li><strong>Llogaria:</strong> adresa e emailit dhe fjalëkalimi (i ruajtur i koduar te ofruesi i autentifikimit Supabase Auth); emri; telefoni (opsional në regjistrim).</li>
-              <li><strong>Profili:</strong> emri, telefoni dhe adresa e ruajtur e dërgesës, që të plotësohet më shpejt kur bën porosinë.</li>
-              <li><strong>Porositë:</strong> emri dhe telefoni për kontakt, adresa dhe udhëzime dërgese (kur zgjedh dërgesë), artikujt, sasia, çmimet e llogaritura në server, shënime opsionale për çdo artikull, lloji i marrjes (dërgesë ose marrje në lokal), statusi i porosisë.</li>
+              <li><strong>Llogaria:</strong> adresa e emailit dhe fjalëkalimi (i ruajtur i koduar te Supabase Auth); emri; telefoni (opsional në regjistrim).</li>
+              <li><strong>Profili:</strong> emri, telefoni, adresa e ruajtur e dërgesës (<code>default_address</code>), adresa e zgjedhur me hartë me koordinata (<code>saved_lat</code>, <code>saved_lng</code>, <code>saved_address</code>), preferenca për njoftimet (<code>notifications_enabled</code>), roli i llogarisë në sistem.</li>
+              <li><strong>Porositë:</strong> emri dhe telefoni për kontakt, adresa dhe udhëzime dërgese, koordinata të dërgesës kur zgjedh dërgesë (<code>delivery_lat</code>, <code>delivery_lng</code>), artikujt, sasia, çmimet e llogaritura në server, shënime opsionale për çdo artikull (deri në 200 karaktere), lloji i marrjes (dërgesë ose marrje në lokal), statusi i porosisë.</li>
               <li><strong>Shporta në pajisje:</strong> artikujt dhe shënimet lokale derisa të konfirmosh porosinë ose ta zbrazësh shportën — nuk dërgohen në server para porosisë.</li>
+              <li><strong>Njoftimet dhe push:</strong> lista e njoftimeve brenda aplikacionit (titull, përmbajtje, lidhje me porosi kur është e përshtatshme); token i pajisjes për njoftime push në build native (platforma, emër pajisje opsional).</li>
+              <li><strong>Lokacioni i korrierit (vetëm gjatë dërgesës):</strong> koordinata e përditësuar nga aplikacioni i korrierit kur porosia është «Në rrugë», derisa porosia të përfundojë ose anulohet.</li>
               <li><strong>Sesioni:</strong> të dhëna teknike të sesionit në pajisje që të mbash të kyçur llogarinë.</li>
-              <li><strong>Lidhja me rrjetin:</strong> kontrollohet vetëm për të treguar kur je jashtë linje; nuk ruhet historiku.</li>
+              <li><strong>Lidhja me rrjetin:</strong> kontrollohet vetëm për të treguar kur je jashtë linje; nuk ruhet historiku i lidhjes.</li>
             </ul>
             <p>
-              <strong>Nuk mbledhim:</strong> vendndodhje GPS, pagesa me kartelë, njoftime push, analitikë reklamuese
-              nga palë të treta, ose hyrje me Google/Apple. Imazhet e produkteve ngarkohen nga adresa që vendos
-              administratori (ose shfaqet placeholder kur mungon foto).
+              <strong>Nuk mbledhim:</strong> pagesa me kartelë, analitikë reklamuese nga palë të treta, ose hyrje me Google/Apple.
+              Imazhet e produkteve ngarkohen nga adresa që vendos administratori (ose shfaqet placeholder kur mungon foto).
+              Njoftimet push dhe mesazhet në aplikacion nuk përmbajnë adresë, telefon, email apo koordinata.
             </p>
           </div>
         </details>
@@ -678,9 +683,55 @@
           <div class="section-body">
             <ul>
               <li>Autentifikim dhe menaxhim i llogarisë (hyrje, rivendosje fjalëkalimi me kod nga emaili).</li>
-              <li>Krijimi dhe përpunimi i porosive, përfshirë kontaktin për dërgesë ose marrje në lokal.</li>
-              <li>Shfaqja e statusit të porosisë për ty; përditësimet e statusit mund të shfaqen si banner brenda aplikacionit (Supabase Realtime mbi porositë e tua, me polling rezervë).</li>
+              <li>Krijimi dhe përpunimi i porosive, përfshirë kontaktin dhe vendndodhjen e dërgesës kur zgjedh dërgesë.</li>
+              <li>Shfaqja e statusit të porosisë për ty; përditësimet mund të shfaqen si banner brenda aplikacionit (Supabase Realtime mbi porositë e tua, me kontroll rezervë periodik).</li>
+              <li>Dërgimi i njoftimeve për status porosie, porosi të reja për staf dhe dërgesa për korrierët, sipas rolit dhe preferencave të tua.</li>
+              <li>Gjurmimi i dërgesës në hartë kur porosia është «Në rrugë» (lexim i pozicionit të korrierit dhe koordinatave të dërgesës).</li>
               <li>Lejimi i stafit të restorantit dhe korrierëve të shohin vetëm të dhënat e nevojshme për përgatitjen dhe dorëzimin e porosisë, sipas rolit në sistem.</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="lejet" data-keywords="leje lokacion gps njoftime permission">
+        <details>
+          <summary>4. Lejet e pajisjes</summary>
+          <div class="section-body">
+            <p>Aplikacioni kërkon leje vetëm kur është e nevojshme për funksione që ti aktivizon:</p>
+            <ul>
+              <li><strong>Lokacioni (vetëm kur aplikacioni është i hapur):</strong> për të gjetuar adresën tënde në hartë (klient në checkout/profil) ose për të dërguar pozicionin e korrierit gjatë dërgesës. <strong>Nuk</strong> përdorim lokacion në sfond apo kur ekrani është i fikur.</li>
+              <li><strong>Njoftimet:</strong> për të shfaqur njoftime për statusin e porosisë dhe, në build native (jo në Expo Go), për njoftime push përmes sistemit të operimit. Nëse refuzon lejen, aplikacioni vazhdon të funksionojë; njoftimet push mund të mos jenë të disponueshme.</li>
+            </ul>
+            <p>Lejet menaxhohen nga cilësimet e telefonit tënd; mund t’i ndryshosh në çdo kohë.</p>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="lokacioni" data-keywords="hartë geoapify korrier dërgesë koordinata">
+        <details>
+          <summary>5. Lokacioni dhe harta</summary>
+          <div class="section-body">
+            <ul>
+              <li>Kur zgjedh një pikë në hartë ose përdor GPS në përparëplan, koordinatat dhe adresa e përkthyer ruhen te porosia ose te profili yt, sipas ekranit.</li>
+              <li>Për kërkim adrese dhe hartë përdoret shërbimi <strong>Geoapify</strong> (autocomplete dhe përkthim koordinatash në adresë). Kërkesat drejtohen nga pajisja jote; çelësi API është vetëm publik për klientin.</li>
+              <li>Harta shfaqet brenda aplikacionit me WebView (MapLibre GL JS, të dhëna harte përmes Geoapify/OpenStreetMap).</li>
+              <li><strong>Kush e sheh:</strong> administratori i restorantit dhe korrieri i caktuar shohin adresën dhe koordinatat e dërgesës për porosinë tënde; klienti sheh pozicionin e korrierit vetëm kur porosia e vet është «Në rrugë».</li>
+              <li>Kur porosia përfundon, anulohet ose del nga «Në rrugë», të dhënat e pozicionit të korrierit për atë porosi fshihen nga serveri.</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="njoftimet" data-keywords="push expo token liste banner realtime">
+        <details>
+          <summary>6. Njoftimet</summary>
+          <div class="section-body">
+            <ul>
+              <li><strong>Banner statusi:</strong> kur je i kyçur, aplikacioni mund të shfaqë një banner për ndryshime statusi të porosive aktive (Supabase Realtime + kontroll periodik).</li>
+              <li><strong>Lista «Njoftimet»:</strong> njoftime të krijuara nga sistemi në databazë (jo manualisht nga ti); mund t’i lexosh ose fshish vetëm njoftimet e tua.</li>
+              <li><strong>Push i largët:</strong> në versionin e instaluar nga build (Android/iOS, jo Expo Go), me leje të dhënë, regjistrohet token Expo push dhe ruhet në <code>push_tokens</code>. Dërgesa bëhet nga serveri përmes Expo Push API (Android: Firebase Cloud Messaging). Në Expo Go përdoren vetëm njoftime lokale dhe lista brenda aplikacionit.</li>
+              <li>Tek <strong>Profili</strong> mund të çaktivizosh njoftimet nga serveri (<code>notifications_enabled</code>); token-i fshihet kur dal nga llogaria.</li>
+              <li>Njoftimet në databazë më të vjetra se 30 ditë mund të pastrohen automatikisht nga serveri (nëse është aktivizuar planifikimi).</li>
             </ul>
           </div>
         </details>
@@ -688,7 +739,7 @@
 
       <section class="policy-section" id="ruajtja" data-keywords="supabase https rls siguri row level security">
         <details>
-          <summary>4. Ku ruhen dhe si mbrohen</summary>
+          <summary>7. Ku ruhen dhe si mbrohen</summary>
           <div class="section-body">
             <p>
               Të dhënat e llogarisë, profilit dhe porosive ruhen në <strong>Supabase</strong> (Postgres dhe Auth me
@@ -704,21 +755,24 @@
         </details>
       </section>
 
-      <section class="policy-section" id="palet" data-keywords="shitje reklama expo eas ndarje">
+      <section class="policy-section" id="palet" data-keywords="shitje reklama expo eas ndarje geoapify firebase">
         <details>
-          <summary>5. Nuk i shesim të dhënat; palët e treta</summary>
+          <summary>8. Nuk i shesim të dhënat; palët e treta</summary>
           <div class="section-body">
             <p>
               <strong>Nuk i shesim</strong> dhe <strong>nuk i ndajmë</strong> të dhënat e tua për reklama ose
               marketing nga palë të treta.
             </p>
-            <p>Palë të nevojshme teknike:</p>
+            <p>Palë teknike që ndihmojnë në funksionimin e aplikacionit (me politika të veçanta):</p>
             <ul>
-              <li><strong>Supabase</strong> — ruajtja, autentifikimi dhe realtime; vepron si përpunues teknik sipas kushteve të tyre.</li>
-              <li><strong>Expo / EAS</strong> — ndërtimi dhe shpërndarja e aplikacionit mobil (nuk përfshin të dhënat e porosive të tua në përmbajtjen e politikës së tyre të veçantë).</li>
+              <li><a href="https://supabase.com/privacy" rel="noopener noreferrer">Supabase</a> — databazë, autentifikim, realtime dhe funksione serveri.</li>
+              <li><a href="https://expo.dev/privacy" rel="noopener noreferrer">Expo / EAS</a> — SDK, build, shpërndarje dhe (kur aplikohet) shërbimi i njoftimeve push.</li>
+              <li><a href="https://www.geoapify.com/privacy-policy/" rel="noopener noreferrer">Geoapify</a> — kërkim adrese dhe shtresa harte.</li>
+              <li><a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy" rel="noopener noreferrer">OpenStreetMap</a> — të dhëna harte (atribuim në hartë).</li>
+              <li>Google Firebase (vetëm build Android) — dorëzimi i njoftimeve push përmes FCM; konfigurim klienti në aplikacion, pa çelësa sekretë shërbimi në kod.</li>
             </ul>
             <p>
-              Staffi i restorantit dhe korrierët e autorizuar mund të shohin emrin, telefonin, adresën dhe artikujt
+              Staffi i restorantit dhe korrierët e autorizuar mund të shohin emrin, telefonin, adresën, koordinatat e dërgesës dhe artikujt
               e porosisë vetëm për të përmbushur porosinë.
             </p>
           </div>
@@ -727,7 +781,7 @@
 
       <section class="policy-section" id="te-drejtat" data-keywords="qasje korrigjim fshirje profil">
         <details>
-          <summary>6. Të drejtat e përdoruesit</summary>
+          <summary>9. Të drejtat e përdoruesit</summary>
           <div class="section-body">
             <p>Mund të:</p>
             <ul>
@@ -742,14 +796,17 @@
 
       <section class="policy-section" id="fshirja" data-keywords="fshi llogari delete_my_account profil rpc">
         <details>
-          <summary>7. Si fshihet llogaria dhe të dhënat</summary>
+          <summary>10. Si fshihet llogaria dhe të dhënat</summary>
           <div class="section-body">
             <p><strong>Brenda aplikacionit:</strong></p>
             <ol>
               <li>Hap <strong>Profilin</strong> (tab i poshtëm).</li>
               <li>Zgjidh <strong>«Fshi llogarinë»</strong> dhe konfirmo.</li>
-              <li>Aplikacioni thërret funksionin <code>delete_my_account</code> në Supabase, i cili fshin përdoruesin nga autentifikimi dhe, me kaskadë, profilin, porositë dhe artikujt e porosive të lidhura me atë llogari.</li>
+              <li>Aplikacioni thërret funksionin <code>delete_my_account</code> në Supabase, i cili fshin përdoruesin nga autentifikimi dhe, me kaskadë, profilin, porositë, artikujt e porosive, token-et push dhe njoftimet e lidhura me atë llogari.</li>
             </ol>
+            <p>
+              Të dhënat e restorantit (menu, cilësime të përgjithshme) dhe regjistrat e porosive të përdoruesve të tjerë nuk ndikohen.
+            </p>
             <p>
               <strong>Me email:</strong> nëse nuk mund ta bësh nga aplikacioni, dërgo nga adresa e emailit të
               llogarisë një mesazh te
@@ -762,12 +819,16 @@
 
       <section class="policy-section" id="mbajtja" data-keywords="kohë ruajtje fshirje histori">
         <details>
-          <summary>8. Mbajtja e të dhënave</summary>
+          <summary>11. Mbajtja e të dhënave</summary>
           <div class="section-body">
             <p>
               Të dhënat e llogarisë dhe historiku i porosive mbeten derisa të fshish llogarinë ose të kërkosh
-              fshirje me email. Pas fshirjes së llogarisë, porositë dhe artikujt e tyre të lidhur me atë përdorues
-              hiqen nga serveri sipas funksionit të fshirjes së llogarisë.
+              fshirje me email. Pas fshirjes së llogarisë, të dhënat e lidhura me atë përdorues hiqen nga serveri
+              sipas funksionit <code>delete_my_account</code>.
+            </p>
+            <p>
+              Njoftimet në listën e aplikacionit mund të mbahen deri në 30 ditë, pastaj të fshihen automatikisht nga serveri (kur është aktiv planifikimi i pastrimit).
+              Pozicioni i korrierit për një porosi ruhet vetëm gjatë statusit «Në rrugë».
             </p>
             <p>
               Të dhënat lokale në pajisje (sesioni, shporta) fshihen kur çkyçesh ose heq aplikacionin.
@@ -778,7 +839,7 @@
 
       <section class="policy-section" id="femijet" data-keywords="fëmijë 13 vjet">
         <details>
-          <summary>9. Fëmijët</summary>
+          <summary>12. Fëmijët</summary>
           <div class="section-body">
             <p>
               Aplikacioni nuk është i destinuar për fëmijë nën 13 vjeç dhe ne nuk mbledhim me qëllim të dhëna
@@ -790,7 +851,7 @@
 
       <section class="policy-section" id="ndryshimet" data-keywords="përditësim politikë version">
         <details>
-          <summary>10. Ndryshimet e politikës</summary>
+          <summary>13. Ndryshimet e politikës</summary>
           <div class="section-body">
             <p>
               Kjo politikë mund të përditësohet herë pas here. Data e përditësimit të fundit shfaqet në krye të
@@ -803,7 +864,7 @@
 
       <section class="policy-section" id="kontakti" data-keywords="kontakt email pyetje">
         <details>
-          <summary>11. Kontakti</summary>
+          <summary>14. Kontakti</summary>
           <div class="section-body">
             <p>Për pyetje rreth privatësisë ose të dhënave personale:</p>
             <div class="contact-row">
@@ -821,7 +882,7 @@
       <header class="hero">
         <h1>Porosia</h1>
         <p class="subtitle">Privacy policy for the mobile food ordering application.</p>
-        <p class="updated">Last updated: <time datetime="2026-12-19">19 December 2026</time></p>
+        <p class="updated">Last updated: <time datetime="2026-12-22">22 December 2026</time></p>
       </header>
 
       <nav class="toc-inline" aria-label="Table of contents">
@@ -830,6 +891,9 @@
           <li><a href="#en-app">The app</a></li>
           <li><a href="#en-data">Data we collect</a></li>
           <li><a href="#en-purpose">Why we use it</a></li>
+          <li><a href="#en-permissions">Device permissions</a></li>
+          <li><a href="#en-location">Location and maps</a></li>
+          <li><a href="#en-notifications">Notifications</a></li>
           <li><a href="#en-storage">Storage and security</a></li>
           <li><a href="#en-third-parties">Third parties</a></li>
           <li><a href="#en-rights">Your rights</a></li>
@@ -865,22 +929,24 @@
         </details>
       </section>
 
-      <section class="policy-section" id="en-data" data-keywords="email password name phone address order note cart session">
+      <section class="policy-section" id="en-data" data-keywords="email password name phone address order note cart session coordinates push token">
         <details open>
           <summary>2. What data we collect</summary>
           <div class="section-body">
             <ul>
-              <li><strong>Account:</strong> email address and password (stored encrypted with the Supabase Auth provider); name; phone (optional at sign-up).</li>
-              <li><strong>Profile:</strong> name, phone, and saved delivery address, so checkout is faster when you order.</li>
-              <li><strong>Orders:</strong> name and phone for contact, delivery address and instructions (when you choose delivery), items, quantity, prices calculated on the server, optional notes per item, fulfillment type (delivery or pickup), order status.</li>
+              <li><strong>Account:</strong> email address and password (stored encrypted with Supabase Auth); name; phone (optional at sign-up).</li>
+              <li><strong>Profile:</strong> name, phone, saved delivery address (<code>default_address</code>), map-picked saved address with coordinates (<code>saved_lat</code>, <code>saved_lng</code>, <code>saved_address</code>), notification preference (<code>notifications_enabled</code>), account role in the system.</li>
+              <li><strong>Orders:</strong> contact name and phone, delivery address and instructions, delivery coordinates when you choose delivery (<code>delivery_lat</code>, <code>delivery_lng</code>), items, quantity, server-calculated prices, optional notes per item (up to 200 characters), fulfillment type (delivery or pickup), order status.</li>
               <li><strong>Cart on device:</strong> items and notes stored locally until you confirm the order or clear the cart — not sent to the server before ordering.</li>
+              <li><strong>Notifications and push:</strong> in-app notification list (title, body, order reference when relevant); device push token on native builds (platform, optional device name).</li>
+              <li><strong>Courier location (during delivery only):</strong> coordinates updated from the courier app while the order is «On the way», until the order completes or is cancelled.</li>
               <li><strong>Session:</strong> technical session data on your device so you stay signed in.</li>
-              <li><strong>Network:</strong> checked only to show when you are offline; no history is stored.</li>
+              <li><strong>Network:</strong> checked only to show when you are offline; no connection history is stored.</li>
             </ul>
             <p>
-              <strong>We do not collect:</strong> GPS location, card payments, push notifications, third-party advertising
-              analytics, or Google/Apple sign-in. Product images load from URLs set by the administrator
-              (or a placeholder is shown when there is no image).
+              <strong>We do not collect:</strong> card payments, third-party advertising analytics, or Google/Apple sign-in.
+              Product images load from URLs set by the administrator (or a placeholder is shown when there is no image).
+              Push and in-app notifications do not include address, phone, email, or coordinates.
             </p>
           </div>
         </details>
@@ -892,9 +958,55 @@
           <div class="section-body">
             <ul>
               <li>Authentication and account management (sign-in, password reset with a code from email).</li>
-              <li>Creating and processing orders, including contact for delivery or pickup.</li>
-              <li>Showing your order status; status updates may appear as an in-app banner (Supabase Realtime on your orders, with polling as a fallback).</li>
+              <li>Creating and processing orders, including contact and delivery location when you choose delivery.</li>
+              <li>Showing your order status; updates may appear as an in-app banner (Supabase Realtime on your orders, with periodic fallback checks).</li>
+              <li>Sending notifications for order status, new orders for staff, and deliveries for couriers, according to your role and preferences.</li>
+              <li>Delivery tracking on the map when the order is «On the way» (courier position and delivery coordinates).</li>
               <li>Letting restaurant staff and couriers see only the data needed to prepare and deliver the order, according to their role in the system.</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="en-permissions" data-keywords="location gps notifications permission">
+        <details>
+          <summary>4. Device permissions</summary>
+          <div class="section-body">
+            <p>The app requests permissions only when you use features that need them:</p>
+            <ul>
+              <li><strong>Location (while the app is in use):</strong> to find your address on the map (client at checkout/profile) or to send the courier position during delivery. We do <strong>not</strong> use background location or tracking when the screen is off.</li>
+              <li><strong>Notifications:</strong> to show order status alerts and, on native builds (not Expo Go), system push notifications. If you deny permission, the app still works; push may be unavailable.</li>
+            </ul>
+            <p>You can change permissions anytime in your phone settings.</p>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="en-location" data-keywords="map geoapify courier delivery coordinates">
+        <details>
+          <summary>5. Location and maps</summary>
+          <div class="section-body">
+            <ul>
+              <li>When you pick a point on the map or use GPS in the foreground, coordinates and the resolved address are stored on the order or your profile, depending on the screen.</li>
+              <li>Address search and maps use <strong>Geoapify</strong> (autocomplete and reverse geocoding). Requests are sent from your device; only a public client API key is used in the app.</li>
+              <li>Maps are shown in a WebView (MapLibre GL JS, map tiles via Geoapify/OpenStreetMap).</li>
+              <li><strong>Who can see it:</strong> the restaurant administrator and assigned courier see delivery address and coordinates for your order; you see the courier position only when your own order is «On the way».</li>
+              <li>When the order is completed, cancelled, or leaves «On the way», courier position data for that order is removed from the server.</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+      <section class="policy-section" id="en-notifications" data-keywords="push expo token list banner realtime">
+        <details>
+          <summary>6. Notifications</summary>
+          <div class="section-body">
+            <ul>
+              <li><strong>Status banner:</strong> when signed in, the app may show a banner for active order status changes (Supabase Realtime + periodic checks).</li>
+              <li><strong>«Notifications» list:</strong> system-created records in the database (not written by you manually); you can read or delete only your own notifications.</li>
+              <li><strong>Remote push:</strong> on installed builds (Android/iOS, not Expo Go), with permission granted, an Expo push token is registered and stored in <code>push_tokens</code>. Delivery is handled server-side via the Expo Push API (Android: Firebase Cloud Messaging). Expo Go uses local notifications and the in-app list only.</li>
+              <li>Under <strong>Profile</strong> you can disable server-side notifications (<code>notifications_enabled</code>); the token is removed when you sign out.</li>
+              <li>Notifications in the database older than 30 days may be deleted automatically on the server (when scheduled cleanup is enabled).</li>
             </ul>
           </div>
         </details>
@@ -902,7 +1014,7 @@
 
       <section class="policy-section" id="en-storage" data-keywords="supabase https rls security row level security">
         <details>
-          <summary>4. Where data is stored and how it is protected</summary>
+          <summary>7. Where data is stored and how it is protected</summary>
           <div class="section-body">
             <p>
               Account, profile, and order data are stored in <strong>Supabase</strong> (Postgres and Auth on
@@ -918,21 +1030,24 @@
         </details>
       </section>
 
-      <section class="policy-section" id="en-third-parties" data-keywords="sale ads expo eas sharing">
+      <section class="policy-section" id="en-third-parties" data-keywords="sale ads expo eas sharing geoapify firebase">
         <details>
-          <summary>5. We do not sell your data; third parties</summary>
+          <summary>8. We do not sell your data; third parties</summary>
           <div class="section-body">
             <p>
               <strong>We do not sell</strong> or <strong>share</strong> your data for third-party advertising or
               marketing.
             </p>
-            <p>Necessary technical providers:</p>
+            <p>Technical providers (with their own privacy policies):</p>
             <ul>
-              <li><strong>Supabase</strong> — storage, authentication, and realtime; acts as a technical processor under their terms.</li>
-              <li><strong>Expo / EAS</strong> — building and distributing the mobile app (this does not include your order data in the content of their separate policies).</li>
+              <li><a href="https://supabase.com/privacy" rel="noopener noreferrer">Supabase</a> — database, authentication, realtime, and server functions.</li>
+              <li><a href="https://expo.dev/privacy" rel="noopener noreferrer">Expo / EAS</a> — SDK, builds, distribution, and (where applicable) push notification infrastructure.</li>
+              <li><a href="https://www.geoapify.com/privacy-policy/" rel="noopener noreferrer">Geoapify</a> — address search and map tiles.</li>
+              <li><a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy" rel="noopener noreferrer">OpenStreetMap</a> — map data (attribution on the map).</li>
+              <li>Google Firebase (Android builds only) — FCM for push delivery; client configuration in the app, no service-account secrets in app code.</li>
             </ul>
             <p>
-              Authorized restaurant staff and couriers may see your name, phone, address, and order items
+              Authorized restaurant staff and couriers may see your name, phone, address, delivery coordinates, and order items
               only to fulfill the order.
             </p>
           </div>
@@ -941,7 +1056,7 @@
 
       <section class="policy-section" id="en-rights" data-keywords="access correction deletion profile">
         <details>
-          <summary>6. Your rights</summary>
+          <summary>9. Your rights</summary>
           <div class="section-body">
             <p>You may:</p>
             <ul>
@@ -956,14 +1071,17 @@
 
       <section class="policy-section" id="en-deletion" data-keywords="delete account delete_my_account profile rpc">
         <details>
-          <summary>7. How to delete your account and data</summary>
+          <summary>10. How to delete your account and data</summary>
           <div class="section-body">
             <p><strong>Inside the app:</strong></p>
             <ol>
               <li>Open <strong>Profile</strong> (bottom tab).</li>
               <li>Choose <strong>«Fshi llogarinë»</strong> (Delete account) and confirm.</li>
-              <li>The app calls the <code>delete_my_account</code> function in Supabase, which removes the user from authentication and, by cascade, the profile, orders, and order items linked to that account.</li>
+              <li>The app calls the <code>delete_my_account</code> function in Supabase, which removes the user from authentication and, by cascade, the profile, orders, order items, push tokens, and notifications linked to that account.</li>
             </ol>
+            <p>
+              Restaurant data (menu, general settings) and other users’ order records are not affected.
+            </p>
             <p>
               <strong>By email:</strong> if you cannot do this from the app, send a message from your account email to
               <a href="mailto:artiola.qollaku@umib.net?subject=Account%20deletion">artiola.qollaku@umib.net</a>
@@ -975,12 +1093,16 @@
 
       <section class="policy-section" id="en-retention" data-keywords="time retention deletion history">
         <details>
-          <summary>8. Data retention</summary>
+          <summary>11. Data retention</summary>
           <div class="section-body">
             <p>
               Account data and order history remain until you delete your account or request
-              deletion by email. After account deletion, orders and their items linked to that user
-              are removed from the server according to the account deletion function.
+              deletion by email. After account deletion, data linked to that user is removed from the server
+              via <code>delete_my_account</code>.
+            </p>
+            <p>
+              In-app notifications may be kept for up to 30 days, then deleted automatically on the server (when cleanup scheduling is enabled).
+              Courier position for an order is stored only while the status is «On the way».
             </p>
             <p>
               Local data on your device (session, cart) is deleted when you sign out or remove the app.
@@ -991,7 +1113,7 @@
 
       <section class="policy-section" id="en-children" data-keywords="children 13 years">
         <details>
-          <summary>9. Children</summary>
+          <summary>12. Children</summary>
           <div class="section-body">
             <p>
               The app is not intended for children under 13 and we do not knowingly collect data
@@ -1003,7 +1125,7 @@
 
       <section class="policy-section" id="en-changes" data-keywords="update policy version">
         <details>
-          <summary>10. Changes to this policy</summary>
+          <summary>13. Changes to this policy</summary>
           <div class="section-body">
             <p>
               This policy may be updated from time to time. The date of the latest update is shown at the top of
@@ -1016,7 +1138,7 @@
 
       <section class="policy-section" id="en-contact" data-keywords="contact email questions">
         <details>
-          <summary>11. Contact</summary>
+          <summary>14. Contact</summary>
           <div class="section-body">
             <p>For questions about privacy or personal data:</p>
             <div class="contact-row">

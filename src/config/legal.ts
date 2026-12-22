@@ -1,3 +1,3 @@
-/** URL publike e politikës së privatësisë (GitHub Pages). Zëvendëso vendmbajtësin kur faqja është gati. */
+/** URL publike e politikës së privatësisë (GitHub Pages, folder docs në degen master). */
 export const PRIVACY_POLICY_URL =
-  'https://artiola0406.github.io/aplikacioni-im/privatesia.html';
+  'https://Artiola0406.github.io/aplikacioni-im/privatesia.html';
