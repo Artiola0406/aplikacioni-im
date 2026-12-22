@@ -159,6 +159,12 @@ alter table public.profiles
 grant update (notifications_enabled) on public.profiles to authenticated;
 
 -- ---------------------------------------------------------------------------
+-- 4b) Edge Function send-push (service_role — jashtë klientit; tej RLS)
+-- ---------------------------------------------------------------------------
+grant select (id, notifications_enabled) on public.profiles to service_role;
+grant select, delete on public.push_tokens to service_role;
+
+-- ---------------------------------------------------------------------------
 -- 5) Funksione ndihmëse (vetëm trigger-at / owner — jo klientët)
 -- ---------------------------------------------------------------------------
 create or replace function public.krijo_njoftim(
@@ -347,6 +353,9 @@ revoke all on function public.krijo_njoftim(uuid, text, text, text, jsonb, uuid,
 
 drop function if exists public.njofto_rolin(text, text, text, text, jsonb, uuid, text, text, uuid);
 drop function if exists public.krijo_njoftim(uuid, text, text, text, jsonb, uuid, text, text);
+
+revoke select (id, notifications_enabled) on public.profiles from service_role;
+revoke select, delete on public.push_tokens from service_role;
 
 revoke update (notifications_enabled) on public.profiles from authenticated;
 alter table public.profiles drop column if exists notifications_enabled;
