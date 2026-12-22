@@ -16,7 +16,8 @@
         "foregroundImage": "./assets/images/logo.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.artiola.porosia"
+      "package": "com.artiola.porosia",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "static",

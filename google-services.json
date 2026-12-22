@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1042536527313",
+    "project_id": "porosia-1",
+    "storage_bucket": "porosia-1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1042536527313:android:68d6fa123bab48aba09cf0",
+        "android_client_info": {
+          "package_name": "com.artiola.porosia"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAZJ-PYP-tOqxR1ksfuAKhbF7tchz3GB6U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

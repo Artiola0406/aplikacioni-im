@@ -31,8 +31,11 @@ yarn-error.*
 *.pem
 
 # local env files
-.env
-.env*.local
+.env*
+!.env.example
+
+# Firebase service account (lokal / CI — jo në Git)
+*firebase-adminsdk*.json
 
 # typescript
 *.tsbuildinfo
