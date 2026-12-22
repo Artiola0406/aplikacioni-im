@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 
 import ButoniDil from '@/auth/ButoniDil';
+import CilesimetNjoftimePush from '@/components/njoftimet/CilesimetNjoftimePush';
 import { Card } from '@/components/ui';
 import { useAuth } from '@/context/auth-context';
 import { radius, spacing, typography, useTheme } from '@/theme';
@@ -24,6 +25,7 @@ export default function AdminProfileScreen() {
           <Text style={[styles.label, { color: theme.textSecondary }]}>Email</Text>
           <Text style={[styles.email, { color: theme.text }]}>{userEmail ?? '—'}</Text>
         </Card>
+        <CilesimetNjoftimePush />
         <Pressable
           style={[styles.link, { backgroundColor: theme.surface, borderColor: theme.border }]}
           onPress={() => router.push('/(tabs)/home')}

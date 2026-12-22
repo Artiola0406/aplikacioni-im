@@ -34,7 +34,7 @@ import {
   type RestaurantSettings,
   type RestaurantSettingsSaveInput,
 } from '@/lib/restaurant';
-import { usePushGjendja } from '@/lib/njoftimet/regjistrimi';
+import CilesimetNjoftimePush from '@/components/njoftimet/CilesimetNjoftimePush';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
 type DraftFields = {
@@ -96,7 +96,6 @@ export default function ProfileScreen() {
     saveProfile,
   } = useProfile();
   const restaurant = useRestorantin();
-  const pushGjendja = usePushGjendja();
 
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [restaurantSuccessMessage, setRestaurantSuccessMessage] = useState<string | null>(null);
@@ -307,11 +306,7 @@ export default function ProfileScreen() {
             Porositë e mia
           </Link>
 
-          {pushGjendja.mesazhProfili ? (
-            <Text style={[styles.pushInfo, { color: theme.textSecondary }]}>
-              {pushGjendja.mesazhProfili}
-            </Text>
-          ) : null}
+          {!profileLoading && profile ? <CilesimetNjoftimePush /> : null}
 
           <Pressable onPress={() => void handlePrivacyPress()} accessibilityRole="link">
             <Text style={[styles.link, { color: theme.primary }]}>Politika e privatësisë</Text>

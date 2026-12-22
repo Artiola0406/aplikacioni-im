@@ -3,8 +3,10 @@ import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { SesioniProvider, useSesioni } from '@/auth/sesioni';
+import NjoftimToastMount from '@/components/njoftimet/NjoftimToastMount';
 import PushNjoftimetMount from '@/components/PushNjoftimetMount';
 import { OrderStatusToastProvider } from '@/components/OrderStatusToastProvider';
+import { NjoftimetProvider } from '@/context/njoftimet-context';
 import { CartProvider, useCart } from '@/context/cart-context';
 import { ProfileProvider } from '@/context/profile-context';
 import { RestaurantSettingsProvider } from '@/context/restaurant-settings-context';
@@ -69,6 +71,7 @@ function RootStack() {
       <Stack.Screen name="register" />
       <Stack.Screen name="checkout" />
       <Stack.Screen name="zgjedh-lokacionin" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="njoftimet" />
     </Stack>
   );
 }
@@ -79,13 +82,16 @@ export default function RootLayout() {
       <SesioniProvider>
         <ProfileProvider>
           <PushNjoftimetMount>
-            <RestaurantSettingsProvider>
-              <CartProvider>
-                <OrderStatusToastProvider>
-                  <RootStack />
-                </OrderStatusToastProvider>
-              </CartProvider>
-            </RestaurantSettingsProvider>
+            <NjoftimetProvider>
+              <RestaurantSettingsProvider>
+                <CartProvider>
+                  <OrderStatusToastProvider>
+                    <NjoftimToastMount />
+                    <RootStack />
+                  </OrderStatusToastProvider>
+                </CartProvider>
+              </RestaurantSettingsProvider>
+            </NjoftimetProvider>
           </PushNjoftimetMount>
         </ProfileProvider>
       </SesioniProvider>

@@ -29,6 +29,7 @@ import {
 } from '@/lib/order-status';
 import { mundTeGjurmojePorosine } from '@/lib/lokacioni/porosi-lokacioni';
 import { getMyOrders } from '@/lib/orders';
+import { lejoToastPorosiStatus } from '@/lib/njoftimet/toast-dedupe';
 import { supabase } from '@/lib/supabase';
 import { radius, spacing, typography, useTheme } from '@/theme';
 import type { FulfillmentType, OrderRow, OrderStatus } from '@/types';
@@ -130,6 +131,8 @@ export function OrderStatusToastProvider({ children }: { children: ReactNode }) 
       if (lastNotifiedRef.current.get(orderId) === newStatus) return;
 
       lastNotifiedRef.current.set(orderId, newStatus);
+      if (!lejoToastPorosiStatus(orderId, newStatus)) return;
+
       enqueueToast({
         orderId,
         status: newStatus,
