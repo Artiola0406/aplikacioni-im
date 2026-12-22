@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -12,7 +11,7 @@ import {
 } from 'react-native';
 
 import { dil, fshiLlogarine } from '@/auth/hyrja';
-import { PRIVACY_POLICY_URL } from '@/config/legal';
+import { hapPolitikenEPrivatesise } from '@/lib/legal/hapPolitiken';
 import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import GjendjaBosh from '@/components/GjendjaBosh';
 import Banner from '@/components/ui/Banner';
@@ -148,12 +147,8 @@ export default function ProfileScreen() {
     );
   };
 
-  const handlePrivacyPress = useCallback(async () => {
-    try {
-      await Linking.openURL(PRIVACY_POLICY_URL);
-    } catch {
-      Alert.alert('Nuk u hap lidhja', 'Politika e privatësisë nuk mund të hapet nga ky pajisje.');
-    }
+  const handlePrivacyPress = useCallback(() => {
+    void hapPolitikenEPrivatesise();
   }, []);
 
   if (authLoading) {
