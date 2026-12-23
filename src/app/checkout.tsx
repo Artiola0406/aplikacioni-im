@@ -249,7 +249,7 @@ export default function CheckoutScreen() {
       const result = await createOrderFromCart({
         items,
         customerName: name.trim(),
-        customerPhone: phone.trim(),
+        customerPhone: phoneDigits,
         deliveryAddress: fulfillmentType === 'delivery' ? (deliverySelection?.address.trim() ?? '') : '',
         deliveryLat: fulfillmentType === 'delivery' ? deliverySelection?.lat : null,
         deliveryLng: fulfillmentType === 'delivery' ? deliverySelection?.lng : null,
@@ -259,7 +259,7 @@ export default function CheckoutScreen() {
       });
 
       if (!result.ok) {
-        setFormError(friendlyOrderError(result.error));
+        setFormError(result.error);
         return;
       }
 

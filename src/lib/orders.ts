@@ -16,6 +16,8 @@ export type CreateOrderInput = {
   fulfillmentType: FulfillmentType;
   items: { productId: string; quantity: number; note?: string }[];
   idempotencyKey: string;
+  /** Për mesazhe gabimi (emër produkti në shportë). */
+  cartItems?: CartItem[];
 };
 
 export type CreateOrderResult =
@@ -70,6 +72,22 @@ function shnderrOGabiminPostgres(message: string, items?: CartItem[]): string {
   if (normalized.includes('shporta është bosh')) return 'Shporta është bosh. Shto produkte para se të porositësh.';
   if (normalized.includes('artikull i pavlefshëm')) return 'Një artikull në shportë nuk është i vlefshëm.';
   if (normalized.includes('totali i porosisë')) return 'Totali i porosisë nuk është i vlefshëm.';
+  if (normalized.includes('çmimi i produktit')) {
+    return 'Një produkt në shportë nuk ka çmim të vlefshëm në sistem. Kontakto restorantin ose hiqe nga shporta.';
+  }
+  if (
+    normalized.includes('control reached end of trigger') ||
+    normalized.includes('trigger procedure without return')
+  ) {
+    return 'Gabim i brendshëm i serverit (trigger njoftimi). Ekzekuto supabase/migrations/20261223_fix_njoftim_trg_order_insert_return.sql në Supabase.';
+  }
+  if (
+    normalized.includes('could not find the function') ||
+    normalized.includes('does not exist') ||
+    normalized.includes('pgrst202')
+  ) {
+    return 'Funksioni i serverit për porositë mungon ose nuk përputhet. Ekzekuto migrimet SQL (lokacioni-create-order) në Supabase.';
+  }
   if (normalized.includes('anulohet')) return 'Kjo porosi nuk mund të anulohet nga ky status.';
   if (normalized.includes('nur lejohet') || normalized.includes('nuk lejohet')) {
     return 'Ky ndryshim statusi nuk lejohet.';
@@ -101,7 +119,8 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
     const { data, error } = await supabase.rpc('create_order', payload);
     if (error) {
       regjistroGabiminSupabaseDev('create_order', error);
-      return { ok: false, error: shnderrOGabiminPostgres(error.message) };
+      const mesazh = formatoGabiminSupabase(error);
+      return { ok: false, error: shnderrOGabiminPostgres(mesazh, input.cartItems) };
     }
     if (!data) return { ok: false, error: 'Porosia nuk u krijua. Provo përsëri.' };
     return { ok: true, orderId: String(data) };
@@ -140,6 +159,7 @@ export async function createOrderFromCart(
       note: item.note,
     })),
     idempotencyKey: input.idempotencyKey,
+    cartItems: input.items,
   });
 }
 

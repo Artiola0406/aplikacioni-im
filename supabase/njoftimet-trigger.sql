@@ -91,9 +91,12 @@ begin
     'porosi-te-reja',
     new.id::text || ':insert'
   );
+
+  return new;
 exception
   when others then
     raise warning 'njoftim_trg_order_insert (order %): %', new.id, sqlerrm;
+    return new;
 end;
 $$;
 

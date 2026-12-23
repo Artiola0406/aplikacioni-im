@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
+import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
@@ -14,7 +15,6 @@ import {
 } from 'react-native';
 import { EkraniListaMeTastiere } from '@/components/EkraniMeTastiere';
 import { EmptyState, ErrorState, OfflineBanner } from '@/components/ui';
-import FloatingCartBar from '@/components/FloatingCartBar';
 import ProductCard, { ProductCardSkeleton } from '@/components/ProductCard';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
@@ -32,6 +32,7 @@ const NUM_COLUMNS = 2;
 
 export default function HomeScreen() {
   const theme = useAppTheme();
+  const tabBarHeight = useBottomTabBarHeight();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -39,7 +40,7 @@ export default function HomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORY);
   const [search, setSearch] = useState('');
 
-  const { addItem, subtotalCents, itemCount } = useCart();
+  const { addItem } = useCart();
   const { isConnected, refresh: refreshNetwork } = useNetworkState();
   const { settings: restaurantSettings } = useRestorantin();
 
@@ -196,22 +197,6 @@ export default function HomeScreen() {
     <View>
       <OfflineBanner />
 
-      {__DEV__ ? (
-        <Pressable
-          onPress={() => router.push('/dev-harta' as Href)}
-          style={StyleSheet.flatten([
-            styles.devLink,
-            { backgroundColor: theme.surfaceMuted, borderColor: theme.border },
-          ])}
-          accessibilityRole="button"
-          accessibilityLabel="Provë harte zhvillim"
-        >
-          <Text style={StyleSheet.flatten([styles.devLinkText, { color: theme.primary }])}>
-            Provë harte (zhvillim)
-          </Text>
-        </Pressable>
-      ) : null}
-
       {restaurantClosed ? (
         <View style={[styles.closedBanner, { backgroundColor: theme.dangerSurface, borderColor: theme.accent }]}>
           <Text style={[styles.closedText, { color: theme.accent }]}>Restoranti është mbyllur</Text>
@@ -274,7 +259,10 @@ export default function HomeScreen() {
         keyExtractor={keyExtractor}
         numColumns={NUM_COLUMNS}
         columnWrapperStyle={styles.row}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: tabBarHeight + spacing.md },
+        ]}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         initialNumToRender={6}
@@ -300,14 +288,6 @@ export default function HomeScreen() {
         renderItem={renderProductItem}
       />
       </EkraniListaMeTastiere>
-
-      {itemCount > 0 ? (
-        <FloatingCartBar
-          itemCount={itemCount}
-          totalCents={subtotalCents}
-          onPress={() => router.push('/(tabs)/cart')}
-        />
-      ) : null}
     </View>
   );
 }
@@ -317,7 +297,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   listContent: {
     paddingHorizontal: spacing.screen,
-    paddingBottom: 130,
   },
   search: {
     borderRadius: radius.lg,
@@ -367,19 +346,5 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
     fontSize: 14,
-  },
-  devLink: {
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.sm,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  devLinkText: {
-    fontWeight: '700',
-    fontSize: 14,
-    textAlign: 'center',
   },
 });

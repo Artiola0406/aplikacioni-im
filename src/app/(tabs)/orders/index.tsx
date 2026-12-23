@@ -1,6 +1,6 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import GjendjaGabim from '@/components/GjendjaGabim';
@@ -29,6 +29,11 @@ export default function MyOrdersScreen() {
   const [error, setError] = useState<string | null>(null);
   const focusedRef = useRef(false);
   const requestIdRef = useRef(0);
+  const ordersCountRef = useRef(0);
+
+  useEffect(() => {
+    ordersCountRef.current = orders.length;
+  }, [orders]);
 
   const loadOrders = useCallback(async (showLoading: boolean) => {
     if (!focusedRef.current || !isAuthenticated) return;
@@ -65,7 +70,7 @@ export default function MyOrdersScreen() {
         };
       }
 
-      void loadOrders(true);
+      void loadOrders(ordersCountRef.current === 0);
       return () => {
         focusedRef.current = false;
         requestIdRef.current += 1;
@@ -114,12 +119,12 @@ export default function MyOrdersScreen() {
     <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <View style={[styles.container, { paddingBottom: contentPaddingBottom }]}>
         <Text style={[styles.title, { color: theme.text }]}>Porositë e mia</Text>
-        {loading ? (
+        {loading && orders.length === 0 ? (
           <View style={styles.center}>
             <ActivityIndicator size="large" color={theme.primary} />
             <Text style={{ color: theme.textSecondary }}>Po ngarkohen porositë...</Text>
           </View>
-        ) : error ? (
+        ) : error && orders.length === 0 ? (
           <GjendjaGabim message={error} onRetry={() => void loadOrders(true)} />
         ) : (
           <FlatList
