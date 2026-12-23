@@ -34,9 +34,14 @@ export function resolvePostAuthHref(role: UserRole, redirectParam?: string | str
   if (role !== 'customer') return roleHome;
 
   const pathOnly = raw.split('?')[0]?.split('#')[0] ?? raw;
+
+  const orderLegacyMatch = /^\/order\/([^/?#]+)/.exec(pathOnly);
+  if (orderLegacyMatch?.[1]) {
+    return `/(tabs)/orders/${orderLegacyMatch[1]}` as Href;
+  }
+
   const customerAllowed =
     pathOnly === '/checkout' ||
-    pathOnly.startsWith('/order/') ||
     pathOnly.startsWith('/(tabs)/orders/') ||
     pathOnly.startsWith('/artikull/') ||
     pathOnly.startsWith('/(tabs)/');

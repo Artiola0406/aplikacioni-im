@@ -19,18 +19,6 @@
 
 ---
 
-## 📱 Pamje nga aplikacioni
-
-<p align="center">
-  <img src="docs/screenshots/porosia-preview.png" width="95%" alt="Porosia – Prezantimi vizual i aplikacionit" />
-</p>
-
-<p align="center">
-  <sub>Menuja · Produktet · Porositë · Gjurmimi i korrierit</sub>
-</p>
-
----
-
 ## ✨ Rreth projektit
 
 **Porosia** është një aplikacion mobil që mundëson porositjen e ushqimit nga një restorant lokal në rajonin Skenderaj / Mitrovicë.

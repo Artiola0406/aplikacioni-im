@@ -17,22 +17,6 @@ export type MenuItem = Product & {
   tag?: string;
 };
 
-export type Restaurant = {
-  id: string;
-  name: string;
-  cuisine: string[];
-  rating: number;
-  reviews: number;
-  etaMinutes: string;
-  distanceKm: number;
-  image: string;
-  discount: number;
-  badge: string;
-  openHours: string;
-  deliveryFeeCents: number;
-  menu: MenuItem[];
-};
-
 export type CartItem = MenuItem & {
   quantity: number;
   restaurantId: string;
@@ -48,15 +32,6 @@ export type OrderStatus =
   | 'cancelled';
 
 export type FulfillmentType = 'delivery' | 'pickup';
-
-export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  pending: 'Në pritje',
-  preparing: 'Në përgatitje',
-  ready_for_delivery: 'Gati për dërgesë',
-  on_the_way: 'Në rrugë',
-  delivered: 'E dorëzuar',
-  cancelled: 'E anuluar',
-};
 
 export type OrderRow = {
   id: string;
@@ -98,15 +73,4 @@ export type OrderItemRow = {
   quantity: number;
   line_total_cents: number;
   note: string | null;
-};
-
-export type ProductRow = {
-  id: string;
-  name: string;
-  description: string | null;
-  ingredients: string | null;
-  price: number | string;
-  category: string | null;
-  image_url: string | null;
-  is_available: boolean;
 };

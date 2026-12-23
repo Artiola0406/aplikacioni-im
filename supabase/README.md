@@ -57,7 +57,7 @@ Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifik
    where id = (select id from auth.users where email = 'email-i-yt@example.com');
    ```
 2. Testo pa login: `select id, name from products where is_available = true;`
-3. Dokumento datën e ekzekutimit në [`docs/zhvillimi/PHASE_3_IMPLEMENTATION.md`](../docs/zhvillimi/PHASE_3_IMPLEMENTATION.md).
+3. Dokumento datën e ekzekutimit në shënimet e ekipit (p.sh. commit ose `docs/projekti/`).
 
 **Jo në Faza 3:** `orders`, `order_items` në DB (branding mbetet në `src/config/restaurant.ts`).
 
@@ -113,6 +113,6 @@ Repo-ja **nuk** mbajnë gjendje se cili skedar është ekzekutuar në cloud — 
 
 SQL origjinale J6 (`supabase/j6/*.sql`) **nuk** janë në këtë repo; përshkrimi mbetet në [`docs/projekti/DOKUMENTIM-J6.md`](../docs/projekti/DOKUMENTIM-J6.md). Mos supozo që policy-t J6 janë aplikuar në cloud.
 
-## Dokumentacion zhvillimi
+## Dokumentacion projekti
 
-- Faza 3–4: [`docs/zhvillimi/`](../docs/zhvillimi/)
+- [`docs/projekti/`](../docs/projekti/) — dokumentim universiteti / ekipi

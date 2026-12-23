@@ -3,6 +3,9 @@
 # dependencies
 node_modules/
 
+# Cursor (konfigurim lokal IDE)
+.cursor/
+
 # Expo
 .expo/
 dist/
