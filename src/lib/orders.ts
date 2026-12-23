@@ -79,14 +79,14 @@ function shnderrOGabiminPostgres(message: string, items?: CartItem[]): string {
     normalized.includes('control reached end of trigger') ||
     normalized.includes('trigger procedure without return')
   ) {
-    return 'Gabim i brendshëm i serverit (trigger njoftimi). Ekzekuto supabase/migrations/20261223_fix_njoftim_trg_order_insert_return.sql në Supabase.';
+    return 'Gabim i brendshëm i serverit (trigger njoftimi). Ekzekuto supabase/migrations/njoftimet_rregullimi_trigger.sql në Supabase.';
   }
   if (
     normalized.includes('could not find the function') ||
     normalized.includes('does not exist') ||
     normalized.includes('pgrst202')
   ) {
-    return 'Funksioni i serverit për porositë mungon ose nuk përputhet. Ekzekuto migrimet SQL (lokacioni-create-order) në Supabase.';
+    return 'Funksioni i serverit për porositë mungon ose nuk përputhet. Ekzekuto migrimin SQL supabase/migrations/porosite_krijimi_me_lokacion.sql në Supabase.';
   }
   if (normalized.includes('anulohet')) return 'Kjo porosi nuk mund të anulohet nga ky status.';
   if (normalized.includes('nur lejohet') || normalized.includes('nuk lejohet')) {

@@ -5,8 +5,8 @@ Kjo funksion dëgjon **Database Webhook** kur futet një rresht i ri te `public.
 ## Parakushte
 
 1. Ke ekzekutuar në Supabase SQL Editor:
-   - `supabase/njoftimet-tabelat.sql`
-   - `supabase/njoftimet-trigger.sql`
+   - `supabase/migrations/njoftimet_tabelat.sql`
+   - `supabase/migrations/njoftimet_trigger.sql`
 2. Të paktën një përdorues ka rresht në `push_tokens` me `enabled = true` (nga aplikacioni në build production / development build, jo Expo Go për push të largët).
 3. **Secret webhook** (`WEBHOOK_SECRET`): një varg i gjatë i rastësishëm (p.sh. 32+ karaktere) që e vendos te secrets i Edge Function dhe te header-i i webhook-it (shiko seksionin **b**).
 4. (Opsionale) Token aksesi Expo: [expo.dev](https://expo.dev) → projekti → **Access tokens**, për `EXPO_ACCESS_TOKEN`.

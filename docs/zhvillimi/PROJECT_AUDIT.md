@@ -13,7 +13,7 @@ Aplikacioni është një projekt **Expo SDK 58** (TypeScript, Expo Router) për 
 1. **UI “delivery” (mock)** — lista me 4 restorante, menu lokale, shportë, checkout demo; kjo është rruga kryesore pas hyrjes.
 2. **UI Supabase (J6)** — listim/shtim/detaj produktesh nga tabela `products`; ekranet janë të regjistruara në router por **nuk lidhen** me navigimin kryesor dhe **nuk lidhen** me shportën.
 
-Autentifikimi me email/fjalëkalim është funksional (`src/auth/`, `Stack.Protected` në `src/app/_layout.tsx`), por **i gjithë përmbajtja kryesore kërkon sesion** — kjo është në kundërshtim me kërkesën “shfletim publik i menusë pa hyrje”. Porositë, statusi, historiku, rolet (admin/korrier), harta dhe ndjekja janë **të papërfunduara ose të munguara**. Funksionaliteti **AI** për lëndën universitare **nuk ekziston** në kod; mbetje të idesë së kuizit janë në `src/app/IDETE.md`.
+Autentifikimi me email/fjalëkalim është funksional (`src/auth/`, `Stack.Protected` në `src/app/_layout.tsx`), por **i gjithë përmbajtja kryesore kërkon sesion** — kjo është në kundërshtim me kërkesën “shfletim publik i menusë pa hyrje”. Porositë, statusi, historiku, rolet (admin/korrier), harta dhe ndjekja janë **të papërfunduara ose të munguara**. Funksionaliteti **AI** për lëndën universitare **nuk ekziston** në kod; mbetje të idesë së kuizit janë në `docs/projekti/IDETE.md`.
 
 Refaktorimi duhet të unifikojë menynë nga Supabase, të ristrukturojë guards e navigimit, të shtojë skemën `orders` dhe rolet, dhe të pastrojë të dhënat mock multi-restaurant.
 
@@ -225,7 +225,7 @@ flowchart TD
 ### 2.7 Funksionaliteti AI (kursi universitar)
 
 - **Nuk** ka biblioteka AI, Edge Functions, ose ekrane në kod
-- `src/app/IDETE.md` përmban ide **kuizi / flashcards / plan përsëritjeje** nga shënimet — mbetje nga ide tjetër projekti
+- `docs/projekti/IDETE.md` përmban ide **kuizi / flashcards / plan përsëritjeje** nga shënimet — mbetje nga ide tjetër projekti
 - Për të përmbushur kërkesën e lëndës, duhet **definuar** veçmas (p.sh. rekomandim ushqimi, asistent porosie, përmbledhje menuje) dhe implementuar në fazë të dedikuar, me çelës API jashtë klientit
 
 ### 2.8 Trajtimi i gabimeve dhe gjendjet e ngarkimit
@@ -277,7 +277,7 @@ flowchart TD
 | Multi-restaurant mock | `src/data/restaurants.ts` (pjesa multi), `RestaurantCard` në home | Pas P3 — menu Supabase funksionale |
 | `src/data/produktet.ts` | i papërdorur | Kur asnjë import |
 | `explore.tsx` + komponentë template | `explore.tsx`, `animated-icon`, etj. | Pas heqjes nga `_layout.tsx` |
-| `src/app/IDETE.md` | kuiz | Zhvendos te dokumentacion kursi ose fshi |
+| `docs/projekti/IDETE.md` | kuiz | Jashtë kodit rruge |
 | `meny-supabase.tsx` si rrugë e veçantë | pas bashkimit në një ekran menu | |
 | `hyrja-offline.ts` | nëse nuk nevojitet për test | |
 

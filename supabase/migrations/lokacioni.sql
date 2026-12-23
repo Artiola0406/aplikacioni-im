@@ -1,4 +1,4 @@
--- Lokacioni / harta — idempotent. Ekzekuto një herë në Supabase SQL Editor (pas Phase 4, Phase 5, rregullimet-finale.sql).
+-- Lokacioni / harta — idempotent. Ekzekuto një herë në Supabase SQL Editor (pas porosite_krijimi, korrieret_dhe_statuset, porosite_dhe_restoranti_zgjerimi.sql në migrations/).
 -- MOS ekzekuto nga aplikacioni. MOS rikrijo public.courier_locations.
 --
 -- Kufijtë e Kosovës (CHECK për koordinata):
@@ -6,7 +6,7 @@
 --
 -- Mos prek: courier_locations CREATE TABLE; policy të tjera courier_locations (përveç insert_courier);
 -- profiles.default_address / phone; orders RLS SELECT ekzistuese.
--- orders.delivery_address ekziston nga Phase 4 (nullable për pickup nga rregullimet-finale).
+-- orders.delivery_address ekziston nga porosite_tabelat (nullable për pickup nga porosite_dhe_restoranti_zgjerimi).
 
 -- ---------------------------------------------------------------------------
 -- 1) orders: koordinata dhe adresa e dorëzimit
@@ -270,7 +270,7 @@ alter table public.courier_locations
   drop column if exists speed,
   drop column if exists accuracy;
 
--- Rikthe orders_block_customer_sensitive_update pa delivery_lat/lng (kopjo nga phase5/01).
+-- Rikthe orders_block_customer_sensitive_update pa delivery_lat/lng (kopjo nga korrieret_dhe_statuset.sql).
 
 revoke update (saved_lat, saved_lng, saved_address) on public.profiles from authenticated;
 */

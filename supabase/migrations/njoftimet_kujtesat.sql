@@ -1,5 +1,5 @@
 -- Njoftimet (N2) — kujtesat e vonuara (pg_cron): porosi në pritje / gati pa korrier.
--- Idempotent. Ekzekuto në Supabase SQL Editor PAS supabase/njoftimet-tabelat.sql dhe njoftimet-trigger.sql.
+-- Idempotent. Ekzekuto në Supabase SQL Editor PAS supabase/migrations/njoftimet_tabelat.sql dhe njoftimet_trigger.sql.
 -- MOS ekzekuto nga aplikacioni.
 -- Përdor krijo_njoftim / njofto_rolin dhe dedupe_key që çdo kujtesë të dërgohet vetëm një herë për porosi (për marrës).
 -- Pa PII në data — vetëm orderId, type, status.
@@ -198,7 +198,7 @@ where jobname in ('njoftimet_kujtesat_minute', 'njoftimet_pastrim_ditor')
 order by jobname;
 
 -- ---------------------------------------------------------------------------
--- Rollback (vetëm nëse hiqen kujtesat; mos prek njoftimet-tabelat.sql / trigger.sql)
+-- Rollback (vetëm nëse hiqen kujtesat; mos prek njoftimet_tabelat.sql / njoftimet_trigger.sql)
 -- ---------------------------------------------------------------------------
 /*
 select cron.unschedule(j.jobid)

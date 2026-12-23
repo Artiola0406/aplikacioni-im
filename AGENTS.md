@@ -4,7 +4,7 @@
 - Stack: Expo SDK 58, Expo Router, TypeScript dhe Supabase.
 - Struktura: rrugët në `src/app`, komponentët në `src/components`, klienti Supabase në `src/lib/supabase.ts`.
 - Tabela aktuale në Supabase: products (id, name, description, price, category, is_available).
-- Statusi i projektit: M0 pjesërisht (mbetje kuizi në `src/app/IDETE.md`). M1: klienti Supabase me çelës publishable. **Faza 3 (kod):** një restorant (`src/config/restaurant.ts`), menu publike nga Supabase në `/(tabs)/home`, shportë e unifikuar, migrime RLS në `supabase/migrations/` — ekzekutimi manual në Dashboard. Navigim publik + auth në checkout/shto-produkt (P1). Toolchain: `tsc`, `expo lint`, `expo-doctor` 20/20 (shih `docs/PHASE_3_IMPLEMENTATION.md`).
+- Statusi i projektit: M0 pjesërisht (mbetje kuizi në `docs/projekti/IDETE.md`). M1: klienti Supabase me çelës publishable. **Faza 3 (kod):** një restorant (`src/config/restaurant.ts`), menu publike nga Supabase në `/(tabs)/home`, shportë e unifikuar, migrime RLS në `supabase/migrations/` — ekzekutimi manual në Dashboard. Navigim publik + auth në checkout/shto-produkt (P1). Toolchain: `tsc`, `expo lint`, `expo-doctor` 20/20 (shih `docs/zhvillimi/PHASE_3_IMPLEMENTATION.md`).
 - **Brenda MVP-së (Faza 5+):** roli korrieri (`driver`), statusi i porosisë deri në dorëzim, **Supabase Realtime** për status dhe lokacion, **hartë** me shenjë korrieri; gjurmimi fillon me **simulim** (koordinata të paracaktuara), pastaj GPS real në foreground.
 - **Jashtë MVP-së:** paneli web, pagesa online me kartelë, GPS në background / ekran të fikur (kërkon development build).
 - **Njoftimet (N2, kod):** tabelat `push_tokens` / `notifications`, trigger-at SQL, Edge Function `send-push`, regjistrim token-i në build (jo Expo Go), lista + toast + `OrderStatusToastProvider` për status porosie.
@@ -147,7 +147,7 @@ commit me mesazh të qartë.
 
 ### Gjendja aktuale (njoftimet)
 
-**SQL (ekzekutim manual në Supabase):** `supabase/njoftimet-tabelat.sql`, `supabase/njoftimet-trigger.sql`, `supabase/njoftimet-kujtesat.sql` (webhook DB → Edge Function).
+**SQL (ekzekutim manual në Supabase):** `supabase/migrations/njoftimet_tabelat.sql`, `njoftimet_trigger.sql`, `njoftimet_kujtesat.sql` (kujtesa të vonuara me pg_cron). Push i largët: Edge Function `send-push`.
 
 **Edge Function:** `supabase/functions/send-push` — dërgon te Expo Push API; kërkon sekretet `WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` në panel (jo në app).
 
@@ -174,6 +174,6 @@ Këto rregulla vlejnë për të gjitha detyrat e lokacionit në degën e lokacio
 
 **Komponentë dhe shërbime:** `KosovaMap` + `mapHtml` (WebView MapLibre, Geoapify tiles); `ZgjedhesiLokacionit`; `geoapify.ts` (autocomplete/reverse, cache); `gps.ts` (foreground); `useCourierTracking` (korrier upsert); `useKlientiGjurmimKorrieri` (klient lexon `courier_locations`); `kurrier-shkrimi` / `lexim-korrieri`; `eta-korrieri` (Haversine, pa Routing).
 
-**Baza e të dhënave (ekzekutim manual SQL):** `orders.delivery_lat`, `delivery_lng`, `delivery_address`; profili me koordinata të ruajtura; `courier_locations` (një rresht për porosi, Realtime); RLS: klienti lexon lokacionin e korrierit vetëm kur porosia e vet është `on_the_way`. Skedarë: `supabase/lokacioni.sql`, `supabase/lokacioni-create-order.sql`.
+**Baza e të dhënave (ekzekutim manual SQL):** `orders.delivery_lat`, `delivery_lng`, `delivery_address`; profili me koordinata të ruajtura; `courier_locations` (një rresht për porosi, Realtime); RLS: klienti lexon lokacionin e korrierit vetëm kur porosia e vet është `on_the_way`. Skedarë: `supabase/migrations/lokacioni.sql`, `supabase/migrations/porosite_krijimi_me_lokacion.sql`. Rend dhe përshkrim: `supabase/README.md`.
 
 **Kufizime MVP:** gjurmimi i korrierit funksionon vetëm në foreground (aplikacioni i korrierit i hapur); pa GPS në background; pa Geoapify Routing; ETA e klientit llogaritet në klient; trigger në DB pastron `courier_locations` kur porosia kalon në status terminal. Asnjë `console.log` me koordinata në prodhim.

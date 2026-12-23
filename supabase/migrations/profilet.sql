@@ -1,5 +1,5 @@
 -- Faza 3 — profiles + role për restaurant_admin
--- Ekzekuto në Supabase SQL Editor pas dashboard-audit.sql.
+-- Ekzekuto në Supabase SQL Editor pas supabase/queries/kontrolli_databazes.sql.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,

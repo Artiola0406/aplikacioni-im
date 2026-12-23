@@ -1,5 +1,5 @@
 -- Njoftimet (N2) — trigger-at mbi orders → notifications përmes krijo_njoftim / njofto_rolin.
--- Idempotent. Ekzekuto në Supabase SQL Editor PAS supabase/njoftimet-tabelat.sql.
+-- Idempotent. Ekzekuto në Supabase SQL Editor PAS supabase/migrations/njoftimet_tabelat.sql.
 -- MOS ekzekuto nga aplikacioni.
 -- Çdo trigger: SECURITY DEFINER + EXCEPTION që të mos prishë transaksionin e porosisë.
 -- data jsonb: vetëm { orderId, type, status } — pa PII.
@@ -443,7 +443,7 @@ rollback;
 */
 
 -- ---------------------------------------------------------------------------
--- Rollback (vetëm nëse hiqen trigger-at N2; mos prek njoftimet-tabelat.sql)
+-- Rollback (vetëm nëse hiqen trigger-at N2; mos prek njoftimet_tabelat.sql)
 -- ---------------------------------------------------------------------------
 /*
 drop trigger if exists orders_njoftim_after_update_courier_id_trg on public.orders;

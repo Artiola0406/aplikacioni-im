@@ -37,11 +37,11 @@ Skedarët (ekzekutim **manual** në Supabase SQL Editor, në rend):
 
 | # | Skedar |
 |---|--------|
-| 1 | [`supabase/migrations/20241209100000_phase3_profiles.sql`](../supabase/migrations/20241209100000_phase3_profiles.sql) |
-| 2 | [`supabase/migrations/20241209110000_phase3_products_columns.sql`](../supabase/migrations/20241209110000_phase3_products_columns.sql) |
-| 3 | [`supabase/migrations/20241209120000_phase3_products_rls.sql`](../supabase/migrations/20241209120000_phase3_products_rls.sql) |
+| 1 | [`supabase/migrations/profilet.sql`](../../supabase/migrations/profilet.sql) |
+| 2 | [`supabase/migrations/produktet_kolonat.sql`](../../supabase/migrations/produktet_kolonat.sql) |
+| 3 | [`supabase/migrations/produktet_siguria.sql`](../../supabase/migrations/produktet_siguria.sql) |
 
-Para migrimeve: ekzekuto [`supabase/dashboard-audit.sql`](../supabase/dashboard-audit.sql) dhe ruaj rezultatet më poshtë (plotëso manualisht).
+Para migrimeve: ekzekuto [`supabase/queries/kontrolli_databazes.sql`](../../supabase/queries/kontrolli_databazes.sql) dhe ruaj rezultatet më poshtë (plotëso manualisht). Rend i plotë: [`supabase/README.md`](../../supabase/README.md).
 
 ### Audit cloud (plotëso ti)
 
@@ -95,16 +95,16 @@ values
 
 | Skedar |
 |--------|
-| `supabase/migrations/20241209100000_phase3_profiles.sql` |
-| `supabase/migrations/20241209110000_phase3_products_columns.sql` |
-| `supabase/migrations/20241209120000_phase3_products_rls.sql` |
+| `supabase/migrations/profilet.sql` |
+| `supabase/migrations/produktet_kolonat.sql` |
+| `supabase/migrations/produktet_siguria.sql` |
 | `src/config/restaurant.ts` |
 | `src/types/product.ts` |
 | `src/lib/money.ts` |
 | `src/lib/products.ts` |
 | `src/hooks/use-products.ts` |
 | `src/hooks/use-restaurant-admin.ts` |
-| `docs/PHASE_3_IMPLEMENTATION.md` |
+| `docs/zhvillimi/PHASE_3_IMPLEMENTATION.md` |
 
 ### Ndryshuar
 
@@ -118,7 +118,7 @@ values
 | `src/app/shto-produkt.tsx` | Gate admin |
 | `src/data/restaurants.ts` | Hequr mock; vetëm re-export i `formatMoney` |
 | Komponentët kartash | Import `formatMoney` nga `lib/money` |
-| `supabase/migrations/README.md` | Udhëzime Faza 3 |
+| `supabase/README.md` | Udhëzime migrime + rend ekzekutimi |
 | `AGENTS.md` | Status projekti |
 
 ### Deprecated / jo në rrjedhë kryesore

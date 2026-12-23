@@ -124,7 +124,7 @@ createClient(EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_KEY, {
 
 **Nuk verifikohet në Fazë 2:**
 
-- A është çaktivizuar konfirmimi i emailit në panelin Supabase (referencë: `DOKUMENTIM-J6.md`)
+- A është çaktivizuar konfirmimi i emailit në panelin Supabase (referencë: `docs/projekti/DOKUMENTIM-J6.md`)
 - A është çelësi në `.env.local` vërtet publishable key
 
 ### 4.4 Pyetje databaze nga kodi (jo RPC, jo Edge Functions)
@@ -144,7 +144,7 @@ Asnjë thirrje tjetër `supabase.from(...)` në `src/`.
 ### 5.1 Skedarë SQL në repository
 
 - Kërkim `**/*.sql`: **0 skedarë**
-- `DOKUMENTIM-J6.md` liston skedarë të planifikuar në `supabase/j6/` (p.sh. `02-A-mbyll-deren.sql`, `04-C-kolona-pronari.sql`, `05-C-policy-te-mia.sql`, `j6-hyrja-rls.sql`) — **nuk janë të pranishëm** në këtë workspace
+- `docs/projekti/DOKUMENTIM-J6.md` liston skedarë të planifikuar në `supabase/j6/` (p.sh. `02-A-mbyll-deren.sql`, `04-C-kolona-pronari.sql`, `05-C-policy-te-mia.sql`, `j6-hyrja-rls.sql`) — **nuk janë të pranishëm** në këtë workspace
 
 ### 5.2 Çfarë dihet nga kodi dhe dokumentet (jo nga Dashboard)
 
@@ -244,7 +244,7 @@ flowchart LR
 1. **Konfirmo gjendjen cloud** (seksioni 7.1) dhe regjistro rezultatin (mund të shtohet addendum në këtë doc).
 2. **Dizajno skemën** `restaurants` (1 rresht), `products` (lidhur, çmim i unifikuar), `profiles` (role), `orders` / `order_items`.
 3. **Shkruaj migrime + RLS** në repo; ekzekuto në Supabase me review.
-4. **Lidh aplikacionin:** menu nga Supabase në rrjedhën publike; heq gradualisht varësinë nga mock multi-restaurant (`docs/PROJECT_AUDIT.md` P2–P3).
+4. **Lidh aplikacionin:** menu nga Supabase në rrjedhën publike; heq gradualisht varësinë nga mock multi-restaurant (`docs/zhvillimi/PROJECT_AUDIT.md` P2–P3).
 
 ---
 
@@ -266,7 +266,7 @@ flowchart LR
 
 | Skedar | Veprim |
 |--------|--------|
-| `docs/PHASE_2_BASELINE.md` | **Krijuar** |
+| `docs/zhvillimi/PHASE_2_BASELINE.md` | **Krijuar** |
 | Kodi burimor, `package.json`, databaza, Git | **Pa ndryshime** |
 
 ---
@@ -278,9 +278,9 @@ flowchart LR
 | `eslint` / `eslint-config-expo` → `devDependencies` | `package.json` |
 | Skript `npm run typecheck` | `package.json` |
 | Përditësim statusi projekti | `AGENTS.md` |
-| Folder Supabase + audit SQL (lexim) | `supabase/README.md`, `supabase/dashboard-audit.sql`, `supabase/migrations/README.md` |
+| Folder Supabase + audit SQL (lexim) | `supabase/README.md`, `supabase/queries/kontrolli_databazes.sql` |
 
-**Jo ekzekutuar nga agjenti (kërkon ju në Dashboard):** ekzekutimi i `dashboard-audit.sql`, migrimet Faza 3, ndryshime RLS në cloud.
+**Jo ekzekutuar nga agjenti (kërkon ju në Dashboard):** ekzekutimi i `supabase/queries/kontrolli_databazes.sql`, migrimet Faza 3, ndryshime RLS në cloud.
 
 ---
 

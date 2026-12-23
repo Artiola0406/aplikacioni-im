@@ -26,7 +26,7 @@ grant execute on function public.is_driver() to authenticated;
 -- profiles_role_check: mos prek — tashmë customer | restaurant_admin | driver (Faza 3 / DB prod).
 
 -- ---------------------------------------------------------------------------
--- orders.status: shtatë statuse (emri i constraint: orders_status_check nga phase4/03)
+-- orders.status: shtatë statuse (emri i constraint: orders_status_check nga porosite_tabelat.sql)
 -- ---------------------------------------------------------------------------
 alter table public.orders drop constraint if exists orders_status_check;
 

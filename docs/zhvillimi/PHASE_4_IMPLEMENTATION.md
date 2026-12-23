@@ -34,12 +34,12 @@ Faza 4 lidh menynë publike URBAN BITE me Supabase, shportën dhe checkout-in re
 | `src/app/(admin)/(panel)/profile.tsx` |
 | `src/app/(admin)/ndrysho-produkt/[id].tsx` |
 | `src/app/(admin)/order/[id].tsx` |
-| `supabase/migrations/phase4/01_helpers_and_profiles.sql` |
-| `supabase/migrations/phase4/02_products_extend_and_policies.sql` |
-| `supabase/migrations/phase4/03_orders_schema.sql` |
-| `supabase/migrations/phase4/04_orders_policies.sql` |
-| `supabase/migrations/phase4/05_create_order_function.sql` |
-| `supabase/migrations/phase4/06_seed_urban_bite.sql` |
+| `supabase/migrations/profilet_roli_adminit.sql` |
+| `supabase/migrations/produktet_zgjerimi.sql` |
+| `supabase/migrations/porosite_tabelat.sql` |
+| `supabase/migrations/porosite_siguria.sql` |
+| `supabase/migrations/porosite_krijimi.sql` |
+| `supabase/seed/menyja_fillestare.sql` |
 
 ## Skedarë të modifikuar
 
@@ -50,12 +50,12 @@ Faza 4 lidh menynë publike URBAN BITE me Supabase, shportën dhe checkout-in re
 
 ## Radha e migrimeve SQL (ekzekuto manualisht në Supabase SQL Editor)
 
-1. `supabase/migrations/phase4/01_helpers_and_profiles.sql`
-2. `supabase/migrations/phase4/02_products_extend_and_policies.sql`
-3. `supabase/migrations/phase4/03_orders_schema.sql`
-4. `supabase/migrations/phase4/04_orders_policies.sql`
-5. `supabase/migrations/phase4/05_create_order_function.sql`
-6. `supabase/migrations/phase4/06_seed_urban_bite.sql` — **para ekzekutimit** ndrysho emailin e administratorit në skedar.
+1. `supabase/migrations/profilet_roli_adminit.sql`
+2. `supabase/migrations/produktet_zgjerimi.sql`
+3. `supabase/migrations/porosite_tabelat.sql`
+4. `supabase/migrations/porosite_siguria.sql`
+5. `supabase/migrations/porosite_krijimi.sql`
+6. `supabase/seed/menyja_fillestare.sql` — **opsional**, seed demo; **para ekzekutimit** ndrysho emailin e administratorit në skedar. Rend i plotë: `supabase/README.md`.
 
 > Mos i riekzekuto migrimet e Fazës 3. Faza 4 supozon që `profiles` dhe `products` (me `pronari_id`) ekzistojnë tashmë.
 

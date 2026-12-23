@@ -1,5 +1,5 @@
 -- Njoftimet (N2) — push_tokens, notifications, ndihmësit krijo_njoftim / njofto_rolin.
--- Idempotent. Ekzekuto një herë në Supabase SQL Editor (pas Phase 4/5, rregullimet-finale.sql, lokacioni.sql).
+-- Idempotent. Ekzekuto një herë në Supabase SQL Editor (pas porosite_krijimi, korrieret_dhe_statuset, porosite_dhe_restoranti_zgjerimi, lokacioni.sql në migrations/).
 -- MOS ekzekuto nga aplikacioni.
 --
 -- Klientët nuk insertojnë te notifications (vetëm trigger-at përmes SECURITY DEFINER).

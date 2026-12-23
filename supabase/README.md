@@ -1,6 +1,6 @@
 # Supabase në këtë projekt
 
-Ky folder mban **skedarë reference dhe audit** për databazën. Migrimet **nuk** ekzekutohen automatikisht nga repo-ja.
+Ky folder mban **skedarë SQL reference**, **seed** dhe **Edge Functions**. Migrimet **nuk** ekzekutohen automatikisht nga repo-ja — vetëm manualisht në Supabase SQL Editor (ose me Supabase CLI nëse ekipi e vendos më vonë).
 
 ## Variabla mjedisi (aplikacioni)
 
@@ -9,17 +9,110 @@ Vendos në `.env.local` (jashtë Git):
 - `EXPO_PUBLIC_SUPABASE_URL`
 - `EXPO_PUBLIC_SUPABASE_KEY` (publishable / anon — jo service role)
 
-## Verifikim i gjendjes në cloud (e detyrueshme para Fazës 3)
+## Pyetje vetëm-lexim (`queries/`)
 
-1. Hap [Supabase Dashboard](https://supabase.com/dashboard) → projekti yt.
-2. Ekzekuto në **SQL Editor** skedarin [`dashboard-audit.sql`](dashboard-audit.sql) (vetëm lexim).
-3. Ruaj rezultatet (tabela, RLS, kolona `pronari_id` nëse ekziston).
-4. Auth → sigurohu që konfirmimi i emailit përputhet me nevojën e kursit (shih `DOKUMENTIM-J6.md`).
+| Skedar | Përmbajtje |
+|--------|------------|
+| [`queries/kontrolli_databazes.sql`](queries/kontrolli_databazes.sql) | Audit para migrimeve (tabela, RLS, kolona). **Vetëm lexim.** |
+| [`queries/diagnostikimi_porosive.sql`](queries/diagnostikimi_porosive.sql) | Diagnostikim porosish (dev/ops). **Vetëm lexim.** |
+
+**Para Fazës 3 / migrimeve të reja:** ekzekuto `kontrolli_databazes.sql` dhe ruaj rezultatet. Auth → sigurohu që konfirmimi i emailit përputhet me nevojën e kursit (shih [`docs/projekti/DOKUMENTIM-J6.md`](../docs/projekti/DOKUMENTIM-J6.md)).
+
+## ⚠️ Rend i ekzekutimit të migrimeve
+
+**Ky rend nuk është testuar në databazë të re.** `set_user_role` përcaktohet me emra të ndryshëm parametrash në dy skedarë (`target_email`/`new_role` dhe `p_email`/`p_role`), prandaj mund të dështojë. **Mos i riekzekuto** skedarët në databazën ekzistuese.
+
+Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifiko pas çdo hapi):
+
+1. `profilet.sql`
+2. `produktet_kolonat.sql`
+3. `produktet_siguria.sql`
+4. `profilet_roli_adminit.sql`
+5. `produktet_zgjerimi.sql`
+6. `porosite_tabelat.sql`
+7. `porosite_siguria.sql`
+8. `porosite_krijimi.sql`
+9. `korrieret_dhe_statuset.sql` — **vetëm pas** 4–8 (`orders`, `create_order`, RLS Faza 4)
+10. `porosite_dhe_restoranti_zgjerimi.sql`
+11. `profilet_telefoni.sql`
+12. `lokacioni.sql`
+13. `porosite_krijimi_me_lokacion.sql`
+14. `njoftimet_tabelat.sql`
+15. `njoftimet_trigger.sql`
+16. `njoftimet_kujtesat.sql`
+17. `rolet_e_perdoruesve.sql`
+18. `korrieret_porosite_e_lira.sql`
+19. `korrieret_perditesimi.sql`
+20. `restoranti_cilesimet.sql`
+21. `llogaria_fshirja.sql`
+22. `produktet_cmimet_ne_cent.sql`
+23. `njoftimet_rregullimi_trigger.sql`
+
+### Pas Fazës 3 (profilet → produktet_siguria)
+
+1. Regjistro një përdorues në app, pastaj në SQL Editor:
+   ```sql
+   update public.profiles
+   set role = 'restaurant_admin'
+   where id = (select id from auth.users where email = 'email-i-yt@example.com');
+   ```
+2. Testo pa login: `select id, name from products where is_available = true;`
+3. Dokumento datën e ekzekutimit në [`docs/zhvillimi/PHASE_3_IMPLEMENTATION.md`](../docs/zhvillimi/PHASE_3_IMPLEMENTATION.md).
+
+**Jo në Faza 3:** `orders`, `order_items` në DB (branding mbetet në `src/config/restaurant.ts`).
+
+### Pas Fazës 5 (`korrieret_dhe_statuset.sql`)
+
+- Verifiko funksionet: `is_driver`, `list_available_delivery_orders`, `claim_order`, `set_delivery_status`
+- Verifiko Realtime për `orders` dhe `courier_locations`
+- Cakto korrier: `update profiles set role = 'driver' where id = '...'`
+
+`profiles_role_check` duhet të lejojë `customer`, `restaurant_admin`, `driver`. Korrieri para claim: vetëm `list_available_delivery_orders()` (`id`, `total_cents`, `created_at`).
+
+## Tabela e migrimeve
+
+| # | Skedar | Çfarë bën | Skedar i vjetër |
+|---|--------|-----------|-----------------|
+| 1 | `migrations/profilet.sql` | `profiles`, trigger regjistrimi, RLS | `migrations/20241209100000_phase3_profiles.sql` |
+| 2 | `migrations/produktet_kolonat.sql` | Kolona/tabela `products`, `image_url` | `migrations/20241209110000_phase3_products_columns.sql` |
+| 3 | `migrations/produktet_siguria.sql` | Lexim publik + shkrim admin | `migrations/20241209120000_phase3_products_rls.sql` |
+| 4 | `migrations/profilet_roli_adminit.sql` | Helper + role admin | `migrations/phase4/01_helpers_and_profiles.sql` |
+| 5 | `migrations/produktet_zgjerimi.sql` | Oferta, policy produkte | `migrations/phase4/02_products_extend_and_policies.sql` |
+| 6 | `migrations/porosite_tabelat.sql` | Skema `orders` / `order_items` | `migrations/phase4/03_orders_schema.sql` |
+| 7 | `migrations/porosite_siguria.sql` | RLS porosish | `migrations/phase4/04_orders_policies.sql` |
+| 8 | `migrations/porosite_krijimi.sql` | RPC `create_order` | `migrations/phase4/05_create_order_function.sql` |
+| 9 | `migrations/korrieret_dhe_statuset.sql` | Korrier, statuse, `courier_locations`, RPC | `migrations/phase5/01_courier_tracking_and_statuses.sql` |
+| 10 | `migrations/porosite_dhe_restoranti_zgjerimi.sql` | Fulfillment, statuse v2, `restaurant_settings` | `rregullimet-finale.sql` |
+| 11 | `migrations/profilet_telefoni.sql` | Telefon + adresë profili | `migrations/20261213_a5_profile_phone.sql` |
+| 12 | `migrations/lokacioni.sql` | Koordinata, `courier_locations` (klient) | `lokacioni.sql` |
+| 13 | `migrations/porosite_krijimi_me_lokacion.sql` | `create_order` me lokacion | `lokacioni-create-order.sql` |
+| 14 | `migrations/njoftimet_tabelat.sql` | `push_tokens`, `notifications` | `njoftimet-tabelat.sql` |
+| 15 | `migrations/njoftimet_trigger.sql` | Trigger-at e njoftimeve | `njoftimet-trigger.sql` |
+| 16 | `migrations/njoftimet_kujtesat.sql` | Kujtesa të vonuara me **pg_cron** (porosi në pritje / gati) | `njoftimet-kujtesat.sql` |
+| 17 | `migrations/rolet_e_perdoruesve.sql` | RPC `set_user_role` | `migrations/20261215_a9_set_user_role.sql` |
+| 18 | `migrations/korrieret_porosite_e_lira.sql` | Lista porosive të lira (vetëm dërgesë) | `migrations/20261215_a10_list_available_delivery_fulfillment.sql` |
+| 19 | `migrations/korrieret_perditesimi.sql` | Admin përditëson profilin e korrierit | `migrations/20261217_admin_update_driver_profile.sql` |
+| 20 | `migrations/restoranti_cilesimet.sql` | Admin përditëson `restaurant_settings` | `migrations/20261217_restaurant_settings_admin_update.sql` |
+| 21 | `migrations/llogaria_fshirja.sql` | Fshirja e llogarisë së përdoruesit | `migrations/20261218_delete_my_account.sql` |
+| 22 | `migrations/produktet_cmimet_ne_cent.sql` | Backfill `price_cents` | `migrations/20261223_backfill_price_cents.sql` |
+| 23 | `migrations/njoftimet_rregullimi_trigger.sql` | Rregullim trigger INSERT porosi (njoftim) | `migrations/20261223_fix_njoftim_trg_order_insert_return.sql` |
+
+Repo-ja **nuk** mbajnë gjendje se cili skedar është ekzekutuar në cloud — kontrollo në Dashboard përpara riekzekutimit.
+
+## Seed (`seed/`)
+
+| Skedar | Shënim |
+|--------|--------|
+| [`seed/menyja_fillestare.sql`](seed/menyja_fillestare.sql) | Të dhëna demo (Urban Bite). **Mund të jetë i vjetruar** — para ekzekutimit ndrysho emailin e administratorit në skedar. Burim: `migrations/phase4/06_seed_urban_bite.sql`. **Jo** pjesë e rendit të migrimeve. |
+
+## Push i largët
+
+- Edge Function: [`functions/send-push`](functions/send-push) — dërgon te Expo Push API; sekretet vetëm në panel (`WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`), jo në app.
 
 ## Dokumentacion i vjetër J6
 
-SQL origjinale J6 (`supabase/j6/*.sql`) **nuk** janë në këtë repo; përshkrimi mbetet në [`DOKUMENTIM-J6.md`](../DOKUMENTIM-J6.md). Mos supozo që policy-t J6 janë aplikuar në cloud.
+SQL origjinale J6 (`supabase/j6/*.sql`) **nuk** janë në këtë repo; përshkrimi mbetet në [`docs/projekti/DOKUMENTIM-J6.md`](../docs/projekti/DOKUMENTIM-J6.md). Mos supozo që policy-t J6 janë aplikuar në cloud.
 
-## Migrimet (Faza 3)
+## Dokumentacion zhvillimi
 
-Skedarët e reja do të shtohen në [`migrations/`](migrations/). Ekzekutimi vetëm me miratim të ekipit dhe pas review të RLS (menu publike, porosi vetëm për përdorues të kyçur).
+- Faza 3–4: [`docs/zhvillimi/`](../docs/zhvillimi/)

@@ -1,5 +1,5 @@
 -- create_order me delivery_lat / delivery_lng për dërgesë.
--- Idempotent. Ekzekuto në Supabase SQL Editor PAS supabase/lokacioni.sql.
+-- Idempotent. Ekzekuto në Supabase SQL Editor PAS supabase/migrations/lokacioni.sql.
 -- MOS ekzekuto nga aplikacioni.
 
 drop function if exists public.create_order(jsonb, text, text, text, text, text);
