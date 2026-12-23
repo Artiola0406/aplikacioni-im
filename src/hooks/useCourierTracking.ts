@@ -41,6 +41,7 @@ export function useCourierTracking(
   options: CourierTrackingOptions
 ): CourierTrackingState {
   const { user } = useSesioni();
+  const userId = user?.id;
   const { isAssignedToMe, deliveryLat, deliveryLng } = options;
 
   const [trackingActive, setTrackingActive] = useState(false);
@@ -61,7 +62,7 @@ export function useCourierTracking(
     Boolean(orderId) &&
     status === 'on_the_way' &&
     isAssignedToMe &&
-    Boolean(user?.id);
+    Boolean(userId);
 
   const stopKeepAwake = useCallback(() => {
     void deactivateKeepAwake(KEEP_AWAKE_TAG);
@@ -101,7 +102,7 @@ export function useCourierTracking(
       speed: number | null;
       accuracy: number | null;
     }) => {
-      if (!orderId || !user?.id || stoppedRef.current) return;
+      if (!orderId || !userId || stoppedRef.current) return;
 
       if (duhetInjoruarSaktesia(coords.accuracy)) {
         return;
@@ -114,7 +115,7 @@ export function useCourierTracking(
 
       const result = await shkruajPozicioninKorrierit({
         orderId,
-        courierId: user.id,
+        courierId: userId,
         latitude: coords.latitude,
         longitude: coords.longitude,
         heading: coords.heading,
@@ -134,7 +135,7 @@ export function useCourierTracking(
         stopTracking();
       }
     },
-    [orderId, stopTracking, user]
+    [orderId, stopTracking, userId]
   );
 
   const onPosition = useCallback(
@@ -254,7 +255,7 @@ export function useCourierTracking(
   const runSimulationStep = useCallback(async () => {
     if (
       !orderId ||
-      !user?.id ||
+      !userId ||
       stoppedRef.current ||
       typeof deliveryLat !== 'number' ||
       typeof deliveryLng !== 'number' ||
@@ -291,7 +292,7 @@ export function useCourierTracking(
       speed: 4,
       accuracy: 10,
     });
-  }, [deliveryLat, deliveryLng, orderId, stopTracking, tryUpsert, user?.id]);
+  }, [deliveryLat, deliveryLng, orderId, stopTracking, tryUpsert, userId]);
 
   const filloSimulimin = useCallback(() => {
     if (!__DEV__ || !shouldTrack) return;
@@ -345,7 +346,7 @@ export function useCourierTracking(
   }, [
     shouldTrack,
     orderId,
-    user?.id,
+    userId,
     clearSimulation,
     clearWatcher,
     stopKeepAwake,

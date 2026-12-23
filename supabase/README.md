@@ -47,7 +47,9 @@ Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifik
 21. `llogaria_fshirja.sql`
 22. `produktet_cmimet_ne_cent.sql`
 23. `njoftimet_rregullimi_trigger.sql`
-24. `porosite_pa_shkrim_direkt.sql` — hiq UPDATE direkt të adminit mbi `orders`; revoke INSERT/UPDATE/DELETE për `anon`/`authenticated`
+24. `porosite_pa_shkrim_direkt.sql` — hiq UPDATE direkt të adminit mbi `orders`; revoke UPDATE për `authenticated` dhe INSERT/UPDATE/DELETE për `anon`
+25. `porosite_anulimi_klientit.sql` — heq trigger-in që bllokonte `cancel_my_order`; revoke INSERT/UPDATE/DELETE edhe për `authenticated`.
+26. `porosite_lirimi_nga_korrieri.sql` — RPC `admin_release_order`; mbron korrierin me dërgesë aktive.
 
 ### Pas migrimit 24 (`porosite_pa_shkrim_direkt.sql`)
 
@@ -104,6 +106,8 @@ Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifik
 | 22 | `migrations/produktet_cmimet_ne_cent.sql` | Backfill `price_cents` | `migrations/20261223_backfill_price_cents.sql` |
 | 23 | `migrations/njoftimet_rregullimi_trigger.sql` | Rregullim trigger INSERT porosi (njoftim) | `migrations/20261223_fix_njoftim_trg_order_insert_return.sql` |
 | 24 | `migrations/porosite_pa_shkrim_direkt.sql` | Pa shkrim direkt mbi `orders` nga klienti API (vetëm RPC) | — |
+| 25 | `migrations/porosite_anulimi_klientit.sql` | Klienti mund ta anulojë porosinë `pending` | — |
+| 26 | `migrations/porosite_lirimi_nga_korrieri.sql` | Admini e liron porosinë nga korrieri; korrieri me dërgesë aktive nuk humb rolin | — |
 
 Repo-ja **nuk** mbajnë gjendje se cili skedar është ekzekutuar në cloud — kontrollo në Dashboard përpara riekzekutimit.
 

@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -112,6 +113,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const loadedUserIdRef = useRef<string | null>(null);
 
   const refresh = useCallback(() => setAttempt(v => v + 1), []);
 
@@ -193,6 +195,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       }
       if (!session || !user) {
         if (active) {
+          loadedUserIdRef.current = null;
           setProfile(null);
           setError(null);
           setLoading(false);
@@ -200,8 +203,13 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      setLoading(true);
-      setError(null);
+      // Rifreskimi i token-it nuk duhet t'i çmontojë ekranet: ngarkim i dukshëm vetëm herën e parë.
+      const isRefresh = loadedUserIdRef.current === user.id;
+      if (!isRefresh) {
+        loadedUserIdRef.current = null;
+        setLoading(true);
+        setError(null);
+      }
       const { data, error: dbError } = await supabase
         .from('profiles')
         .select(
@@ -213,6 +221,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       if (!active) return;
 
       if (dbError) {
+        if (isRefresh) return;
         setProfile(null);
         setError(shpjegoGabiminSupabase(dbError.message));
         setLoading(false);
@@ -220,6 +229,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       }
 
       if (!data) {
+        loadedUserIdRef.current = null;
         setProfile(null);
         setError(
           'Nuk u gjet rreshti i profilit për llogarinë tënde. Kontrollo që trigger-i i regjistrimit është aktiv në Supabase.'
@@ -241,12 +251,14 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       };
       const role = parseProfileRole(row.role);
       if (!role) {
+        loadedUserIdRef.current = null;
         setProfile(null);
         setError(`Roli "${row.role}" nuk është i vlefshëm. Duhet një nga: customer, restaurant_admin, driver.`);
         setLoading(false);
         return;
       }
 
+      loadedUserIdRef.current = user.id;
       setProfile({
         id: row.id,
         role,

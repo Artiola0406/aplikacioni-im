@@ -16,6 +16,7 @@ import OrderStatusStepper from '@/components/OrderStatusStepper';
 import { Badge, Button, Card, LoadingState } from '@/components/ui';
 import { formatMoney } from '@/config/restaurant';
 import {
+  canReleaseFromCourier,
   formatOrderCode,
   formatOrderDate,
   getAllowedAdminActions,
@@ -23,7 +24,7 @@ import {
   getStatusBadgeTone,
   getStatusLabel,
 } from '@/lib/order-status';
-import { adminSetOrderStatus, getOrder } from '@/lib/orders';
+import { adminReleaseOrder, adminSetOrderStatus, getOrder } from '@/lib/orders';
 import { spacing, typography, useTheme } from '@/theme';
 import type { OrderItemRow, OrderRow, OrderStatus } from '@/types';
 
@@ -117,6 +118,31 @@ export default function AdminOrderDetailScreen() {
     [runStatusUpdate]
   );
 
+  const runRelease = useCallback(async () => {
+    if (!id || saving) return;
+
+    setSaving(true);
+    const result = await adminReleaseOrder(id);
+    setSaving(false);
+
+    if (!result.ok) {
+      Alert.alert('Gabim', result.error);
+    }
+
+    await loadOrder();
+  }, [id, loadOrder, saving]);
+
+  const onRelease = useCallback(() => {
+    Alert.alert(
+      'Liro nga korrieri',
+      'Porosia i hiqet korrierit dhe kthehet te «Gati». Pastaj mund ta marrë një korrier tjetër ose mund ta anulosh.',
+      [
+        { text: 'Jo', style: 'cancel' },
+        { text: 'Po, liroje', style: 'destructive', onPress: () => void runRelease() },
+      ]
+    );
+  }, [runRelease]);
+
   const onCall = useCallback(async (phone: string) => {
     const digits = phone.replace(/\s/g, '');
     const url = `tel:${digits}`;
@@ -167,8 +193,8 @@ export default function AdminOrderDetailScreen() {
   const fulfillmentType = order.fulfillment_type ?? 'delivery';
   const isDelivery = fulfillmentType === 'delivery';
   const actions = getAllowedAdminActions(order.status, fulfillmentType);
-  const showWaitCourier =
-    isDelivery && order.status === 'ready_for_delivery';
+  const showCourierHint = isDelivery && order.status === 'ready_for_delivery';
+  const canRelease = canReleaseFromCourier(order.status, fulfillmentType, order.courier_id);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
@@ -246,8 +272,19 @@ export default function AdminOrderDetailScreen() {
           </View>
         </Card>
 
-        {showWaitCourier ? (
-          <Text style={[styles.hint, { color: theme.textSecondary }]}>Pret korrierin</Text>
+        {showCourierHint ? (
+          <Text style={[styles.hint, { color: theme.textSecondary }]}>
+            {order.courier_id ? 'Korrieri e ka marrë porosinë' : 'Pret korrierin'}
+          </Text>
+        ) : null}
+
+        {canRelease ? (
+          <Button
+            title="Liro nga korrieri"
+            variant="secondary"
+            loading={saving}
+            onPress={onRelease}
+          />
         ) : null}
 
         {actions.length > 0 ? (

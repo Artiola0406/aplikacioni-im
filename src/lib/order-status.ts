@@ -105,6 +105,15 @@ export function getAllowedAdminActions(
   return actions;
 }
 
+export function canReleaseFromCourier(
+  status: OrderStatus,
+  fulfillmentType: FulfillmentType,
+  courierId: string | null | undefined
+): boolean {
+  if (fulfillmentType !== 'delivery') return false;
+  return status === 'on_the_way' || (status === 'ready_for_delivery' && Boolean(courierId));
+}
+
 export function isActiveStatus(status: OrderStatus): boolean {
   return status !== 'delivered' && status !== 'cancelled';
 }

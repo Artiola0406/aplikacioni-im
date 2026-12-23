@@ -88,6 +88,9 @@ function shnderrOGabiminPostgres(message: string, items?: CartItem[]): string {
   ) {
     return 'Funksioni i serverit për porositë mungon ose nuk përputhet. Ekzekuto migrimin SQL supabase/migrations/porosite_krijimi_me_lokacion.sql në Supabase.';
   }
+  if (normalized.includes('nuk mund të lirohet')) {
+    return 'Kjo porosi nuk mund të lirohet nga korrieri. Rifresko dhe provo përsëri.';
+  }
   if (normalized.includes('anulohet')) return 'Kjo porosi nuk mund të anulohet nga ky status.';
   if (normalized.includes('nur lejohet') || normalized.includes('nuk lejohet')) {
     return 'Ky ndryshim statusi nuk lejohet.';
@@ -186,6 +189,17 @@ export async function adminSetOrderStatus(
     return { ok: false, error: shnderrOGabiminPostgres(error.message) };
   }
   if (!data) return { ok: false, error: 'Statusi nuk u përditësua.' };
+  return { ok: true, orderId: String(data) };
+}
+
+/** Liron porosinë nga korrieri: kthehet te «Gati», që ta marrë një tjetër ose ta anulojë admini. */
+export async function adminReleaseOrder(id: string): Promise<OrderActionResult> {
+  const { data, error } = await supabase.rpc('admin_release_order', { p_order_id: id });
+  if (error) {
+    regjistroGabiminSupabaseDev('admin_release_order', error);
+    return { ok: false, error: shnderrOGabiminPostgres(error.message) };
+  }
+  if (!data) return { ok: false, error: 'Porosia nuk u lirua.' };
   return { ok: true, orderId: String(data) };
 }
 
