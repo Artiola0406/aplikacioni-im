@@ -47,6 +47,13 @@ Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifik
 21. `llogaria_fshirja.sql`
 22. `produktet_cmimet_ne_cent.sql`
 23. `njoftimet_rregullimi_trigger.sql`
+24. `porosite_pa_shkrim_direkt.sql` — hiq UPDATE direkt të adminit mbi `orders`; revoke INSERT/UPDATE/DELETE për `anon`/`authenticated`
+
+### Pas migrimit 24 (`porosite_pa_shkrim_direkt.sql`)
+
+1. Si admin (JWT ose **Run as user**), provo `update public.orders set status = 'delivered' where id = '<uuid>'` — duhet të **dështojë**.
+2. Në app: checkout, ndryshim statusi admin, claim/korrier, anulim, fshirje llogarie.
+3. Opsional: `node --env-file=.env.test.local scripts/test-porosi-integration.mjs`
 
 ### Pas Fazës 3 (profilet → produktet_siguria)
 
@@ -96,6 +103,7 @@ Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifik
 | 21 | `migrations/llogaria_fshirja.sql` | Fshirja e llogarisë së përdoruesit | `migrations/20261218_delete_my_account.sql` |
 | 22 | `migrations/produktet_cmimet_ne_cent.sql` | Backfill `price_cents` | `migrations/20261223_backfill_price_cents.sql` |
 | 23 | `migrations/njoftimet_rregullimi_trigger.sql` | Rregullim trigger INSERT porosi (njoftim) | `migrations/20261223_fix_njoftim_trg_order_insert_return.sql` |
+| 24 | `migrations/porosite_pa_shkrim_direkt.sql` | Pa shkrim direkt mbi `orders` nga klienti API (vetëm RPC) | — |
 
 Repo-ja **nuk** mbajnë gjendje se cili skedar është ekzekutuar në cloud — kontrollo në Dashboard përpara riekzekutimit.
 

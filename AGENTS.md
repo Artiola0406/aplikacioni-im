@@ -110,10 +110,8 @@ Proposed git commands and commit message
 Never say something works if you did not verify it.
 
 13. Known open issues
-Security: RLS lets an admin UPDATE orders directly, bypassing the status rules. Fix as a separate task
 Courier list: src/lib/couriers-admin.ts reads profiles directly; it must use list_couriers()
 set_user_role has two different signatures in the SQL files; the app calls p_email / p_role. Verify the live function before touching it
-The privacy policy link does not open
 Play Console account and publication are not done yet
 14. Watch out for
 
