@@ -48,7 +48,6 @@ export default function ButoniDil({
       onPress={handlePress}
       variant="danger"
       loading={submitting}
-      disabled={submitting}
       style={style}
     />
   );

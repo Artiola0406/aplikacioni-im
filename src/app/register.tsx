@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, Stack } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,11 +16,13 @@ import {
   MESAZH_TELEFON_I_PAVLEFSHEM,
   validoNumrinEKosovesNgaTekst,
 } from '@/lib/telefoni-kosoves';
+import { useStackScreenOptions } from '@/navigation/useStackScreenOptions';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
 export default function RegisterScreen() {
   const { session } = useSesioni();
   const theme = useTheme();
+  const stackScreenOptions = useStackScreenOptions();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -74,6 +76,13 @@ export default function RegisterScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <Stack.Screen
+        options={{
+          ...stackScreenOptions,
+          headerShown: true,
+          title: 'Regjistrimi',
+        }}
+      />
       <EkraniMeTastiere contentContainerStyle={styles.scrollContent}>
           <View style={styles.hero}>
             <AppLogo size={80} />

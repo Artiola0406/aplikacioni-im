@@ -1,35 +1,25 @@
 import { Stack } from 'expo-router';
-import { Platform } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { useStackScreenOptions } from '@/navigation/useStackScreenOptions';
 
 export default function OrdersLayout() {
-  const theme = useTheme();
+  const stackScreenOptions = useStackScreenOptions();
 
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: theme.background },
-        headerTintColor: theme.text,
-        headerShadowVisible: false,
-        contentStyle: { backgroundColor: theme.background },
-      }}
-    >
+    <Stack screenOptions={stackScreenOptions}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen
         name="[id]"
         options={{
           title: 'Detajet e porosisë',
-          headerBackTitle: Platform.OS === 'ios' ? 'Porositë' : undefined,
-          headerBackButtonDisplayMode: Platform.OS === 'ios' ? 'minimal' : undefined,
+          headerShown: true,
         }}
       />
       <Stack.Screen
         name="gjurmo/[id]"
         options={{
           title: 'Gjurmo porosinë',
-          headerBackTitle: Platform.OS === 'ios' ? 'Kthehu' : undefined,
-          headerBackButtonDisplayMode: Platform.OS === 'ios' ? 'minimal' : undefined,
+          headerShown: true,
         }}
       />
     </Stack>

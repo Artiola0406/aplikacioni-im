@@ -1,13 +1,15 @@
 import { Redirect, Stack } from 'expo-router';
-import { ActivityIndicator, Platform } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/context/auth-context';
 import { useProfile } from '@/hooks/use-profile';
+import { useStackScreenOptions } from '@/navigation/useStackScreenOptions';
 import { useTheme } from '@/theme';
 
 export default function AdminLayout() {
   const theme = useTheme();
+  const stackScreenOptions = useStackScreenOptions();
   const { isAuthenticated, loading: authLoading } = useAuth();
   const { isAdmin, loading: profileLoading } = useProfile();
 
@@ -30,11 +32,8 @@ export default function AdminLayout() {
   return (
     <Stack
       screenOptions={{
+        ...stackScreenOptions,
         headerShown: false,
-        headerStyle: { backgroundColor: theme.background },
-        headerTintColor: theme.text,
-        headerTitleStyle: { color: theme.text },
-        headerShadowVisible: false,
       }}
     >
       <Stack.Screen name="(panel)" />
@@ -45,7 +44,6 @@ export default function AdminLayout() {
         options={{
           headerShown: true,
           title: 'Porosia',
-          headerBackButtonDisplayMode: Platform.OS === 'ios' ? 'minimal' : undefined,
         }}
       />
     </Stack>

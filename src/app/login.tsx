@@ -1,4 +1,4 @@
-import { Link, useLocalSearchParams } from 'expo-router';
+import { Link, Stack, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,12 +7,14 @@ import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import { useSesioni } from '@/auth/sesioni';
 import PostLoginRedirect from '@/components/PostLoginRedirect';
 import { AppLogo } from '@/components/ui';
+import { useStackScreenOptions } from '@/navigation/useStackScreenOptions';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
 export default function LoginScreen() {
   const { session } = useSesioni();
   const { redirect } = useLocalSearchParams<{ redirect?: string | string[] }>();
   const theme = useTheme();
+  const stackScreenOptions = useStackScreenOptions();
 
   if (session) {
     return <PostLoginRedirect redirect={redirect} />;
@@ -20,6 +22,13 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <Stack.Screen
+        options={{
+          ...stackScreenOptions,
+          headerShown: true,
+          title: 'Hyrja',
+        }}
+      />
       <EkraniMeTastiere contentContainerStyle={styles.scrollContent}>
           <View style={styles.hero}>
             <AppLogo size={88} />

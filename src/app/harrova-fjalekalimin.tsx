@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import Banner from '@/components/ui/Banner';
 import Button from '@/components/ui/Button';
 import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import Input from '@/components/ui/Input';
+import { useStackScreenOptions } from '@/navigation/useStackScreenOptions';
 import { radius, spacing, useTheme } from '@/theme';
 
 type Step = 1 | 2 | 3;
@@ -23,6 +24,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function ForgotPasswordScreen() {
   const { session } = useSesioni();
   const theme = useTheme();
+  const stackScreenOptions = useStackScreenOptions();
   const [step, setStep] = useState<Step>(1);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -111,6 +113,13 @@ export default function ForgotPasswordScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      <Stack.Screen
+        options={{
+          ...stackScreenOptions,
+          headerShown: true,
+          title: step === 1 ? 'Rikuperimi' : title,
+        }}
+      />
       <EkraniMeTastiere contentContainerStyle={styles.scrollContent}>
           <View style={styles.hero}>
             <AppLogo size={76} />

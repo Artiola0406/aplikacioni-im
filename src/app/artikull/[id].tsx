@@ -20,6 +20,7 @@ import { useCart } from '@/context/cart-context';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { effectivePriceCents, formatEuro } from '@/lib';
 import { supabase } from '@/lib/supabase';
+import { useStackScreenOptions } from '@/navigation/useStackScreenOptions';
 import { radius, spacing, typography, useTheme } from '@/theme';
 import type { Product } from '@/types';
 import { productListSelect, productRowToMenuItem, type ProductRow } from '@/types/product';
@@ -30,6 +31,7 @@ const MAX_NOTE_LENGTH = 200;
 
 export default function DetajetProduktit() {
   const theme = useTheme();
+  const stackScreenOptions = useStackScreenOptions();
   const { isConnected } = useNetworkState();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { addItem, items, updateQuantity, setItemNote } = useCart();
@@ -120,7 +122,7 @@ export default function DetajetProduktit() {
   if (dukeNgarkuar) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-        <Stack.Screen options={{ title: 'Produkti', headerShown: true }} />
+        <Stack.Screen options={{ ...stackScreenOptions, title: 'Produkti', headerShown: true }} />
         <LoadingState label="Po ngarkohet produkti..." />
       </SafeAreaView>
     );
@@ -129,7 +131,7 @@ export default function DetajetProduktit() {
   if (gabimi || !produkt) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-        <Stack.Screen options={{ title: 'Produkti', headerShown: true }} />
+        <Stack.Screen options={{ ...stackScreenOptions, title: 'Produkti', headerShown: true }} />
         <View style={styles.centered}>
           <ErrorState
             message={gabimi ?? 'Produkti nuk u gjet.'}
@@ -150,7 +152,7 @@ export default function DetajetProduktit() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
-      <Stack.Screen options={{ title: produkt.name, headerShown: true }} />
+      <Stack.Screen options={{ ...stackScreenOptions, title: produkt.name, headerShown: true }} />
       <EkraniMeTastiere
         style={styles.flex}
         contentContainerStyle={styles.content}

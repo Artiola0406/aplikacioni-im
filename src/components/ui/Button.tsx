@@ -21,11 +21,12 @@ export default function Button({
 }: Props) {
   const theme = useTheme();
   const isDisabled = disabled || loading;
+  const isSolid = variant === 'primary' || variant === 'danger';
   const backgroundColor =
     variant === 'primary'
       ? theme.primary
       : variant === 'danger'
-        ? theme.error
+        ? theme.accent
         : variant === 'outlineDanger'
           ? theme.surface
           : theme.surfaceMuted;
@@ -38,6 +39,14 @@ export default function Button({
   const borderWidth = variant === 'outlineDanger' ? StyleSheet.hairlineWidth * 2 : 0;
   const borderColor = variant === 'outlineDanger' ? theme.accent : 'transparent';
 
+  const resolveOpacity = (pressed: boolean) => {
+    if (disabled && !loading) return isSolid ? 0.45 : 0.55;
+    if (loading && isSolid) return 1;
+    if (loading) return 0.85;
+    if (pressed && !isDisabled) return 0.88;
+    return 1;
+  };
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -49,14 +58,16 @@ export default function Button({
           backgroundColor,
           borderWidth,
           borderColor,
-          opacity: isDisabled ? (variant === 'primary' ? 0.5 : 0.55) : pressed ? 0.82 : 1,
+          opacity: resolveOpacity(pressed),
         },
         style,
       ]}
       {...pressableProps}
     >
       {loading ? <ActivityIndicator color={color} /> : null}
-      <Text style={[styles.label, { color }, textStyle]}>{title}</Text>
+      <Text style={[styles.label, { color }, loading ? styles.labelWithSpinner : null, textStyle]}>
+        {title}
+      </Text>
     </Pressable>
   );
 }
@@ -75,5 +86,8 @@ const styles = StyleSheet.create({
   label: {
     fontSize: typography.size.body,
     fontWeight: typography.weight.bold,
+  },
+  labelWithSpinner: {
+    marginLeft: spacing.xs,
   },
 });

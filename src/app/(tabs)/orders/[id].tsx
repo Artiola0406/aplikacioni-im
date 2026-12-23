@@ -250,6 +250,7 @@ export default function CustomerOrderDetailScreen() {
             variant="danger"
             onPress={confirmCancel}
             loading={cancelling}
+            disabled={cancelling}
             style={styles.cancelBtn}
           />
         ) : null}
