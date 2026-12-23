@@ -39,6 +39,9 @@ function mapSetUserRoleError(raw: string): string {
   if (normalized.includes('USER_IS_ADMIN')) {
     return 'Ky përdorues është administrator. Roli nuk ndryshohet.';
   }
+  if (normalized.includes('DRIVER_HAS_ACTIVE_ORDERS')) {
+    return 'Ky korrier ka dërgesë aktive. Prit ta përfundojë, ose liroje porosinë nga detajet e saj.';
+  }
   if (normalized.includes('NOT_A_DRIVER')) {
     return 'Vetëm korrierët mund të hiqen nga lista.';
   }

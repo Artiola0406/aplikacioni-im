@@ -49,6 +49,7 @@ pending → preparing → ready_for_delivery: admin, RPC admin_set_order_status
 Pickup: ready_for_delivery → delivered: admin
 Delivery: courier claim_order, then set_delivery_status: on_the_way → delivered
 Cancel: customer only while pending (cancel_my_order); admin from pending, preparing, ready_for_delivery
+Release: admin only, RPC admin_release_order, delivery orders: on_the_way or claimed ready_for_delivery → ready_for_delivery without courier. A courier with an active order cannot lose the driver role or be deleted
 
 UI labels come ONLY from getStatusLabel() (src/lib/order-status.ts): ready_for_delivery is "Gati" for delivery and "Gati për marrje" for pickup.
 
@@ -78,7 +79,7 @@ No personal data in push notification text
 The app uses only the publishable key. Never put a service_role key or other secret in code or Git; never print .env values
 App variables (.env.local): EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_KEY, EXPO_PUBLIC_GEOAPIFY_API_KEY. For EAS builds set them with eas env. Edge Function secrets live only in the Supabase Dashboard
 SQL
-All migrations listed in supabase/README.md have been run on the live project (owner, 23 Dec 2026)
+All migrations listed in supabase/README.md (1–26) have been run on the live project (owner, 23 Dec 2026)
 The agent NEVER runs SQL. It writes a new file, says where it goes in the order, and the owner runs it
 Do not edit or re-run old migrations blindly; add a new one and update supabase/README.md
 10. Build and test
