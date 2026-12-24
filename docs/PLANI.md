@@ -8,9 +8,9 @@ Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendj
 
 | | Gjithsej | Kryer | Mbeten |
 |---|---|---|---|
-| Artiola | 17 | 2 | 15 |
+| Artiola | 17 | 4 | 13 |
 | Enisi | 10 | 0 | 10 |
-| **Gjithsej** | **27** | **2** | **25** |
+| **Gjithsej** | **27** | **4** | **23** |
 
 Një detyrë shënohet e kryer vetëm kur plotësohen kriteret e pranimit, është testuar, dhe janë plotësuar «Commit/PR» dhe «Si u testua». Atëherë përditësohet edhe kjo tabelë.
 
@@ -74,7 +74,7 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 ## 4. Detyrat e Artiolës
 
 ### A1: Gabimet e qarta dhe mbrojtja nga rrëzimi
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** çdo gabim i Supabase-it ose i rrjetit del në shqip, edhe «Aborted» pas 9 sekondash. Teksti teknik nuk i shfaqet përdoruesit. Një gabim i papritur tregon ekran me «Provo përsëri». Nëse mungojnë variablat e mjedisit, del mesazh i qartë. `getOrder` dhe `getCourierOrderDetail` kthejnë `notFound: true` kur porosia nuk ekziston ose nuk lejohet më, që E3 ta dallojë nga gabimi i rrjetit.
 - **Përgjegjësi:** Artiola
 - **Profesori:** K3 · **Madhësia:** M (2) · **Varësitë:** asnjë
@@ -82,7 +82,7 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Pranimi:** asnjë mesazh në anglisht ose me emra skedarësh SQL; gabimi i papritur nuk e mbyll aplikacionin.
 - **Testimi:** Airplane Mode gjatë hyrjes, porosisë dhe anulimit; një gabim i qëllimshëm vetëm gjatë zhvillimit.
 - **Commit/PR:** [#52](https://github.com/Artiola0406/aplikacioni-im/pull/52)
-- **Si u testua:** prova lokale; pret provën në telefon
+- **Si u testua:** Artiola e testoi në telefon: Airplane Mode gjatë hyrjes, porosisë dhe anulimit dha mesazhe shqip; gabimi i qëllimshëm gjatë zhvillimit tregoi ekranin me «Provo përsëri» pa e mbyllur aplikacionin
 
 ### A2: Shporta
 - [x] **E kryer**
@@ -241,7 +241,7 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Si u testua:** —
 
 ### A16: Rikuperimi i fjalëkalimit
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** kodi pranon 6–10 shifra. Email-i i Supabase-it duhet ta përmbajë kodin; në planin falas kjo kërkon SMTP të vetin, i cili duhet edhe që email-i t'u arrijë njerëzve jashtë ekipit.
 - **Përgjegjësi:** Artiola
 - **Profesori:** K1, K3 · **Madhësia:** S (1) · **Varësitë:** SMTP, i vendosur nga pronarja
@@ -249,7 +249,7 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Pranimi:** një llogari jashtë ekipit e merr kodin dhe e ndryshon fjalëkalimin.
 - **Testimi:** telefon: kod i saktë, i gabuar, i skaduar dhe ridërgim.
 - **Commit/PR:** [#52](https://github.com/Artiola0406/aplikacioni-im/pull/52)
-- **Si u testua:** prova lokale; pret provën në telefon
+- **Si u testua:** SMTP i vendosur te Supabase; Artiola e testoi në telefon: kodi erdhi me email, fjalëkalimi u ndryshua dhe hyrja punoi; kodi i gabuar, ridërgimi dhe kodi i vjetër kaluan
 
 ### A17: Afati i kërkesave dhe klikimi i dyfishtë
 - [ ] **E kryer**
