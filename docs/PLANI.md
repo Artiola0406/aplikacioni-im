@@ -8,9 +8,9 @@ Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendj
 
 | | Gjithsej | Kryer | Mbeten |
 |---|---|---|---|
-| Artiola | 17 | 4 | 13 |
+| Artiola | 17 | 5 | 12 |
 | Enisi | 10 | 2 | 8 |
-| **Gjithsej** | **27** | **6** | **21** |
+| **Gjithsej** | **27** | **7** | **20** |
 
 Një detyrë shënohet e kryer vetëm kur plotësohen kriteret e pranimit, është testuar, dhe janë plotësuar «Commit/PR» dhe «Si u testua». Atëherë përditësohet edhe kjo tabelë.
 
@@ -107,15 +107,15 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Si u testua:** telefon me dy pajisje: anulimi nga klienti, marrja, nisja, dorëzimi dhe rasti pa internet punuan; kontrolli periodik me Realtime të fikur nuk u provua veçmas
 
 ### A4: Kufijtë e porosive (migrimi 28)
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** më së shumti 3 porosi `pending` njëkohësisht për përdorues, dhe kufi gjatësie për emrin, adresën dhe udhëzimet. Bëhet me trigger para INSERT-it, pa e rishkruar `create_order`.
 - **Përgjegjësi:** Artiola
 - **Profesori:** K3, R1 · **Madhësia:** M (2) · **Varësitë:** A1
 - **Skedarët:** `supabase/migrations/` (i ri), `supabase/README.md`, `src/app/checkout.tsx`, `src/lib/orders.ts`
 - **Pranimi:** porosia e katërt `pending` refuzohet me mesazh të qartë; pas anulimit ose pranimit lejohet përsëri.
 - **Testimi:** në Postgres lokal, pastaj në telefon. **Pronarja e ekzekuton SQL-në me dorë.**
-- **Commit/PR:** —
-- **Si u testua:** —
+- **Commit/PR:** [#61](https://github.com/Artiola0406/aplikacioni-im/pull/61)
+- **Si u testua:** `typecheck` dhe `lint`; Claude Code e provoi migrimin në Postgres lokal (PGlite, 15 prova, pa porosi të njëkohshme); Artiola e ekzekutoi SQL-në në Supabase me rezultatin e pritur dhe e provoi në telefon: të gjitha kaluan
 
 ### A5: Privatësia në databazë (migrimi 29)
 - [ ] **E kryer**
