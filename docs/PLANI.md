@@ -8,9 +8,9 @@ Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendj
 
 | | Gjithsej | Kryer | Mbeten |
 |---|---|---|---|
-| Artiola | 17 | 5 | 12 |
+| Artiola | 17 | 6 | 11 |
 | Enisi | 10 | 2 | 8 |
-| **Gjithsej** | **27** | **7** | **20** |
+| **Gjithsej** | **27** | **8** | **19** |
 
 Një detyrë shënohet e kryer vetëm kur plotësohen kriteret e pranimit, është testuar, dhe janë plotësuar «Commit/PR» dhe «Si u testua». Atëherë përditësohet edhe kjo tabelë.
 
@@ -118,15 +118,15 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Si u testua:** `typecheck` dhe `lint`; Claude Code e provoi migrimin në Postgres lokal (PGlite, 15 prova, pa porosi të njëkohshme); Artiola e ekzekutoi SQL-në në Supabase me rezultatin e pritur dhe e provoi në telefon: të gjitha kaluan
 
 ### A5: Privatësia në databazë (migrimi 29)
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** korrieri i sheh të dhënat e klientit vetëm gjatë dërgesës dhe deri 24 orë pas saj. Klienti me porosi në përgatitje ose në rrugë nuk e fshin dot llogarinë derisa të përfundojë. Administratori i fundit nuk mund të fshihet.
 - **Përgjegjësi:** Artiola
 - **Profesori:** K4, R3 · **Madhësia:** M (2) · **Varësitë:** A4
 - **Skedarët:** `supabase/migrations/` (i ri), `supabase/README.md`, `src/auth/hyrja.ts`
 - **Pranimi:** leximi i një porosie të vjetër nga korrieri kthen zero rreshta; çdo refuzim ka mesazh shqip.
 - **Testimi:** Postgres lokal me tre rolet, pastaj telefon. **Pronarja e ekzekuton SQL-në me dorë.**
-- **Commit/PR:** —
-- **Si u testua:** —
+- **Commit/PR:** [#62](https://github.com/Artiola0406/aplikacioni-im/pull/62)
+- **Si u testua:** `typecheck` dhe `lint`; Claude Code provoi migrimin në Postgres lokal (PGlite, tre rolet, tabela të thjeshtuara); Artiola e ekzekutoi SQL-në në Supabase me rezultatin e pritur dhe e provoi në iPhone: të gjitha kaluan
 
 ### A6: Kontrolli i sigurisë në databazën live
 - [ ] **E kryer**
