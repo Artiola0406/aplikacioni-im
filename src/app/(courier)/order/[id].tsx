@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Linking,
@@ -15,9 +15,10 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import GjendjaGabim from '@/components/GjendjaGabim';
 import KartaLokacionitKlientit from '@/components/lokacioni/KartaLokacionitKlientit';
 import OrderStatusStepper from '@/components/OrderStatusStepper';
-import { Button, Card, LoadingState } from '@/components/ui';
+import { Banner, Button, Card, LoadingState, OfflineBanner } from '@/components/ui';
 import { useSesioni } from '@/auth/sesioni';
-import { formatMoney } from '@/config/restaurant';
+import { useNetworkState } from '@/hooks/use-network-state';
+import { formatEuro } from '@/lib';
 import {
   getCourierOrderDetail,
   POLL_MS,
@@ -51,6 +52,8 @@ export default function CourierOrderDetailScreen() {
   const requestIdRef = useRef(0);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const realtimeSubscribedRef = useRef(false);
+  const ishteOfflineRef = useRef(false);
+  const { isConnected } = useNetworkState();
 
   const isAssignedToMe = Boolean(order && order.courier_id === user?.id);
   const courierTracking = useCourierTracking(order?.id, order?.status ?? ('pending' as OrderStatus), {
@@ -77,6 +80,12 @@ export default function CourierOrderDetailScreen() {
 
       if (!result.ok) {
         setError(result.error);
+        if (result.notFound) {
+          setOrder(null);
+          setItems([]);
+        }
+      } else if (result.order.id !== id) {
+        setError('Porosia nuk u gjet.');
         setOrder(null);
         setItems([]);
       } else {
@@ -88,6 +97,16 @@ export default function CourierOrderDetailScreen() {
     },
     [id]
   );
+
+  useEffect(() => {
+    if (!isConnected) {
+      ishteOfflineRef.current = true;
+      return;
+    }
+    if (!ishteOfflineRef.current) return;
+    ishteOfflineRef.current = false;
+    void loadOrder(false);
+  }, [isConnected, loadOrder]);
 
   const startPolling = useCallback(() => {
     stopPolling();
@@ -194,7 +213,7 @@ export default function CourierOrderDetailScreen() {
     );
   }
 
-  if (loading) {
+  if (loading && !order) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
         <LoadingState label="Po ngarkohet porosia…" />
@@ -202,7 +221,7 @@ export default function CourierOrderDetailScreen() {
     );
   }
 
-  if (error || !order) {
+  if (!order) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
         <GjendjaGabim
@@ -222,6 +241,8 @@ export default function CourierOrderDetailScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
+        <OfflineBanner />
+        {error && isConnected ? <Banner variant="error" message={error} /> : null}
         <Text style={[styles.code, { color: theme.text }]}>{formatOrderCode(order.id)}</Text>
         <Text style={[styles.statusTitle, { color: theme.text }]}>
           {getStatusLabel(status, 'delivery')}
@@ -325,14 +346,14 @@ export default function CourierOrderDetailScreen() {
                 ) : null}
               </View>
               <Text style={[styles.itemPrice, { color: theme.text }]}>
-                {formatMoney(item.line_total_cents)}
+                {formatEuro(item.line_total_cents)}
               </Text>
             </View>
           ))}
           <View style={[styles.totalRow, { borderTopColor: theme.border }]}>
             <Text style={[styles.totalLabel, { color: theme.text }]}>Totali i arkëtuar</Text>
             <Text style={[styles.totalLabel, { color: theme.text }]}>
-              {formatMoney(order.total_cents)}
+              {formatEuro(order.total_cents)}
             </Text>
           </View>
           <Text style={[styles.cashHint, { color: theme.textSecondary }]}>Para në dorë</Text>

@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import GjendjaGabim from '@/components/GjendjaGabim';
-import { Badge, Card, EmptyState, LoadingState } from '@/components/ui';
-import { formatMoney } from '@/config/restaurant';
+import { Badge, Banner, Card, EmptyState, LoadingState, OfflineBanner } from '@/components/ui';
+import { useNetworkState } from '@/hooks/use-network-state';
+import { formatEuro } from '@/lib';
 import {
   formatOrderCode,
   formatOrderDate,
@@ -65,6 +66,8 @@ export default function AdminOrdersScreen() {
   const requestIdRef = useRef(0);
   const realtimeSubscribedRef = useRef(false);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const ishteOfflineRef = useRef(false);
+  const { isConnected } = useNetworkState();
 
   const stopPolling = useCallback(() => {
     if (pollTimerRef.current) {
@@ -162,6 +165,16 @@ export default function AdminOrdersScreen() {
     }, [loadOrders, startPollingIfNeeded, stopPolling])
   );
 
+  useEffect(() => {
+    if (!isConnected) {
+      ishteOfflineRef.current = true;
+      return;
+    }
+    if (!ishteOfflineRef.current) return;
+    ishteOfflineRef.current = false;
+    void loadOrders(false);
+  }, [isConnected, loadOrders]);
+
   return (
     <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <View style={styles.container}>
@@ -190,12 +203,15 @@ export default function AdminOrdersScreen() {
           })}
         </View>
 
-        {loading ? (
+        {loading && orders.length === 0 ? (
           <LoadingState label="Po ngarkohen porositë..." />
-        ) : error ? (
+        ) : error && orders.length === 0 ? (
           <GjendjaGabim message={error} onRetry={() => void loadOrders(true)} />
         ) : (
-          <FlatList
+          <>
+            <OfflineBanner />
+            {error && isConnected ? <Banner variant="error" message={error} /> : null}
+            <FlatList
             data={filteredOrders}
             keyExtractor={item => item.id}
             contentContainerStyle={[styles.list, { paddingBottom: tabBarHeight + spacing.lg }]}
@@ -235,13 +251,14 @@ export default function AdminOrdersScreen() {
                       {formatOrderDate(item.created_at)}
                     </Text>
                     <Text style={[styles.total, { color: theme.text }]}>
-                      {formatMoney(item.total_cents)}
+                      {formatEuro(item.total_cents)}
                     </Text>
                   </Card>
                 </Pressable>
               );
             }}
           />
+          </>
         )}
       </View>
     </View>

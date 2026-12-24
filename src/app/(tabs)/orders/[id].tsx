@@ -6,8 +6,9 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import GjendjaGabim from '@/components/GjendjaGabim';
 import OrderStatusStepper from '@/components/OrderStatusStepper';
-import { Button, Card, LoadingState } from '@/components/ui';
-import { formatMoney } from '@/config/restaurant';
+import { Banner, Button, Card, LoadingState, OfflineBanner } from '@/components/ui';
+import { useNetworkState } from '@/hooks/use-network-state';
+import { formatEuro } from '@/lib';
 import {
   formatOrderCode,
   formatOrderDate,
@@ -38,6 +39,8 @@ export default function CustomerOrderDetailScreen() {
   const [cancelling, setCancelling] = useState(false);
   const mountedRef = useRef(true);
   const requestGenRef = useRef(0);
+  const ishteOfflineRef = useRef(false);
+  const { isConnected } = useNetworkState();
 
   const loadOrder = useCallback(async () => {
     if (!id) return;
@@ -48,6 +51,15 @@ export default function CustomerOrderDetailScreen() {
 
     if (!result.ok) {
       setError(result.error);
+      if (result.notFound) {
+        setOrder(null);
+        setItems([]);
+      }
+      return;
+    }
+
+    if (result.order.id !== id) {
+      setError('Porosia nuk u gjet.');
       setOrder(null);
       setItems([]);
       return;
@@ -57,6 +69,16 @@ export default function CustomerOrderDetailScreen() {
     setOrder(result.order);
     setItems(result.items);
   }, [id]);
+
+  useEffect(() => {
+    if (!isConnected) {
+      ishteOfflineRef.current = true;
+      return;
+    }
+    if (!ishteOfflineRef.current) return;
+    ishteOfflineRef.current = false;
+    void loadOrder();
+  }, [isConnected, loadOrder]);
 
   useFocusEffect(
     useCallback(() => {
@@ -143,7 +165,7 @@ export default function CustomerOrderDetailScreen() {
     );
   }
 
-  if (loading) {
+  if (loading && !order) {
     return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <LoadingState label="Po ngarkohet porosia..." />
@@ -151,7 +173,7 @@ export default function CustomerOrderDetailScreen() {
     );
   }
 
-  if (error || !order) {
+  if (!order) {
     return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <GjendjaGabim message={error ?? 'Porosia nuk u gjet.'} onRetry={() => void loadOrder()} />
@@ -171,6 +193,8 @@ export default function CustomerOrderDetailScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
+        <OfflineBanner />
+        {error && isConnected ? <Banner variant="error" message={error} /> : null}
         <Text style={[styles.code, { color: theme.text }]}>{formatOrderCode(order.id)}</Text>
         <Text style={[styles.statusTitle, { color: theme.text }]}>
           {getStatusLabel(order.status, fulfillmentType)}
@@ -207,22 +231,22 @@ export default function CustomerOrderDetailScreen() {
                 ) : null}
               </View>
               <Text style={[styles.itemPrice, { color: theme.text }]}>
-                {formatMoney(item.line_total_cents)}
+                {formatEuro(item.line_total_cents)}
               </Text>
             </View>
           ))}
           <View style={styles.totalRow}>
             <Text style={{ color: theme.textSecondary }}>Nëntotali</Text>
-            <Text style={{ color: theme.text }}>{formatMoney(order.subtotal_cents)}</Text>
+            <Text style={{ color: theme.text }}>{formatEuro(order.subtotal_cents)}</Text>
           </View>
           <View style={styles.totalRow}>
             <Text style={{ color: theme.textSecondary }}>Dërgesa</Text>
-            <Text style={{ color: theme.text }}>{formatMoney(order.delivery_fee_cents)}</Text>
+            <Text style={{ color: theme.text }}>{formatEuro(order.delivery_fee_cents)}</Text>
           </View>
           <View style={[styles.totalRow, styles.totalStrong, { borderTopColor: theme.border }]}>
             <Text style={[styles.totalLabel, { color: theme.text }]}>Totali</Text>
             <Text style={[styles.totalLabel, { color: theme.text }]}>
-              {formatMoney(order.total_cents)}
+              {formatEuro(order.total_cents)}
             </Text>
           </View>
         </Card>

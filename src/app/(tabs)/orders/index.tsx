@@ -3,9 +3,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import GjendjaGabim from '@/components/GjendjaGabim';
-import { Badge, Button, Card, EmptyState } from '@/components/ui';
-import { formatMoney } from '@/config/restaurant';
+import { Badge, Banner, Button, Card, EmptyState, OfflineBanner } from '@/components/ui';
 import { useAuth } from '@/context/auth-context';
+import { useNetworkState } from '@/hooks/use-network-state';
+import { formatEuro } from '@/lib';
 import {
   formatOrderCode,
   formatOrderDate,
@@ -29,6 +30,8 @@ export default function MyOrdersScreen() {
   const focusedRef = useRef(false);
   const requestIdRef = useRef(0);
   const ordersCountRef = useRef(0);
+  const ishteOfflineRef = useRef(false);
+  const { isConnected } = useNetworkState();
 
   useEffect(() => {
     ordersCountRef.current = orders.length;
@@ -77,6 +80,16 @@ export default function MyOrdersScreen() {
     }, [isAuthenticated, loadOrders])
   );
 
+  useEffect(() => {
+    if (!isConnected) {
+      ishteOfflineRef.current = true;
+      return;
+    }
+    if (!ishteOfflineRef.current) return;
+    ishteOfflineRef.current = false;
+    void loadOrders(false);
+  }, [isConnected, loadOrders]);
+
   const openOrder = useCallback((orderId: string) => {
     router.push(`/(tabs)/orders/${orderId}` as Href);
   }, []);
@@ -124,7 +137,10 @@ export default function MyOrdersScreen() {
         ) : error && orders.length === 0 ? (
           <GjendjaGabim message={error} onRetry={() => void loadOrders(true)} />
         ) : (
-          <FlatList
+          <>
+            <OfflineBanner />
+            {error && isConnected ? <Banner variant="error" message={error} /> : null}
+            <FlatList
             style={styles.list}
             data={orders}
             keyExtractor={item => item.id}
@@ -156,7 +172,7 @@ export default function MyOrdersScreen() {
                     {getFulfillmentLabel(item.fulfillment_type)}
                   </Text>
                   <Text style={[styles.total, { color: theme.text }]}>
-                    {formatMoney(item.total_cents)}
+                    {formatEuro(item.total_cents)}
                   </Text>
                   {mundTeGjurmojePorosine(item) ? (
                     <Button
@@ -170,6 +186,7 @@ export default function MyOrdersScreen() {
               </Pressable>
             )}
           />
+          </>
         )}
       </View>
     </View>

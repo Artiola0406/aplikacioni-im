@@ -1,5 +1,5 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -14,14 +14,17 @@ import ButoniDil from '@/auth/ButoniDil';
 import { useSesioni } from '@/auth/sesioni';
 import {
   Badge,
+  Banner,
   Button,
   Card,
   EmptyState,
   ErrorState,
   LoadingState,
+  OfflineBanner,
 } from '@/components/ui';
-import { formatMoney } from '@/config/restaurant';
 import { useProfile } from '@/hooks/use-profile';
+import { useNetworkState } from '@/hooks/use-network-state';
+import { formatEuro } from '@/lib';
 import { formatOrderCode, formatOrderDate, getStatusLabel } from '@/lib/order-status';
 import {
   claimOrder,
@@ -56,6 +59,8 @@ export default function CourierPanelScreen() {
   const focusedRef = useRef(false);
   const requestIdRef = useRef(0);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const ishteOfflineRef = useRef(false);
+  const { isConnected } = useNetworkState();
 
   const displayName = profile?.full_name?.trim() || user?.email?.split('@')[0] || 'Korrier';
 
@@ -101,10 +106,8 @@ export default function CourierPanelScreen() {
       }
 
       if (availableResult.ok) setAvailable(availableResult.data);
-      else setAvailable([]);
 
       if (mineResult.ok) setMine(mineResult.data);
-      else setMine([]);
 
       setLoading(false);
       setRefreshing(false);
@@ -143,6 +146,16 @@ export default function CourierPanelScreen() {
       };
     }, [loadData, startPolling, stopPolling])
   );
+
+  useEffect(() => {
+    if (!isConnected) {
+      ishteOfflineRef.current = true;
+      return;
+    }
+    if (!ishteOfflineRef.current) return;
+    ishteOfflineRef.current = false;
+    void loadData(false);
+  }, [isConnected, loadData]);
 
   const handleClaim = async (orderId: string) => {
     setClaimingId(orderId);
@@ -203,6 +216,8 @@ export default function CourierPanelScreen() {
 
   const listHeader = (
     <View style={styles.headerBlock}>
+      <OfflineBanner />
+      {error && isConnected ? <Banner variant="error" message={error} /> : null}
       {heroCard}
       {tabRow}
       {tab === 'available' ? (
@@ -213,7 +228,7 @@ export default function CourierPanelScreen() {
     </View>
   );
 
-  if (loading) {
+  if (loading && available.length === 0 && mine.length === 0) {
     return (
       <View style={[styles.safe, { backgroundColor: theme.background }]}>
         <View style={styles.container}>
@@ -260,7 +275,7 @@ export default function CourierPanelScreen() {
                 {formatOrderCode(item.id)}
               </Text>
               <Text style={[styles.total, { color: theme.primary }]}>
-                {formatMoney(item.total_cents)}
+                {formatEuro(item.total_cents)}
               </Text>
               <Text style={[styles.date, { color: theme.textSecondary }]}>
                 {formatOrderDate(item.created_at)}
@@ -313,7 +328,7 @@ export default function CourierPanelScreen() {
                 {formatOrderDate(item.created_at)}
               </Text>
               <Text style={[styles.total, { color: theme.text }]}>
-                {formatMoney(item.total_cents)}
+                {formatEuro(item.total_cents)}
               </Text>
             </Card>
           </Pressable>
