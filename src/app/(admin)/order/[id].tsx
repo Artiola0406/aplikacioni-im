@@ -9,12 +9,13 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import GjendjaGabim from '@/components/GjendjaGabim';
 import KartaLokacionitKlientit from '@/components/lokacioni/KartaLokacionitKlientit';
 import OrderStatusStepper from '@/components/OrderStatusStepper';
-import { Badge, Button, Card, LoadingState } from '@/components/ui';
-import { formatMoney } from '@/config/restaurant';
+import { Badge, Banner, Button, Card, LoadingState, OfflineBanner } from '@/components/ui';
+import { formatEuro } from '@/lib';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
 import {
   canReleaseFromCourier,
@@ -26,8 +27,11 @@ import {
   getStatusLabel,
 } from '@/lib/order-status';
 import { adminReleaseOrder, adminSetOrderStatus, getOrder } from '@/lib/orders';
+import { supabase } from '@/lib/supabase';
 import { spacing, typography, useTheme } from '@/theme';
 import type { OrderItemRow, OrderRow, OrderStatus } from '@/types';
+
+const POLL_MS = 20_000;
 
 function normalizeId(raw: string | string[] | undefined): string | undefined {
   if (raw === undefined) return undefined;
@@ -43,51 +47,114 @@ export default function AdminOrderDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const mountedRef = useRef(true);
-  const requestGenRef = useRef(0);
+  const focusedRef = useRef(false);
+  const requestIdRef = useRef(0);
+  const realtimeSubscribedRef = useRef(false);
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const loadOrder = useCallback(async () => {
-    if (!id) return;
-
-    const gen = ++requestGenRef.current;
-    const result = await getOrder(id);
-    if (!mountedRef.current || gen !== requestGenRef.current) return;
-
-    if (!result.ok) {
-      setError(result.error);
-      setOrder(null);
-      setItems([]);
-      return;
+  const stopPolling = useCallback(() => {
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
     }
+  }, []);
 
-    setError(null);
-    setOrder(result.order);
-    setItems(result.items);
-  }, [id]);
+  const loadOrder = useCallback(
+    async (showLoading: boolean) => {
+      if (!id || !focusedRef.current) return;
+      const requestId = ++requestIdRef.current;
+      const isCurrent = () => focusedRef.current && requestId === requestIdRef.current;
+      if (showLoading) setLoading(true);
 
-  const loadSafely = useCallback(
-    () =>
-      meMbrojtje(loadOrder, {
-        onGabim: message => {
-          if (mountedRef.current) setError(message);
+      await meMbrojtje(
+        async () => {
+          const result = await getOrder(id);
+          if (!isCurrent()) return;
+
+          if (!result.ok) {
+            setError(result.error);
+            // Kur dështon vetëm rifreskimi, të dhënat e fundit mbeten në ekran.
+            if (result.notFound) {
+              setOrder(null);
+              setItems([]);
+            }
+            return;
+          }
+
+          setError(null);
+          setOrder(result.order);
+          setItems(result.items);
         },
-        onFund: () => {
-          if (mountedRef.current) setLoading(false);
-        },
-      }),
-    [loadOrder]
+        {
+          onGabim: message => {
+            if (isCurrent()) setError(message);
+          },
+          onFund: () => {
+            if (isCurrent()) setLoading(false);
+          },
+        }
+      );
+    },
+    [id]
   );
+
+  const startPollingIfNeeded = useCallback(() => {
+    // Kohëmatësi ekzistues nuk rinis, se gabimet e përsëritura të kanalit do ta shtynin pa fund.
+    if (pollTimerRef.current || !focusedRef.current || realtimeSubscribedRef.current) return;
+    pollTimerRef.current = setInterval(() => {
+      if (realtimeSubscribedRef.current) {
+        stopPolling();
+        return;
+      }
+      void loadOrder(false);
+    }, POLL_MS);
+  }, [loadOrder, stopPolling]);
 
   useFocusEffect(
     useCallback(() => {
-      mountedRef.current = true;
-      void loadSafely();
+      if (!id) return;
+      focusedRef.current = true;
+      realtimeSubscribedRef.current = false;
+      void loadOrder(true);
+
+      // `wait`: SUBSCRIBED vjen vetëm kur ndryshimet dëgjohen vërtet; përndryshe vazhdon kontrolli periodik.
+      const channel: RealtimeChannel = supabase
+        .channel(`admin-order-detail-${id}-${Date.now()}`, {
+          config: { postgres_changes_options: { wait: true } },
+        })
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'orders', filter: `id=eq.${id}` },
+          () => {
+            void loadOrder(false);
+          }
+        )
+        .subscribe(status => {
+          if (!focusedRef.current) return;
+          realtimeSubscribedRef.current = status === 'SUBSCRIBED';
+          if (status === 'SUBSCRIBED') {
+            stopPolling();
+            void loadOrder(false);
+          } else if (
+            status === 'CHANNEL_ERROR' ||
+            status === 'TIMED_OUT' ||
+            status === 'CLOSED'
+          ) {
+            startPollingIfNeeded();
+          }
+        });
+
+      startPollingIfNeeded();
+
       return () => {
-        mountedRef.current = false;
-        requestGenRef.current += 1;
+        focusedRef.current = false;
+        requestIdRef.current += 1;
+        realtimeSubscribedRef.current = false;
+        stopPolling();
+        void supabase.removeChannel(channel);
         setLoading(true);
       };
-    }, [loadSafely])
+    }, [id, loadOrder, startPollingIfNeeded, stopPolling])
   );
 
   const runStatusUpdate = useCallback(
@@ -103,9 +170,9 @@ export default function AdminOrderDetailScreen() {
         { onGabim: message => Alert.alert('Gabim', message), onFund: () => setSaving(false) }
       );
 
-      await loadSafely();
+      await loadOrder(false);
     },
-    [id, loadSafely, saving]
+    [id, loadOrder, saving]
   );
 
   const onAction = useCallback(
@@ -142,8 +209,8 @@ export default function AdminOrderDetailScreen() {
       { onGabim: message => Alert.alert('Gabim', message), onFund: () => setSaving(false) }
     );
 
-    await loadSafely();
-  }, [id, loadSafely, saving]);
+    await loadOrder(false);
+  }, [id, loadOrder, saving]);
 
   const onRelease = useCallback(() => {
     Alert.alert(
@@ -187,15 +254,12 @@ export default function AdminOrderDetailScreen() {
     );
   }
 
-  if (error || !order) {
+  if (!order || order.id !== id) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
         <GjendjaGabim
           message={error ?? 'Porosia nuk u gjet.'}
-          onRetry={() => {
-            setLoading(true);
-            void loadSafely();
-          }}
+          onRetry={() => void loadOrder(true)}
         />
       </SafeAreaView>
     );
@@ -210,6 +274,8 @@ export default function AdminOrderDetailScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
+        <OfflineBanner />
+        {error ? <Banner variant="error" message={error} /> : null}
         <Text style={[styles.code, { color: theme.text }]}>{formatOrderCode(order.id)}</Text>
         <Badge
           label={getStatusLabel(order.status, fulfillmentType)}
@@ -263,22 +329,22 @@ export default function AdminOrderDetailScreen() {
                 ) : null}
               </View>
               <Text style={[styles.itemPrice, { color: theme.text }]}>
-                {formatMoney(item.line_total_cents)}
+                {formatEuro(item.line_total_cents)}
               </Text>
             </View>
           ))}
           <View style={styles.totalRow}>
             <Text style={{ color: theme.textSecondary }}>Nëntotali</Text>
-            <Text style={{ color: theme.text }}>{formatMoney(order.subtotal_cents)}</Text>
+            <Text style={{ color: theme.text }}>{formatEuro(order.subtotal_cents)}</Text>
           </View>
           <View style={styles.totalRow}>
             <Text style={{ color: theme.textSecondary }}>Dërgesa</Text>
-            <Text style={{ color: theme.text }}>{formatMoney(order.delivery_fee_cents)}</Text>
+            <Text style={{ color: theme.text }}>{formatEuro(order.delivery_fee_cents)}</Text>
           </View>
           <View style={[styles.totalRow, styles.totalStrong, { borderTopColor: theme.border }]}>
             <Text style={[styles.totalLabel, { color: theme.text }]}>Totali</Text>
             <Text style={[styles.totalLabel, { color: theme.text }]}>
-              {formatMoney(order.total_cents)}
+              {formatEuro(order.total_cents)}
             </Text>
           </View>
         </Card>

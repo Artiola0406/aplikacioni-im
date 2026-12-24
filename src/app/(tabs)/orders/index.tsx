@@ -1,5 +1,4 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -21,7 +20,6 @@ import type { OrderRow } from '@/types';
 
 export default function MyOrdersScreen() {
   const theme = useTheme();
-  const tabBarHeight = useBottomTabBarHeight();
   const { isAuthenticated, user, loading: authLoading } = useAuth();
   const userId = user?.id;
   const [orders, setOrders] = useState<OrderRow[]>([]);
@@ -87,8 +85,6 @@ export default function MyOrdersScreen() {
     router.push(`/(tabs)/orders/gjurmo/${orderId}` as Href);
   }, []);
 
-  const contentPaddingBottom = tabBarHeight + spacing.sm;
-
   if (authLoading) {
     return (
       <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
@@ -102,7 +98,7 @@ export default function MyOrdersScreen() {
   if (!isAuthenticated) {
     return (
       <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
-        <View style={[styles.container, { paddingBottom: contentPaddingBottom }]}>
+        <View style={styles.container}>
           <Text style={[styles.title, { color: theme.text }]}>Porositë e mia</Text>
           <EmptyState
             icon="receipt-outline"
@@ -118,7 +114,7 @@ export default function MyOrdersScreen() {
 
   return (
     <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      <View style={[styles.container, { paddingBottom: contentPaddingBottom }]}>
+      <View style={styles.container}>
         <Text style={[styles.title, { color: theme.text }]}>Porositë e mia</Text>
         {loading && orders.length === 0 ? (
           <View style={styles.center}>

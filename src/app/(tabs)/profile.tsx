@@ -164,7 +164,7 @@ export default function ProfileScreen() {
   if (!isAuthenticated) {
     return (
       <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
-        <View style={[styles.container, { paddingBottom: tabBarHeight + spacing.md }]}>
+        <View style={styles.container}>
           <Text style={[styles.title, { color: theme.text }]}>Profili</Text>
           <GjendjaBosh
             icon="person-outline"

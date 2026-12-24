@@ -1,7 +1,5 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 
 import ButoniDil from '@/auth/ButoniDil';
 import CilesimetNjoftimePush from '@/components/njoftimet/CilesimetNjoftimePush';
@@ -11,15 +9,11 @@ import { radius, spacing, typography, useTheme } from '@/theme';
 
 export default function AdminProfileScreen() {
   const theme = useTheme();
-  const tabBarHeight = useBottomTabBarHeight();
   const { userEmail } = useAuth();
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: theme.background }]}
-      edges={['bottom']}
-    >
-      <View style={[styles.container, { paddingBottom: tabBarHeight + spacing.md }]}>
+    <View style={[styles.safe, { backgroundColor: theme.background }]}>
+      <View style={styles.container}>
         <Text style={[styles.title, { color: theme.text }]}>Profili i administratorit</Text>
         <Card style={styles.card}>
           <Text style={[styles.label, { color: theme.textSecondary }]}>Email</Text>
@@ -34,7 +28,7 @@ export default function AdminProfileScreen() {
         </Pressable>
         <ButoniDil confirm style={styles.signOut} />
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
