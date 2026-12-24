@@ -168,7 +168,7 @@ export function OrderStatusToastProvider({ children }: { children: ReactNode }) 
         return;
       }
       void (async () => {
-        const result = await getMyOrders();
+        const result = await getMyOrders(userId);
         if (!result.ok) return;
         const active = result.orders.filter(o => isActiveStatus(o.status));
         mergeSnapshot(active, initialSyncDoneRef.current);
@@ -201,8 +201,8 @@ export function OrderStatusToastProvider({ children }: { children: ReactNode }) 
 
     clearSubscriptions();
 
-    async function bootstrap() {
-      const result = await getMyOrders();
+    async function bootstrap(currentUserId: string) {
+      const result = await getMyOrders(currentUserId);
       if (cancelled) return;
       if (result.ok) {
         for (const order of result.orders) {
@@ -213,7 +213,7 @@ export function OrderStatusToastProvider({ children }: { children: ReactNode }) 
       initialSyncDoneRef.current = true;
     }
 
-    void bootstrap();
+    void bootstrap(userId);
 
     const channel = supabase
       .channel(`customer-order-status-${userId}-${Date.now()}`)
@@ -255,7 +255,7 @@ export function OrderStatusToastProvider({ children }: { children: ReactNode }) 
     const appSub = AppState.addEventListener('change', state => {
       if (state !== 'active' || !initialSyncDoneRef.current) return;
       void (async () => {
-        const result = await getMyOrders();
+        const result = await getMyOrders(userId);
         if (!result.ok) return;
         const active = result.orders.filter(o => isActiveStatus(o.status));
         mergeSnapshot(active, true);

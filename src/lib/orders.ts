@@ -22,6 +22,11 @@ export type CreateOrderInput = {
 
 export type CreateOrderResult =
   | { ok: true; orderId: string }
+  /** `uncertain`: serveri nuk u përgjigj, prandaj porosia mund të jetë regjistruar. */
+  | { ok: false; error: string; uncertain: boolean };
+
+export type FindOrderResult =
+  | { ok: true; orderId: string | null }
   | { ok: false; error: string };
 
 export type OrdersResult =
@@ -123,14 +128,38 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
     if (error) {
       regjistroGabiminSupabaseDev('create_order', error);
       const mesazh = formatoGabiminSupabase(error);
-      return { ok: false, error: shnderrOGabiminPostgres(mesazh, input.cartItems) };
+      return {
+        ok: false,
+        error: shnderrOGabiminPostgres(mesazh, input.cartItems),
+        uncertain: !error.code,
+      };
     }
-    if (!data) return { ok: false, error: 'Porosia nuk u krijua. Provo përsëri.' };
+    if (!data) {
+      return { ok: false, error: 'Porosia nuk u krijua. Provo përsëri.', uncertain: true };
+    }
     return { ok: true, orderId: String(data) };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Gabim i papritur në rrjet.';
-    return { ok: false, error: shnderrOGabiminPostgres(message) };
+    return { ok: false, error: shnderrOGabiminPostgres(message), uncertain: true };
   }
+}
+
+/** Kontrollon nëse një tentativë pa përgjigje e ka krijuar porosinë. */
+export async function findMyOrderByKey(
+  userId: string,
+  idempotencyKey: string
+): Promise<FindOrderResult> {
+  const { data, error } = await supabase
+    .from('orders')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('idempotency_key', idempotencyKey)
+    .maybeSingle();
+  if (error) {
+    regjistroGabiminSupabaseDev('findMyOrderByKey', error);
+    return { ok: false, error: formatoGabiminSupabase(error) };
+  }
+  return { ok: true, orderId: data ? String(data.id) : null };
 }
 
 export type CreateOrderFromCartInput = {
@@ -203,10 +232,12 @@ export async function adminReleaseOrder(id: string): Promise<OrderActionResult> 
   return { ok: true, orderId: String(data) };
 }
 
-export async function getMyOrders(): Promise<OrdersResult> {
+/** Filtri duhet edhe me RLS: admini ka të drejtë t'i lexojë të gjitha porositë. */
+export async function getMyOrders(userId: string): Promise<OrdersResult> {
   const { data, error } = await supabase
     .from('orders')
     .select('*')
+    .eq('user_id', userId)
     .order('created_at', { ascending: false });
   if (error) {
     regjistroGabiminSupabaseDev('getMyOrders', error);

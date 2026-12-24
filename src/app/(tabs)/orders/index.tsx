@@ -22,7 +22,8 @@ import type { OrderRow } from '@/types';
 export default function MyOrdersScreen() {
   const theme = useTheme();
   const tabBarHeight = useBottomTabBarHeight();
-  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { isAuthenticated, user, loading: authLoading } = useAuth();
+  const userId = user?.id;
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -36,13 +37,13 @@ export default function MyOrdersScreen() {
   }, [orders]);
 
   const loadOrders = useCallback(async (showLoading: boolean) => {
-    if (!focusedRef.current || !isAuthenticated) return;
+    if (!focusedRef.current || !userId) return;
 
     const requestId = ++requestIdRef.current;
     if (showLoading) setLoading(true);
     else setRefreshing(true);
 
-    const result = await getMyOrders();
+    const result = await getMyOrders(userId);
 
     if (!focusedRef.current || requestId !== requestIdRef.current) return;
 
@@ -57,7 +58,7 @@ export default function MyOrdersScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [isAuthenticated]);
+  }, [userId]);
 
   useFocusEffect(
     useCallback(() => {

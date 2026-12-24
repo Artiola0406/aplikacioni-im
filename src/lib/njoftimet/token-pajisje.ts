@@ -36,27 +36,18 @@ async function tokeniPushNgaPajisja(): Promise<string | null> {
   }
 }
 
-export async function ruajTokenPushNeSupabase(
-  userId: string,
-  token: string
-): Promise<void> {
+/** Ia kalon token-in e pajisjes llogarisë aktuale, edhe nëse i takonte llogarisë së mëparshme. */
+export async function ruajTokenPushNeSupabase(token: string): Promise<void> {
   const platform: PlatformaPush = Platform.OS === 'ios' ? 'ios' : 'android';
-  const now = new Date().toISOString();
 
-  const { error } = await supabase.from('push_tokens').upsert(
-    {
-      user_id: userId,
-      token,
-      platform,
-      device_name: emriPajisjes(),
-      last_seen_at: now,
-      enabled: true,
-    },
-    { onConflict: 'token' }
-  );
+  const { error } = await supabase.rpc('register_push_token', {
+    p_token: token,
+    p_platform: platform,
+    p_device_name: emriPajisjes(),
+  });
 
   if (error && __DEV__) {
-    console.warn('push_tokens upsert:', error.message);
+    console.warn('register_push_token:', error.message);
   } else if (!error) {
     tokeniAktualLokal = token;
   }

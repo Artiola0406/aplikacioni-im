@@ -22,6 +22,7 @@ import { MINIMUM_ORDER_CENTS, RESTAURANT } from '@/config/restaurant';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { useRestorantin } from '@/hooks/use-restorantin';
 import { formatEuro } from '@/lib';
+import { krahasoShporten } from '@/lib/krahasimi-shportes';
 import { isInKosovo } from '@/lib/lokacioni/kosova';
 import {
   lexoZgjedhjenCheckout,
@@ -29,13 +30,20 @@ import {
   zgjedhjaNgaProfili,
   type ZgjedhjaEDorezimit,
 } from '@/lib/lokacioni/zgjedhja-e-dorezimit';
-import { createOrderFromCart } from '@/lib/orders';
+import { createOrderFromCart, findMyOrderByKey } from '@/lib/orders';
+import { listProductsByIds } from '@/lib/products';
 import { supabase } from '@/lib/supabase';
 import {
   MESAZH_TELEFON_I_PAVLEFSHEM,
   pastroNumrinTelefonit,
   validoNumrinEKosoves,
 } from '@/lib/telefoni-kosoves';
+import {
+  fshiTentativen,
+  krijoTentativen,
+  lexoTentativen,
+  ruajTentativen,
+} from '@/lib/tentativa-porosise';
 import { radius, spacing, useTheme } from '@/theme';
 import { effectivePriceCents, type FulfillmentType } from '@/types';
 
@@ -51,16 +59,21 @@ function resolveCheckoutField(
   return fromProfile?.trim() ?? '';
 }
 
-function createIdempotencyKey(): string {
-  const cryptoApi = globalThis.crypto;
-  if (typeof cryptoApi?.randomUUID === 'function') {
-    return cryptoApi.randomUUID();
-  }
+function mesazhCmimiRi(emrat: string[]): string {
+  return `Çmimi ka ndryshuar për: ${emrat.join(', ')}. Shiko totalin e ri para se të konfirmosh.`;
+}
 
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, character => {
-    const random = Math.floor(Math.random() * 16);
-    const value = character === 'x' ? random : (random & 0x3) | 0x8;
-    return value.toString(16);
+/** Pyet çka të bëhet kur tentativa pa përgjigje e ka regjistruar porosinë. */
+function pyetPerPorosineEkzistuese(): Promise<'shiko' | 'tjeter'> {
+  return new Promise(resolve => {
+    Alert.alert(
+      'Porosia jote u regjistrua',
+      'Porosia e mëparshme arriti te restoranti, edhe pse u ndërpre lidhja. Dëshiron ta shohësh, apo të bësh një porosi tjetër?',
+      [
+        { text: 'Porosi tjetër', onPress: () => resolve('tjeter') },
+        { text: 'Shiko porosinë', onPress: () => resolve('shiko') },
+      ]
+    );
   });
 }
 
@@ -102,9 +115,10 @@ function friendlyOrderError(message: string): string {
 export default function CheckoutScreen() {
   const { isAuthenticated, loading: authLoading, user } = useAuth();
   const { profile, loading: profileLoading, refresh: refreshProfile, patchProfile } = useProfile();
-  const { items, clearCart, subtotalCents, isHydrated } = useCart();
+  const { items, clearCart, syncProducts, subtotalCents, isHydrated } = useCart();
   const { isConnected } = useNetworkState();
   const restaurant = useRestorantin();
+  const { refreshSilently: refreshRestaurant } = restaurant;
   const theme = useTheme();
   const [fieldOverrides, setFieldOverrides] = useState<CheckoutFieldOverrides>({});
   const profileUserId = user?.id ?? null;
@@ -141,20 +155,13 @@ export default function CheckoutScreen() {
     phone: false,
   });
   const submittingRef = useRef(false);
-  const idempotencyRef = useRef<{ fingerprint: string; key: string } | null>(null);
+  const [priceNotice, setPriceNotice] = useState<string | null>(null);
+  const itemsRef = useRef(items);
 
-  const cartFingerprint = useMemo(
-    () =>
-      JSON.stringify(
-        items.map(item => [
-          item.id,
-          item.quantity,
-          effectivePriceCents(item),
-          item.note?.trim() ?? '',
-        ])
-      ),
-    [items]
-  );
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
   const deliveryFeeCents = RESTAURANT.deliveryFeeCents;
   const totalCents = subtotalCents + deliveryFeeCents;
   const isClosed = restaurant.settings?.is_open === false;
@@ -211,11 +218,67 @@ export default function CheckoutScreen() {
     !isClosed &&
     unavailableItems.length === 0;
 
-  useEffect(() => {
-    if (idempotencyRef.current?.fingerprint !== cartFingerprint) {
-      idempotencyRef.current = null;
+  /** Merr çmimet aktuale para konfirmimit; serveri faturon gjithmonë çmimin e vet. */
+  const refreshCartProducts = useCallback(async () => {
+    const current = itemsRef.current;
+    if (current.length === 0) return { ok: true as const, changed: false };
+
+    const result = await listProductsByIds(current.map(item => item.id));
+    if (!result.ok) return { ok: false as const, error: result.message };
+
+    const { meCmimTeRi, kaNdryshime } = krahasoShporten(current, result.items);
+    if (kaNdryshime) {
+      syncProducts(result.items);
+      if (meCmimTeRi.length > 0) setPriceNotice(mesazhCmimiRi(meCmimTeRi));
     }
-  }, [cartFingerprint]);
+    return { ok: true as const, changed: kaNdryshime };
+  }, [setPriceNotice, syncProducts]);
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshRestaurant();
+      void refreshCartProducts();
+    }, [refreshCartProducts, refreshRestaurant])
+  );
+
+  /** Kthen true kur mund të vazhdohet me porosi të re. */
+  const resolvePendingAttempt = useCallback(
+    async (userId: string): Promise<{ ok: true; canContinue: boolean } | { ok: false }> => {
+      const attempt = await lexoTentativen(userId);
+      if (!attempt?.pezull) return { ok: true, canContinue: true };
+
+      const existing = await findMyOrderByKey(userId, attempt.key);
+      if (!existing.ok) return { ok: false };
+      if (existing.orderId === null) return { ok: true, canContinue: true };
+
+      const choice = await pyetPerPorosineEkzistuese();
+      await fshiTentativen(userId);
+      if (choice === 'tjeter') return { ok: true, canContinue: true };
+
+      await clearCart();
+      router.replace(`/(tabs)/orders/${existing.orderId}` as Href);
+      return { ok: true, canContinue: false };
+    },
+    [clearCart]
+  );
+
+  useEffect(() => {
+    if (!profileUserId) return;
+    const userId = profileUserId;
+
+    void (async () => {
+      const attempt = await lexoTentativen(userId);
+      if (!attempt?.pezull || submittingRef.current) return;
+      submittingRef.current = true;
+      setSubmitting(true);
+      try {
+        await resolvePendingAttempt(userId);
+      } finally {
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
+    })();
+  }, [profileUserId, resolvePendingAttempt]);
 
   const openLocationPicker = useCallback(() => {
     setDeliveryTouched(true);
@@ -233,19 +296,34 @@ export default function CheckoutScreen() {
     if (fulfillmentType === 'delivery') {
       setDeliveryTouched(true);
     }
-    if (submittingRef.current || !canSubmit) return;
+    if (submittingRef.current || !canSubmit || !user) return;
 
     submittingRef.current = true;
     setSubmitting(true);
     setFormError(null);
-
-    const currentAttempt =
-      idempotencyRef.current?.fingerprint === cartFingerprint
-        ? idempotencyRef.current
-        : { fingerprint: cartFingerprint, key: createIdempotencyKey() };
-    idempotencyRef.current = currentAttempt;
+    setPriceNotice(null);
 
     try {
+      const pending = await resolvePendingAttempt(user.id);
+      if (!pending.ok) {
+        setFormError('Nuk mund të kontrollohet porosia e mëparshme. Kontrollo internetin dhe provo përsëri.');
+        return;
+      }
+      if (!pending.canContinue) return;
+
+      const refreshed = await refreshCartProducts();
+      if (!refreshed.ok) {
+        setFormError(refreshed.error);
+        return;
+      }
+      if (refreshed.changed) {
+        Alert.alert('Shporta u përditësua', 'Çmimi ose disponueshmëria ka ndryshuar. Shiko porosinë dhe konfirmoje përsëri.');
+        return;
+      }
+
+      const attempt = (await lexoTentativen(user.id)) ?? krijoTentativen();
+      await ruajTentativen(user.id, { ...attempt, pezull: true });
+
       const result = await createOrderFromCart({
         items,
         customerName: name.trim(),
@@ -255,17 +333,24 @@ export default function CheckoutScreen() {
         deliveryLng: fulfillmentType === 'delivery' ? deliverySelection?.lng : null,
         deliveryInstructions: instructions.trim() || undefined,
         fulfillmentType,
-        idempotencyKey: currentAttempt.key,
+        idempotencyKey: attempt.key,
       });
 
       if (!result.ok) {
+        if (result.uncertain) {
+          setFormError(
+            'Lidhja u ndërpre dhe nuk dihet nëse porosia arriti. Provo përsëri: porosia nuk do të dyfishohet.'
+          );
+          return;
+        }
+        await ruajTentativen(user.id, { ...attempt, pezull: false });
         setFormError(result.error);
         return;
       }
 
-      idempotencyRef.current = null;
+      await fshiTentativen(user.id);
       let addressSaveFailed = false;
-      if (saveAddress && fulfillmentType === 'delivery' && user && deliverySelection) {
+      if (saveAddress && fulfillmentType === 'delivery' && deliverySelection) {
         try {
           const trimmedAddress = deliverySelection.address.trim();
           const { error } = await supabase
@@ -647,6 +732,7 @@ export default function CheckoutScreen() {
             </>
           )}
 
+          {priceNotice ? <Banner message={priceNotice} variant="warning" /> : null}
           {formError ? <Banner message={formError} /> : null}
       </EkraniMeTastiere>
     </SafeAreaView>

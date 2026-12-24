@@ -122,6 +122,19 @@ export async function listAvailableProducts(): Promise<ProductsResult> {
   return { ok: true, items: rows.map(productRowToMenuItem) };
 }
 
+/** Produktet aktuale të shportës; ato që mungojnë nuk janë më në shitje. */
+export async function listProductsByIds(ids: string[]): Promise<ProductsResult> {
+  const { data, error } = await supabase.from('products').select(productListSelect).in('id', ids);
+
+  if (error) {
+    logSupabaseProductsError('listProductsByIds', error);
+    return { ok: false, message: shpjegoGabiminSupabase(error.message) };
+  }
+
+  const rows = (data ?? []) as ProductRow[];
+  return { ok: true, items: rows.map(productRowToMenuItem) };
+}
+
 /** Të gjithë produktet për panelin e adminit. */
 export async function listAdminProducts(): Promise<ProductsResult> {
   const { data, error } = await supabase

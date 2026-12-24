@@ -106,6 +106,16 @@ Siguria mbështetet në autentifikim, role të përdoruesve, politika RLS dhe fu
 
 ---
 
+## 📲 Shkarko aplikacionin (Android)
+
+- **APK:** [Porosia v1.0.0-beta.1](https://github.com/Artiola0406/aplikacioni-im/releases/download/v1.0.0-beta.1/porosia-v1.0.0-beta.1.apk)
+- **Politika e privatësisë:** [hape në shfletues](https://artiola0406.github.io/aplikacioni-im/privatesia.html)
+- **Provat në telefon:** [docs/testimi.md](docs/testimi.md)
+
+Hape linkun e APK-së në një telefon Android dhe lejo instalimin nga burime të panjohura.
+
+---
+
 ## ⚙️ Instalimi dhe ekzekutimi
 
 ### Kërkesat

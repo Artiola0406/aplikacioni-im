@@ -150,7 +150,30 @@ async function dialoguShpjeguesDheLeja(): Promise<boolean> {
   });
 }
 
-async function regjistroTokeninPush(userId: string): Promise<void> {
+/** Pa `devicePushToken`, kërkesa e token-it Expo rithërret dëgjuesin dhe hyn në cikël. */
+async function ruajTokeninExpo(devicePushToken?: Notifications.DevicePushToken): Promise<void> {
+  const projectId = lexoProjectId();
+  if (!projectId) {
+    if (__DEV__) {
+      console.warn('push: mungon EAS projectId');
+    }
+    return;
+  }
+
+  try {
+    const tokenRes = await Notifications.getExpoPushTokenAsync({ projectId, devicePushToken });
+    const token = tokenRes.data?.trim();
+    if (!token) return;
+    await ruajTokenPushNeSupabase(token);
+  } catch (error) {
+    if (__DEV__) {
+      const msg = error instanceof Error ? error.message : 'gabim token';
+      console.warn('push token:', msg);
+    }
+  }
+}
+
+async function regjistroTokeninPush(): Promise<void> {
   await krijoKanaletAndroid();
 
   const lejet = await Notifications.getPermissionsAsync();
@@ -164,25 +187,7 @@ async function regjistroTokeninPush(userId: string): Promise<void> {
     if (!lejuar) return;
   }
 
-  const projectId = lexoProjectId();
-  if (!projectId) {
-    if (__DEV__) {
-      console.warn('push: mungon EAS projectId');
-    }
-    return;
-  }
-
-  try {
-    const tokenRes = await Notifications.getExpoPushTokenAsync({ projectId });
-    const token = tokenRes.data?.trim();
-    if (!token) return;
-    await ruajTokenPushNeSupabase(userId, token);
-  } catch (error) {
-    if (__DEV__) {
-      const msg = error instanceof Error ? error.message : 'gabim token';
-      console.warn('push token:', msg);
-    }
-  }
+  await ruajTokeninExpo();
 }
 
 export function usePushRegistration(
@@ -231,8 +236,7 @@ export function usePushRegistration(
         return;
       }
 
-      const uid = userId;
-      await regjistroTokeninPush(uid);
+      await regjistroTokeninPush();
       if (!aktiv) return;
       await lexoDhePublikoLejen();
       if (!aktiv) return;
@@ -240,13 +244,14 @@ export function usePushRegistration(
 
     void fillim();
 
-    const uid = userId;
+    // Android e lëshon ngjarjen edhe kur token-i nuk ka ndryshuar.
+    let tokeniNativ: string | null = null;
     const tokenSub =
-      uid && mbeshtetet
+      userId && mbeshtetet
         ? Notifications.addPushTokenListener(event => {
-            const token = event.data?.trim();
-            if (!token) return;
-            void ruajTokenPushNeSupabase(uid, token);
+            if (typeof event.data !== 'string' || event.data === tokeniNativ) return;
+            tokeniNativ = event.data;
+            void ruajTokeninExpo(event);
           })
         : null;
 
