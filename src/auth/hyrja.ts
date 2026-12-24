@@ -201,6 +201,12 @@ export async function fshiLlogarine(): Promise<RezultatiHyrjes<void>> {
   try {
     const { error } = await supabase.rpc('delete_my_account');
     if (error) {
+      if (error.message.includes('DRIVER_HAS_ACTIVE_ORDERS')) {
+        return {
+          ok: false,
+          error: 'Ke dërgesa aktive. Përfundoji, ose kërko nga restoranti t’i lirojë, pastaj fshije llogarinë.',
+        };
+      }
       return { ok: false, error: shpjegoGabiminSupabase(error.message) };
     }
     const signOut = await dil();
