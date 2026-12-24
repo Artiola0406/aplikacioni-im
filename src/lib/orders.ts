@@ -35,7 +35,8 @@ export type OrdersResult =
 
 export type OrderResult =
   | { ok: true; order: OrderRow; items: OrderItemRow[] }
-  | { ok: false; error: string };
+  /** `notFound`: porosia nuk ekziston ose nuk lejohet më; të dhënat duhen hequr nga ekrani. */
+  | { ok: false; error: string; notFound?: boolean };
 
 export type OrderActionResult =
   | { ok: true; orderId: string }
@@ -64,11 +65,11 @@ function shnderrOGabiminPostgres(message: string, items?: CartItem[]): string {
     return 'Numri duhet të ketë 9 shifra dhe të fillojë me 043, 044, 045, 048 ose 049.';
   }
   if (normalized.includes('adresa e dorëzimit')) return 'Adresa duhet të ketë të paktën 5 karaktere.';
-  if (normalized.includes('lokacioni i dorëzimit') || normalized.includes('në hartë')) {
-    return 'Zgjidh adresën e dërgesës në hartë para se të konfirmosh porosinë.';
-  }
   if (normalized.includes('jashtë kosovës')) {
     return 'Lokacioni i dërgesës duhet të jetë brenda Kosovës.';
+  }
+  if (normalized.includes('lokacioni i dorëzimit') || normalized.includes('në hartë')) {
+    return 'Zgjidh adresën e dërgesës në hartë para se të konfirmosh porosinë.';
   }
   if (normalized.includes('koordinatat e dorëzimit')) {
     return 'Koordinatat e dërgesës nuk janë të vlefshme për këtë lloj porosie.';
@@ -79,19 +80,6 @@ function shnderrOGabiminPostgres(message: string, items?: CartItem[]): string {
   if (normalized.includes('totali i porosisë')) return 'Totali i porosisë nuk është i vlefshëm.';
   if (normalized.includes('çmimi i produktit')) {
     return 'Një produkt në shportë nuk ka çmim të vlefshëm në sistem. Kontakto restorantin ose hiqe nga shporta.';
-  }
-  if (
-    normalized.includes('control reached end of trigger') ||
-    normalized.includes('trigger procedure without return')
-  ) {
-    return 'Gabim i brendshëm i serverit (trigger njoftimi). Ekzekuto supabase/migrations/njoftimet_rregullimi_trigger.sql në Supabase.';
-  }
-  if (
-    normalized.includes('could not find the function') ||
-    normalized.includes('does not exist') ||
-    normalized.includes('pgrst202')
-  ) {
-    return 'Funksioni i serverit për porositë mungon ose nuk përputhet. Ekzekuto migrimin SQL supabase/migrations/porosite_krijimi_me_lokacion.sql në Supabase.';
   }
   if (normalized.includes('nuk mund të lirohet')) {
     return 'Kjo porosi nuk mund të lirohet nga korrieri. Rifresko dhe provo përsëri.';
@@ -258,7 +246,7 @@ export async function getOrder(id: string): Promise<OrderResult> {
       error: formatoGabiminSupabase(orderError ?? itemsError ?? undefined),
     };
   }
-  if (!order) return { ok: false, error: 'Porosia nuk u gjet.' };
+  if (!order) return { ok: false, error: 'Porosia nuk u gjet.', notFound: true };
   return {
     ok: true,
     order: order as OrderRow,

@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { useRef } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, type GestureResponderEvent, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { radius, spacing, typography, useTheme } from '@/theme';
 
@@ -10,6 +11,9 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
   textStyle?: StyleProp<TextStyle>;
 };
 
+/** Prekja e dytë brenda kësaj kohe injorohet, që veprimi të mos nisë dy herë. */
+const PREKJA_E_DYFISHTE_MS = 500;
+
 export default function Button({
   title,
   variant = 'primary',
@@ -17,9 +21,19 @@ export default function Button({
   disabled = false,
   style,
   textStyle,
+  onPress,
   ...pressableProps
 }: Props) {
   const theme = useTheme();
+  const lastPressRef = useRef(0);
+
+  const handlePress = (event: GestureResponderEvent) => {
+    const now = Date.now();
+    if (now - lastPressRef.current < PREKJA_E_DYFISHTE_MS) return;
+    lastPressRef.current = now;
+    onPress?.(event);
+  };
+
   const isDisabled = disabled || loading;
   const isSolid = variant === 'primary' || variant === 'danger';
   const backgroundColor =
@@ -63,6 +77,7 @@ export default function Button({
         style,
       ]}
       {...pressableProps}
+      onPress={handlePress}
     >
       {loading ? <ActivityIndicator color={color} /> : null}
       <Text style={[styles.label, { color }, loading ? styles.labelWithSpinner : null, textStyle]}>

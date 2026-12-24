@@ -7,6 +7,12 @@ type SupabaseLikeError = {
   hint?: string | null;
 };
 
+export const MESAZH_PA_INTERNET =
+  'Nuk ka lidhje me internetin. Kontrollo rrjetin dhe provo përsëri.';
+export const MESAZH_PA_PERGJIGJE =
+  'Serveri nuk u përgjigj me kohë. Kontrollo internetin dhe provo përsëri.';
+export const MESAZH_I_PAPRITUR = 'Ndodhi një gabim i papritur. Provo përsëri.';
+
 export function regjistroGabiminSupabaseDev(kontekst: string, error: unknown): void {
   if (!__DEV__) return;
   const e = error as SupabaseLikeError;
@@ -24,47 +30,47 @@ function mesazhRrjeti(message: string): boolean {
   );
 }
 
+/** Kërkesa e ndërprerë nga afati i `fetchMeTimeout`. */
+export function eshteNderprerje(message: string): boolean {
+  return /abort/i.test(message);
+}
+
 function mesazhPaLeje(message: string): boolean {
-  const n = message.toLowerCase();
-  return (
-    n.includes('permission denied') ||
-    n.includes('row-level security') ||
-    n.includes('not allowed') ||
-    n.includes('jwt')
+  return /permission denied|row-level security|not allowed/i.test(message);
+}
+
+/** Mesazhet tona në SQL janë në shqip; ato të Postgres-it janë në anglisht. */
+function eshteTekstShqip(message: string): boolean {
+  return /[ëç]|\bnuk\b/i.test(message);
+}
+
+function kaTermaTeknike(message: string): boolean {
+  return /\b(pending|preparing|ready_for_delivery|on_the_way|delivered|delivery|pickup|customer|driver|idempotency|null)\b/i.test(
+    message
   );
 }
 
-/** Për PostgREST / RPC: mesazh i lexueshëm në shqip, pa fshirje të plotë të error.message. */
+/** Për PostgREST / RPC: mesazh në shqip për përdoruesin; teksti teknik mbetet vetëm në log-un e zhvillimit. */
 export function formatoGabiminSupabase(error: PostgrestError | SupabaseLikeError | null | undefined): string {
-  if (!error) {
-    return 'Ndodhi një gabim gjatë komunikimit me Supabase. Provo përsëri.';
+  const message = (error?.message ?? '').trim();
+  const details = (error?.details ?? '').trim();
+
+  if (eshteNderprerje(message)) return MESAZH_PA_PERGJIGJE;
+  if (mesazhRrjeti(message) || mesazhRrjeti(details)) return MESAZH_PA_INTERNET;
+  if (/jwt|NOT_AUTHENTICATED/i.test(message)) {
+    return 'Sesioni ka skaduar. Dil nga llogaria dhe hyr përsëri.';
+  }
+  if (mesazhPaLeje(message)) return 'Nuk ke leje për këtë veprim.';
+  if (/could not find the function|does not exist/i.test(message)) {
+    return 'Ky shërbim nuk është i disponueshëm tani. Provo më vonë.';
+  }
+  if (eshteTekstShqip(message)) {
+    return kaTermaTeknike(message)
+      ? 'Ky veprim nuk lejohet në gjendjen e tanishme. Rifresko dhe provo përsëri.'
+      : message;
   }
 
-  const message = (error.message ?? '').trim();
-  const details = (error.details ?? '').trim();
-  const hint = (error.hint ?? '').trim();
-
-  if (mesazhRrjeti(message) || mesazhRrjeti(details)) {
-    return 'Nuk ka lidhje me internetin. Kontrollo rrjetin dhe provo përsëri.';
-  }
-  if (mesazhPaLeje(message)) {
-    return 'Nuk ke leje për këtë veprim. Kontrollo hyrjen dhe politikat e sigurisë.';
-  }
-
-  if (message.length > 0) {
-    if (/^PGRST\d+/i.test(message) && details.length > 0) {
-      return details;
-    }
-    if (message.startsWith('function') && message.includes('does not exist')) {
-      return 'Funksioni i serverit mungon. Ekzekuto skedarin SQL të rregullimeve në Supabase.';
-    }
-    return message;
-  }
-
-  if (details.length > 0) return details;
-  if (hint.length > 0) return hint;
-
-  return 'Ndodhi një gabim gjatë komunikimit me Supabase. Provo përsëri.';
+  return MESAZH_I_PAPRITUR;
 }
 
 export function formatoGabiminSupabaseNgaMesazhi(message: string): string {

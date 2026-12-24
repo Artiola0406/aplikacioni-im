@@ -16,6 +16,7 @@ import {
   pastroNumrinTelefonit,
   validoNumrinEKosovesNgaTekst,
 } from '@/lib/telefoni-kosoves';
+import { meMbrojtje } from '@/lib/me-mbrojtje';
 import { supabase } from '@/lib/supabase';
 import type { Profile, UserRole } from '@/types';
 
@@ -149,16 +150,23 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       }
 
       setSaving(true);
-      const { error: dbError } = await supabase
-        .from('profiles')
-        .update(validated.payload)
-        .eq('id', user.id);
-
-      setSaving(false);
-
-      if (dbError) {
-        return { ok: false, error: shpjegoGabiminSupabase(dbError.message) };
-      }
+      let failure: string | null = null;
+      await meMbrojtje(
+        async () => {
+          const { error: dbError } = await supabase
+            .from('profiles')
+            .update(validated.payload)
+            .eq('id', user.id);
+          if (dbError) failure = shpjegoGabiminSupabase(dbError.message);
+        },
+        {
+          onGabim: message => {
+            failure = message;
+          },
+          onFund: () => setSaving(false),
+        }
+      );
+      if (failure !== null) return { ok: false, error: failure };
 
       setProfile(current =>
         current
@@ -232,7 +240,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         loadedUserIdRef.current = null;
         setProfile(null);
         setError(
-          'Nuk u gjet rreshti i profilit për llogarinë tënde. Kontrollo që trigger-i i regjistrimit është aktiv në Supabase.'
+          'Profili i llogarisë nuk u gjet. Provo përsëri ose kontakto restorantin.'
         );
         setLoading(false);
         return;
@@ -253,7 +261,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       if (!role) {
         loadedUserIdRef.current = null;
         setProfile(null);
-        setError(`Roli "${row.role}" nuk është i vlefshëm. Duhet një nga: customer, restaurant_admin, driver.`);
+        setError('Roli i llogarisë nuk u njoh. Kontakto restorantin.');
         setLoading(false);
         return;
       }
@@ -274,7 +282,17 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     }
 
-    void load();
+    void meMbrojtje(load, {
+      onGabim: message => {
+        // Kur rifreskimi dështon, mbetet profili i fundit.
+        if (!active || loadedUserIdRef.current !== null) return;
+        setProfile(null);
+        setError(message);
+      },
+      onFund: () => {
+        if (active && !sessionLoading) setLoading(false);
+      },
+    });
     return () => {
       active = false;
     };

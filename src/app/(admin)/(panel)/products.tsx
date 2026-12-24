@@ -27,6 +27,7 @@ import {
 import FotoProdukti from '@/components/FotoProdukti';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { effectivePriceCents, formatEuro } from '@/lib';
+import { meMbrojtje } from '@/lib/me-mbrojtje';
 import {
   deleteProduct,
   listAdminProducts,
@@ -54,30 +55,39 @@ export default function AdminProductsScreen() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState(ALL_CATEGORIES);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
     if (!opts?.silent) setLoading(true);
     setError(null);
 
-    const [productsResult, categoriesResult] = await Promise.all([
-      listAdminProducts(),
-      listProductCategories(),
-    ]);
+    await meMbrojtje(
+      async () => {
+        const [productsResult, categoriesResult] = await Promise.all([
+          listAdminProducts(),
+          listProductCategories(),
+        ]);
 
-    if (!productsResult.ok) {
-      setError(productsResult.message);
-      setProducts([]);
-    } else {
-      setProducts(productsResult.items);
-      setError(null);
-    }
+        if (!productsResult.ok) {
+          setError(productsResult.message);
+          setProducts([]);
+        } else {
+          setProducts(productsResult.items);
+          setError(null);
+        }
 
-    if (categoriesResult.ok) {
-      setCategories(categoriesResult.categories);
-    }
-
-    setLoading(false);
-    setRefreshing(false);
+        if (categoriesResult.ok) {
+          setCategories(categoriesResult.categories);
+        }
+      },
+      {
+        onGabim: setError,
+        onFund: () => {
+          setLoading(false);
+          setRefreshing(false);
+        },
+      }
+    );
   }, []);
 
   useFocusEffect(
@@ -124,14 +134,18 @@ export default function AdminProductsScreen() {
           text: 'Fshi',
           style: 'destructive',
           onPress: () => {
-            void (async () => {
-              const result = await deleteProduct(item.id);
-              if (!result.ok) {
-                Alert.alert('Nuk u fshi', result.message);
-                return;
-              }
-              void load({ silent: true });
-            })();
+            setDeletingId(item.id);
+            void meMbrojtje(
+              async () => {
+                const result = await deleteProduct(item.id);
+                if (!result.ok) {
+                  Alert.alert('Nuk u fshi', result.message);
+                  return;
+                }
+                await load({ silent: true });
+              },
+              { onGabim: message => Alert.alert('Nuk u fshi', message), onFund: () => setDeletingId(null) }
+            );
           },
         },
       ]);
@@ -146,14 +160,18 @@ export default function AdminProductsScreen() {
         return;
       }
       setTogglingId(item.id);
-      const input = productToUpsertInput({ ...item, isAvailable: next });
-      const result = await updateProduct(item.id, input);
-      setTogglingId(null);
-      if (!result.ok) {
-        Alert.alert('Nuk u përditësua', result.message);
-        return;
-      }
-      void load({ silent: true });
+      await meMbrojtje(
+        async () => {
+          const input = productToUpsertInput({ ...item, isAvailable: next });
+          const result = await updateProduct(item.id, input);
+          if (!result.ok) {
+            Alert.alert('Nuk u përditësua', result.message);
+            return;
+          }
+          await load({ silent: true });
+        },
+        { onGabim: message => Alert.alert('Nuk u përditësua', message), onFund: () => setTogglingId(null) }
+      );
     },
     [isConnected, load]
   );
@@ -306,7 +324,8 @@ export default function AdminProductsScreen() {
               title="Fshi"
               variant="danger"
               onPress={() => confirmDelete(item)}
-              disabled={!isConnected}
+              loading={deletingId === item.id}
+              disabled={!isConnected || deletingId !== null}
               accessibilityHint={!isConnected ? OFFLINE_ACTION_HINT : undefined}
               style={styles.actionBtn}
             />
@@ -316,6 +335,7 @@ export default function AdminProductsScreen() {
     },
     [
       confirmDelete,
+      deletingId,
       isConnected,
       theme,
       toggleAvailability,

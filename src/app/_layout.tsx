@@ -1,16 +1,38 @@
-import { Stack } from 'expo-router';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { useEffect } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { SesioniProvider, useSesioni } from '@/auth/sesioni';
 import NjoftimToastMount from '@/components/njoftimet/NjoftimToastMount';
 import PushNjoftimetMount from '@/components/PushNjoftimetMount';
 import { OrderStatusToastProvider } from '@/components/OrderStatusToastProvider';
+import { ErrorState } from '@/components/ui';
 import { NjoftimetProvider } from '@/context/njoftimet-context';
 import { CartProvider, useCart } from '@/context/cart-context';
 import { ProfileProvider } from '@/context/profile-context';
 import { RestaurantSettingsProvider } from '@/context/restaurant-settings-context';
+import { supabaseKonfiguruar } from '@/lib/supabase';
 import { radius, spacing, useTheme } from '@/theme';
+
+/** Expo Router e shfaq kur një ekran rrëzohet gjatë vizatimit. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const theme = useTheme();
+
+  useEffect(() => {
+    if (__DEV__) console.warn('[ErrorBoundary]', error);
+  }, [error]);
+
+  return (
+    <View style={[styles.loading, { backgroundColor: theme.background }]}>
+      <ErrorState
+        title="Diçka shkoi keq"
+        message="Ndodhi një gabim i papritur. Provo përsëri; nëse përsëritet, mbylle dhe hape aplikacionin."
+        onRetry={() => void retry()}
+      />
+    </View>
+  );
+}
 
 function RootStack() {
   const theme = useTheme();
@@ -74,6 +96,19 @@ function RootStack() {
 }
 
 export default function RootLayout() {
+  const theme = useTheme();
+
+  if (!supabaseKonfiguruar) {
+    return (
+      <View style={[styles.loading, { backgroundColor: theme.background }]}>
+        <ErrorState
+          title="Aplikacioni nuk është konfiguruar"
+          message="Mungojnë të dhënat e lidhjes me serverin. Instalo versionin e fundit të aplikacionit."
+        />
+      </View>
+    );
+  }
+
   return (
     <SafeAreaProvider>
       <SesioniProvider>

@@ -19,6 +19,7 @@ import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { effectivePriceCents, formatEuro } from '@/lib';
+import { meMbrojtje } from '@/lib/me-mbrojtje';
 import { supabase } from '@/lib/supabase';
 import { useStackScreenOptions } from '@/navigation/useStackScreenOptions';
 import { radius, spacing, typography, useTheme } from '@/theme';
@@ -74,7 +75,15 @@ export default function DetajetProduktit() {
       setDukeNgarkuar(false);
     }
 
-    void ngarko();
+    void meMbrojtje(ngarko, {
+      onGabim: message => {
+        if (aktiv) setGabimi(message);
+      },
+      onFund: () => {
+        if (!aktiv) return;
+        setDukeNgarkuar(false);
+      },
+    });
     return () => {
       aktiv = false;
     };

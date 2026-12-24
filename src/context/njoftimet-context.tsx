@@ -14,6 +14,7 @@ import * as Notifications from 'expo-notifications';
 
 import { useSesioni } from '@/auth/sesioni';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
+import { meMbrojtje } from '@/lib/me-mbrojtje';
 import { planifikoNjoftimLokalNeseDuhet } from '@/lib/njoftimet/lokal-foreground';
 import { mapoRreshtinNjoftimit, nxjerrTeDhenatNjoftimit, type NjoftimRow } from '@/lib/njoftimet/tipi';
 import { lejoToastPorosiStatus } from '@/lib/njoftimet/toast-dedupe';
@@ -263,7 +264,14 @@ export function NjoftimetProvider({ children }: { children: ReactNode }) {
     void (async () => {
       await Promise.resolve();
       if (cancelled) return;
-      await ngarko(userId);
+      await meMbrojtje(() => ngarko(userId), {
+        onGabim: message => {
+          if (!cancelled) setError(message);
+        },
+        onFund: () => {
+          if (!cancelled) setLoading(false);
+        },
+      });
     })();
     return () => {
       cancelled = true;

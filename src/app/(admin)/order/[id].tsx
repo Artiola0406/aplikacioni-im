@@ -15,6 +15,7 @@ import KartaLokacionitKlientit from '@/components/lokacioni/KartaLokacionitKlien
 import OrderStatusStepper from '@/components/OrderStatusStepper';
 import { Badge, Button, Card, LoadingState } from '@/components/ui';
 import { formatMoney } from '@/config/restaurant';
+import { meMbrojtje } from '@/lib/me-mbrojtje';
 import {
   canReleaseFromCourier,
   formatOrderCode,
@@ -64,19 +65,29 @@ export default function AdminOrderDetailScreen() {
     setItems(result.items);
   }, [id]);
 
+  const loadSafely = useCallback(
+    () =>
+      meMbrojtje(loadOrder, {
+        onGabim: message => {
+          if (mountedRef.current) setError(message);
+        },
+        onFund: () => {
+          if (mountedRef.current) setLoading(false);
+        },
+      }),
+    [loadOrder]
+  );
+
   useFocusEffect(
     useCallback(() => {
       mountedRef.current = true;
-      void (async () => {
-        await loadOrder();
-        if (mountedRef.current) setLoading(false);
-      })();
+      void loadSafely();
       return () => {
         mountedRef.current = false;
         requestGenRef.current += 1;
         setLoading(true);
       };
-    }, [loadOrder])
+    }, [loadSafely])
   );
 
   const runStatusUpdate = useCallback(
@@ -84,16 +95,17 @@ export default function AdminOrderDetailScreen() {
       if (!id || saving) return;
 
       setSaving(true);
-      const result = await adminSetOrderStatus(id, status);
-      setSaving(false);
+      await meMbrojtje(
+        async () => {
+          const result = await adminSetOrderStatus(id, status);
+          if (!result.ok) Alert.alert('Gabim', result.error);
+        },
+        { onGabim: message => Alert.alert('Gabim', message), onFund: () => setSaving(false) }
+      );
 
-      if (!result.ok) {
-        Alert.alert('Gabim', result.error);
-      }
-
-      await loadOrder();
+      await loadSafely();
     },
-    [id, loadOrder, saving]
+    [id, loadSafely, saving]
   );
 
   const onAction = useCallback(
@@ -122,15 +134,16 @@ export default function AdminOrderDetailScreen() {
     if (!id || saving) return;
 
     setSaving(true);
-    const result = await adminReleaseOrder(id);
-    setSaving(false);
+    await meMbrojtje(
+      async () => {
+        const result = await adminReleaseOrder(id);
+        if (!result.ok) Alert.alert('Gabim', result.error);
+      },
+      { onGabim: message => Alert.alert('Gabim', message), onFund: () => setSaving(false) }
+    );
 
-    if (!result.ok) {
-      Alert.alert('Gabim', result.error);
-    }
-
-    await loadOrder();
-  }, [id, loadOrder, saving]);
+    await loadSafely();
+  }, [id, loadSafely, saving]);
 
   const onRelease = useCallback(() => {
     Alert.alert(
@@ -181,9 +194,7 @@ export default function AdminOrderDetailScreen() {
           message={error ?? 'Porosia nuk u gjet.'}
           onRetry={() => {
             setLoading(true);
-            void loadOrder().then(() => {
-              if (mountedRef.current) setLoading(false);
-            });
+            void loadSafely();
           }}
         />
       </SafeAreaView>

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 
+import { meMbrojtje } from '@/lib/me-mbrojtje';
 import {
   getRestaurantSettings,
   updateRestaurantSettings,
@@ -49,18 +50,19 @@ export function RestaurantSettingsProvider({ children }: { children: ReactNode }
     const requestId = ++requestIdRef.current;
     setLoading(true);
     setError(null);
-    const result = await getRestaurantSettings();
-    if (requestId !== requestIdRef.current) {
-      setLoading(false);
-      return;
-    }
-    if (result.ok) {
-      setSettings(result.settings);
-    } else {
-      setSettings(null);
-      setError(result.message);
-    }
-    setLoading(false);
+    await meMbrojtje(
+      async () => {
+        const result = await getRestaurantSettings();
+        if (requestId !== requestIdRef.current) return;
+        if (result.ok) {
+          setSettings(result.settings);
+        } else {
+          setSettings(null);
+          setError(result.message);
+        }
+      },
+      { onGabim: setError, onFund: () => setLoading(false) }
+    );
   }, []);
 
   useEffect(() => {
@@ -108,12 +110,20 @@ export function RestaurantSettingsProvider({ children }: { children: ReactNode }
       }
 
       setSaving(true);
-      const result = await updateRestaurantSettings(validation.payload);
-      setSaving(false);
-
-      if (!result.ok) {
-        return { ok: false, error: result.message };
-      }
+      let failure: string | null = null;
+      await meMbrojtje(
+        async () => {
+          const result = await updateRestaurantSettings(validation.payload);
+          if (!result.ok) failure = result.message;
+        },
+        {
+          onGabim: message => {
+            failure = message;
+          },
+          onFund: () => setSaving(false),
+        }
+      );
+      if (failure !== null) return { ok: false, error: failure };
 
       requestIdRef.current += 1;
       setSettings(current =>

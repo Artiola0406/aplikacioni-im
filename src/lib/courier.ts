@@ -24,7 +24,8 @@ export type CourierRpcResult<T> = { ok: true; data: T } | { ok: false; error: st
 
 export type CourierOrderDetailResult =
   | { ok: true; order: OrderRow; items: OrderItemRow[] }
-  | { ok: false; error: string };
+  /** `notFound`: porosia nuk ekziston ose nuk i takon më korrierit. */
+  | { ok: false; error: string; notFound?: boolean };
 
 const CLAIM_TAKEN_MESSAGE = 'Kjo porosi u mor nga një korrier tjetër.';
 
@@ -86,7 +87,7 @@ export async function getCourierOrderDetail(orderId: string): Promise<CourierOrd
     };
   }
   if (!order) {
-    return { ok: false, error: 'Porosia nuk u gjet.' };
+    return { ok: false, error: 'Porosia nuk u gjet.', notFound: true };
   }
   return {
     ok: true,

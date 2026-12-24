@@ -7,6 +7,7 @@ import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import ProductForm, { productToFormValues } from '@/components/ProductForm';
 import { ErrorState, LoadingState, OfflineBanner } from '@/components/ui';
 import { useNetworkState } from '@/hooks/use-network-state';
+import { meMbrojtje } from '@/lib/me-mbrojtje';
 import {
   getAdminProductById,
   listProductCategories,
@@ -60,7 +61,14 @@ export default function AdminEditProductScreen() {
       setLoading(false);
     }
 
-    void load();
+    void meMbrojtje(load, {
+      onGabim: message => {
+        if (aktiv) setLoadError(message);
+      },
+      onFund: () => {
+        if (aktiv) setLoading(false);
+      },
+    });
     return () => {
       aktiv = false;
     };
@@ -70,15 +78,17 @@ export default function AdminEditProductScreen() {
     async (input: ProductUpsertInput) => {
       if (!id) return;
       setBusy(true);
-      const result = await updateProduct(id, input);
-      setBusy(false);
-
-      if (!result.ok) {
-        Alert.alert('Nuk u ruajt', result.message);
-        return;
-      }
-
-      router.replace('/(admin)/(panel)/products');
+      await meMbrojtje(
+        async () => {
+          const result = await updateProduct(id, input);
+          if (!result.ok) {
+            Alert.alert('Nuk u ruajt', result.message);
+            return;
+          }
+          router.replace('/(admin)/(panel)/products');
+        },
+        { onGabim: message => Alert.alert('Nuk u ruajt', message), onFund: () => setBusy(false) }
+      );
     },
     [id]
   );

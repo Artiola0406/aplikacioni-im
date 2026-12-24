@@ -1,14 +1,25 @@
 import type { Session } from '@supabase/supabase-js';
 
 import { fshiTokeninPushPajisjes } from '@/lib/njoftimet/token-pajisje';
-import { formatoGabiminSupabaseNgaMesazhi } from '@/lib/supabase-errors';
+import {
+  eshteNderprerje,
+  formatoGabiminSupabaseNgaMesazhi,
+  MESAZH_I_PAPRITUR,
+  MESAZH_PA_INTERNET,
+  MESAZH_PA_PERGJIGJE,
+} from '@/lib/supabase-errors';
 import { supabase } from '@/lib/supabase';
 
 export type RezultatiHyrjes<T> =
   | { ok: true; data: T }
   | { ok: false; error: string };
 
-function mesazhAuth(error: { code?: string; message: string }): string {
+function mesazhAuth(error: {
+  code?: string;
+  message: string;
+  name?: string;
+  status?: number;
+}): string {
   const code = error.code?.toLowerCase() ?? '';
   const message = error.message.toLowerCase();
 
@@ -35,13 +46,25 @@ function mesazhAuth(error: { code?: string; message: string }): string {
   ) {
     return 'Fjalëkalimi është shumë i dobët. Zgjidh një fjalëkalim më të fortë.';
   }
+  if (code === 'same_password') {
+    return 'Fjalëkalimi i ri duhet të jetë i ndryshëm nga i vjetri.';
+  }
+  if (code === 'email_address_invalid') {
+    return 'Shkruaj një adresë emaili të vlefshme.';
+  }
+  if (code === 'email_address_not_authorized' || message.includes('error sending')) {
+    return 'Email-i nuk mund të dërgohet tani. Provo më vonë ose kontakto restorantin.';
+  }
+  if (code.startsWith('over_') || error.status === 429) {
+    return 'Shumë përpjekje. Prit pak dhe provo përsëri.';
+  }
   if (
     code === 'otp_expired' ||
     code === 'token_expired' ||
     message.includes('token has expired') ||
     message.includes('otp expired')
   ) {
-    return 'Kodi ka skaduar. Kërko një kod të ri dhe provo përsëri.';
+    return 'Kodi është i pasaktë ose ka skaduar. Kontrollo kodin ose kërko një të ri.';
   }
   if (
     code === 'invalid_otp' ||
@@ -51,11 +74,11 @@ function mesazhAuth(error: { code?: string; message: string }): string {
   ) {
     return 'Kodi është i pasaktë. Kontrollo kodin dhe provo përsëri.';
   }
-  if (/network|fetch|offline|timeout|connection/.test(message)) {
-    return 'Nuk ka lidhje me internetin. Kontrollo rrjetin dhe provo përsëri.';
-  }
+  if (eshteNderprerje(message)) return MESAZH_PA_PERGJIGJE;
+  if (error.name === 'AuthRetryableFetchError' && error.status) return MESAZH_PA_PERGJIGJE;
+  if (/network|fetch|offline|timeout|connection/.test(message)) return MESAZH_PA_INTERNET;
 
-  return 'Ndodhi një gabim i papritur. Provo përsëri.';
+  return MESAZH_I_PAPRITUR;
 }
 
 function gabimiIPanjohur(error: unknown): string {

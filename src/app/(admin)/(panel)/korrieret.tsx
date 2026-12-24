@@ -14,6 +14,7 @@ import {
   validateDriverProfileInput,
   type CourierRow,
 } from '@/lib/couriers-admin';
+import { meMbrojtje } from '@/lib/me-mbrojtje';
 import { validoNumrinEKosoves } from '@/lib/telefoni-kosoves';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
@@ -293,17 +294,25 @@ export default function AdminCouriersScreen() {
     if (showLoading) setLoading(true);
     else setRefreshing(true);
 
-    const result = await listCouriers();
-    if (!result.ok) {
-      setListError(result.message);
-      setCouriers([]);
-    } else {
-      setListError(null);
-      setCouriers(result.couriers);
-    }
-
-    if (showLoading) setLoading(false);
-    else setRefreshing(false);
+    await meMbrojtje(
+      async () => {
+        const result = await listCouriers();
+        if (!result.ok) {
+          setListError(result.message);
+          setCouriers([]);
+          return;
+        }
+        setListError(null);
+        setCouriers(result.couriers);
+      },
+      {
+        onGabim: setListError,
+        onFund: () => {
+          if (showLoading) setLoading(false);
+          else setRefreshing(false);
+        },
+      }
+    );
   }, []);
 
   useFocusEffect(
@@ -347,43 +356,44 @@ export default function AdminCouriersScreen() {
 
     const normalized = email.trim().toLowerCase();
     setAdding(true);
-    const result = await setUserRole(normalized, 'driver');
-    if (!result.ok) {
-      setAdding(false);
-      Alert.alert('Nuk u shtua', result.message);
-      return;
-    }
+    await meMbrojtje(
+      async () => {
+        const result = await setUserRole(normalized, 'driver');
+        if (!result.ok) {
+          Alert.alert('Nuk u shtua', result.message);
+          return;
+        }
 
-    const hasProfileFields =
-      profileValidation.payload.full_name !== null || profileValidation.payload.phone !== null;
+        const hasProfileFields =
+          profileValidation.payload.full_name !== null || profileValidation.payload.phone !== null;
 
-    if (hasProfileFields) {
-      const idResult = await findProfileIdByEmail(normalized);
-      if (!idResult.ok) {
-        setAdding(false);
-        Alert.alert('Sukses me paralajmërim', `Përdoruesi u bë korrier, por profili nuk u përditësua: ${idResult.message}`);
+        if (hasProfileFields) {
+          const idResult = await findProfileIdByEmail(normalized);
+          if (!idResult.ok) {
+            Alert.alert('Sukses me paralajmërim', `Përdoruesi u bë korrier, por profili nuk u përditësua: ${idResult.message}`);
+            setEmail('');
+            setNewName('');
+            setNewPhone('');
+            await loadCouriers(false);
+            return;
+          }
+          const updateResult = await updateDriverProfile(idResult.id, profileValidation.payload);
+          if (!updateResult.ok) {
+            Alert.alert('Sukses me paralajmërim', `Përdoruesi u bë korrier, por emri/telefoni nuk u ruajtën: ${updateResult.message}`);
+          } else {
+            Alert.alert('Sukses', 'Përdoruesi u bë korrier.');
+          }
+        } else {
+          Alert.alert('Sukses', 'Përdoruesi u bë korrier.');
+        }
+
         setEmail('');
         setNewName('');
         setNewPhone('');
         await loadCouriers(false);
-        return;
-      }
-      const updateResult = await updateDriverProfile(idResult.id, profileValidation.payload);
-      setAdding(false);
-      if (!updateResult.ok) {
-        Alert.alert('Sukses me paralajmërim', `Përdoruesi u bë korrier, por emri/telefoni nuk u ruajtën: ${updateResult.message}`);
-      } else {
-        Alert.alert('Sukses', 'Përdoruesi u bë korrier.');
-      }
-    } else {
-      setAdding(false);
-      Alert.alert('Sukses', 'Përdoruesi u bë korrier.');
-    }
-
-    setEmail('');
-    setNewName('');
-    setNewPhone('');
-    await loadCouriers(false);
+      },
+      { onGabim: message => Alert.alert('Nuk u shtua', message), onFund: () => setAdding(false) }
+    );
   }, [email, loadCouriers, newName, newPhone, validateEmail]);
 
   const onSaveCourier = useCallback(
@@ -395,16 +405,18 @@ export default function AdminCouriersScreen() {
       }
 
       setSavingId(courier.id);
-      const result = await updateDriverProfile(courier.id, validated.payload);
-      setSavingId(null);
-
-      if (!result.ok) {
-        Alert.alert('Nuk u ruajt', result.message);
-        return;
-      }
-
-      Alert.alert('Sukses', 'Të dhënat e korrierit u përditësuan.');
-      await loadCouriers(false);
+      await meMbrojtje(
+        async () => {
+          const result = await updateDriverProfile(courier.id, validated.payload);
+          if (!result.ok) {
+            Alert.alert('Nuk u ruajt', result.message);
+            return;
+          }
+          Alert.alert('Sukses', 'Të dhënat e korrierit u përditësuan.');
+          await loadCouriers(false);
+        },
+        { onGabim: message => Alert.alert('Nuk u ruajt', message), onFund: () => setSavingId(null) }
+      );
     },
     [loadCouriers]
   );
@@ -415,22 +427,24 @@ export default function AdminCouriersScreen() {
       if (!courierEmail) {
         Alert.alert(
           'Gabim',
-          'Ky korrier nuk ka email të ruajtur. Rifresko listën ose kontrollo migrimin në Supabase.'
+          'Ky korrier nuk ka email të ruajtur. Rifresko listën dhe provo përsëri.'
         );
         return;
       }
 
       setRemovingId(courier.id);
-      const result = await setUserRole(courierEmail, 'customer');
-      setRemovingId(null);
-
-      if (!result.ok) {
-        Alert.alert('Nuk u hoq', result.message);
-        return;
-      }
-
-      Alert.alert('Sukses', 'Korrieri u hoq nga lista.');
-      await loadCouriers(false);
+      await meMbrojtje(
+        async () => {
+          const result = await setUserRole(courierEmail, 'customer');
+          if (!result.ok) {
+            Alert.alert('Nuk u hoq', result.message);
+            return;
+          }
+          Alert.alert('Sukses', 'Korrieri u hoq nga lista.');
+          await loadCouriers(false);
+        },
+        { onGabim: message => Alert.alert('Nuk u hoq', message), onFund: () => setRemovingId(null) }
+      );
     },
     [loadCouriers]
   );
