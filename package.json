@@ -36,9 +36,12 @@
     "react-native-worklets": "0.13.3"
   },
   "devDependencies": {
+    "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.18",
     "sharp": "^0.34.5",
     "typescript": "~6.0.3"
   },
@@ -51,7 +54,14 @@
     "lint": "npm run check:assets && expo lint",
     "check:assets": "node ./scripts/check-assets.mjs",
     "optimize:assets": "node ./scripts/optimize-assets.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "jest"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "testMatch": [
+      "**/__tests__/**/*.test.ts"
+    ]
   },
   "private": true
 }
