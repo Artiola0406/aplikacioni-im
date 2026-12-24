@@ -52,6 +52,7 @@ export default function KosovaMap({
 
   const [loadState, setLoadState] = useState<MapLoadState>('loading');
   const [retryCount, setRetryCount] = useState(0);
+  const [readyCount, setReadyCount] = useState(0);
 
   const apiKey = useMemo(() => {
     try {
@@ -90,7 +91,7 @@ export default function KosovaMap({
       selectedPin,
       clientPin,
     });
-  }, [selectedPin, clientPin, loadState, apiKey, postToWebView]);
+  }, [selectedPin, clientPin, loadState, readyCount, apiKey, postToWebView]);
 
   useEffect(() => {
     if (loadState !== 'ready' || !apiKey) return;
@@ -108,7 +109,7 @@ export default function KosovaMap({
       animate,
       durationMs: 2200,
     });
-  }, [courierPin, loadState, apiKey, postToWebView]);
+  }, [courierPin, loadState, readyCount, apiKey, postToWebView]);
 
   useEffect(() => {
     if (loadState !== 'ready' || !apiKey) return;
@@ -116,7 +117,7 @@ export default function KosovaMap({
       type: 'setTheme',
       styleUrl: geoapifyStyleUrl(apiKey, isDark),
     });
-  }, [isDark, loadState, apiKey, postToWebView]);
+  }, [isDark, loadState, readyCount, apiKey, postToWebView]);
 
   useEffect(() => {
     if (loadState !== 'ready' || !apiKey || !flyToTarget) return;
@@ -126,7 +127,7 @@ export default function KosovaMap({
       lng: flyToTarget.lng,
       zoom: flyToZoom,
     });
-  }, [flyToTarget, flyToZoom, loadState, apiKey, postToWebView]);
+  }, [flyToTarget, flyToZoom, loadState, readyCount, apiKey, postToWebView]);
 
   const onMessage = useCallback(
     (event: WebViewMessageEvent) => {
@@ -137,7 +138,9 @@ export default function KosovaMap({
           lng?: number;
         };
         if (msg.type === 'ready') {
+          courierHadPinRef.current = false;
           setLoadState('ready');
+          setReadyCount(c => c + 1);
           onMapReady?.();
         } else if (msg.type === 'pinMove' && msg.lat != null && msg.lng != null) {
           onPinMove?.(msg.lat, msg.lng);
@@ -168,7 +171,7 @@ export default function KosovaMap({
     );
   }
 
-  if (!isOnline) {
+  if (!isOnline && loadState !== 'ready') {
     return (
       <View style={[styles.container, style]}>
         <ErrorState

@@ -52,6 +52,8 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
   const [gpsCanOpenSettings, setGpsCanOpenSettings] = useState(false);
 
   const mountedRef = useRef(true);
+  const geocodeRequestRef = useRef(0);
+  const searchRequestRef = useRef(0);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -62,28 +64,32 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
 
   const geocodePin = useCallback((lat: number, lng: number) => {
     if (!mountedRef.current) return;
+    const requestId = ++geocodeRequestRef.current;
+    setPreviewAddress(null);
     setGeocoding(true);
     setGeocodeError(null);
     setPreviewVisible(false);
     void reverseGeocode(lat, lng)
       .then(result => {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || requestId !== geocodeRequestRef.current) return;
         setPreviewAddress(result.formatted);
         setPreviewVisible(true);
       })
       .catch(err => {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || requestId !== geocodeRequestRef.current) return;
         setPreviewAddress(null);
         setGeocodeError(err instanceof Error ? err.message : 'Adresa nuk u gjet.');
       })
       .finally(() => {
-        if (mountedRef.current) setGeocoding(false);
+        if (!mountedRef.current || requestId !== geocodeRequestRef.current) return;
+        setGeocoding(false);
       });
   }, []);
 
   const onPinMove = useCallback(
     (lat: number, lng: number) => {
       setSelectedPin({ lat, lng });
+      setFlyToTarget(null);
       setGpsError(null);
       geocodePin(lat, lng);
     },
@@ -91,6 +97,7 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
   );
 
   const onSearchChange = useCallback((text: string) => {
+    const requestId = ++searchRequestRef.current;
     setSearchText(text);
     setSearchError(null);
     if (text.trim().length < 3) {
@@ -101,21 +108,26 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
     setSearchLoading(true);
     void searchAddress(text)
       .then(results => {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || requestId !== searchRequestRef.current) return;
         setSearchResults(results);
       })
       .catch(() => {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || requestId !== searchRequestRef.current) return;
         setSearchResults([]);
         setSearchError('Kërkimi i adresës dështoi. Kontrollo internetin dhe provo përsëri.');
       })
       .finally(() => {
-        if (mountedRef.current) setSearchLoading(false);
+        if (!mountedRef.current || requestId !== searchRequestRef.current) return;
+        setSearchLoading(false);
       });
   }, []);
 
   const onSelectSearchResult = useCallback(
     (result: GeocodingResult) => {
+      geocodeRequestRef.current += 1;
+      searchRequestRef.current += 1;
+      setGeocoding(false);
+      setSearchLoading(false);
       Keyboard.dismiss();
       setSearchText(result.formatted);
       setSearchResults([]);
