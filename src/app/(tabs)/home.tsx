@@ -42,7 +42,7 @@ export default function HomeScreen() {
 
   const { addItem } = useCart();
   const { isConnected, refresh: refreshNetwork } = useNetworkState();
-  const { settings: restaurantSettings } = useRestorantin();
+  const { settings: restaurantSettings, refreshSilently: refreshRestaurant } = useRestorantin();
 
   const [reloadTick, setReloadTick] = useState(0);
 
@@ -100,9 +100,10 @@ export default function HomeScreen() {
 
   const onRefresh = useCallback(() => {
     refreshNetwork();
+    refreshRestaurant();
     setRefreshing(true);
     setReloadTick(v => v + 1);
-  }, [refreshNetwork]);
+  }, [refreshNetwork, refreshRestaurant]);
 
   const categories = useMemo(() => {
     const unique = new Set<string>();

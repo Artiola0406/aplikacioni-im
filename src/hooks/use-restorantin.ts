@@ -1,7 +1,7 @@
 import { useRestaurantSettingsContext } from '@/context/restaurant-settings-context';
 
 export function useRestorantin() {
-  const { settings, loading, saving, error, refetch, saveSettings, patchSettings } =
+  const { settings, loading, saving, error, refetch, refreshSilently, saveSettings, patchSettings } =
     useRestaurantSettingsContext();
 
   return {
@@ -10,6 +10,7 @@ export function useRestorantin() {
     saving,
     error,
     refetch,
+    refreshSilently,
     saveSettings,
     patchSettings,
   };

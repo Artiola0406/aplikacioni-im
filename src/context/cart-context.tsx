@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
 import { effectivePriceCents } from '@/types/product';
-import type { CartItem, MenuItem } from '@/types';
+import type { CartItem, MenuItem, Product } from '@/types';
 
 const CART_STORAGE_KEY = '@aplikacioni-im/cart-v2';
 const LEGACY_CART_STORAGE_KEY = '@aplikacioni-im/cart-v1';
@@ -18,6 +18,7 @@ type CartAction =
   | { type: 'UPDATE_QTY'; itemId: string; delta: number }
   | { type: 'REMOVE_ITEM'; itemId: string }
   | { type: 'SET_NOTE'; itemId: string; note: string }
+  | { type: 'SYNC_PRODUCTS'; products: Product[] }
   | { type: 'CLEAR' }
   | { type: 'SET_RESTAURANT'; restaurantId: string | null };
 
@@ -104,7 +105,9 @@ function cartReducer(state: CartState, action: CartAction): CartState {
         return {
           ...state,
           items: state.items.map(item =>
-            item.id === action.item.id ? { ...item, quantity: item.quantity + 1 } : item
+            item.id === action.item.id
+              ? { ...item, ...action.item, quantity: item.quantity + 1 }
+              : item
           ),
           restaurantId: action.restaurantId,
         };
@@ -147,6 +150,17 @@ function cartReducer(state: CartState, action: CartAction): CartState {
           item.id === action.itemId ? { ...item, note: action.note } : item
         ),
       };
+    case 'SYNC_PRODUCTS': {
+      const byId = new Map(action.products.map(product => [product.id, product]));
+      return {
+        ...state,
+        items: state.items.map(item => {
+          const product = byId.get(item.id);
+          if (!product) return { ...item, isAvailable: false };
+          return { ...item, ...product, image: product.imageUrl };
+        }),
+      };
+    }
     case 'CLEAR':
       return initialState;
     case 'SET_RESTAURANT':
@@ -169,6 +183,8 @@ type CartContextValue = {
   updateQuantity: (itemId: string, delta: number) => void;
   removeItem: (itemId: string) => void;
   setItemNote: (itemId: string, note: string) => void;
+  /** Përditëson çmimet dhe disponueshmërinë; produkti që mungon shënohet i padisponueshëm. */
+  syncProducts: (products: Product[]) => void;
   clearCart: () => Promise<boolean>;
   retryHydration: () => void;
   retryPersistence: () => void;
@@ -273,6 +289,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'SET_NOTE', itemId, note });
   }, []);
 
+  const syncProducts = useCallback((products: Product[]) => {
+    dispatch({ type: 'SYNC_PRODUCTS', products });
+  }, []);
+
   const clearCart = useCallback(async () => {
     dispatch({ type: 'CLEAR' });
     try {
@@ -308,6 +328,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       updateQuantity,
       removeItem,
       setItemNote,
+      syncProducts,
       clearCart,
       retryHydration,
       retryPersistence,
@@ -328,6 +349,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       updateQuantity,
       removeItem,
       setItemNote,
+      syncProducts,
     ]
   );
 

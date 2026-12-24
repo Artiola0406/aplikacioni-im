@@ -50,6 +50,7 @@ Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifik
 24. `porosite_pa_shkrim_direkt.sql` — hiq UPDATE direkt të adminit mbi `orders`; revoke UPDATE për `authenticated` dhe INSERT/UPDATE/DELETE për `anon`
 25. `porosite_anulimi_klientit.sql` — heq trigger-in që bllokonte `cancel_my_order`; revoke INSERT/UPDATE/DELETE edhe për `authenticated`.
 26. `porosite_lirimi_nga_korrieri.sql` — RPC `admin_release_order`; mbron korrierin me dërgesë aktive.
+27. `njoftimet_token_pajisjes.sql` — vetëm token Expo; RPC `register_push_token`.
 
 ### Pas migrimit 24 (`porosite_pa_shkrim_direkt.sql`)
 
@@ -108,6 +109,7 @@ Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifik
 | 24 | `migrations/porosite_pa_shkrim_direkt.sql` | Pa shkrim direkt mbi `orders` nga klienti API (vetëm RPC) | — |
 | 25 | `migrations/porosite_anulimi_klientit.sql` | Klienti mund ta anulojë porosinë `pending` | — |
 | 26 | `migrations/porosite_lirimi_nga_korrieri.sql` | Admini e liron porosinë nga korrieri; korrieri me dërgesë aktive nuk humb rolin | — |
+| 27 | `migrations/njoftimet_token_pajisjes.sql` | Fshin token-at jo-Expo; token-i i pajisjes kalon te llogaria aktuale | — |
 
 Repo-ja **nuk** mbajnë gjendje se cili skedar është ekzekutuar në cloud — kontrollo në Dashboard përpara riekzekutimit.
 

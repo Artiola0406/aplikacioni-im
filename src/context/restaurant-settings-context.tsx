@@ -4,9 +4,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
+import { AppState } from 'react-native';
 
 import {
   getRestaurantSettings,
@@ -16,6 +18,8 @@ import {
   type RestaurantSettingsSaveInput,
 } from '@/lib/restaurant';
 
+const POLL_MS = 60_000;
+
 type SaveSettingsResult = { ok: true } | { ok: false; error: string };
 
 type RestaurantSettingsContextValue = {
@@ -24,6 +28,8 @@ type RestaurantSettingsContextValue = {
   saving: boolean;
   error: string | null;
   refetch: () => void;
+  /** Rifreskim pa spinner; kur dështon, mbeten të dhënat e fundit. */
+  refreshSilently: () => void;
   saveSettings: (input: RestaurantSettingsSaveInput) => Promise<SaveSettingsResult>;
   patchSettings: (patch: Partial<RestaurantSettings>) => void;
 };
@@ -36,10 +42,18 @@ export function RestaurantSettingsProvider({ children }: { children: ReactNode }
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Një përgjigje e vonuar nuk duhet ta mbishkruajë një ndryshim më të ri.
+  const requestIdRef = useRef(0);
+
   const load = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     setError(null);
     const result = await getRestaurantSettings();
+    if (requestId !== requestIdRef.current) {
+      setLoading(false);
+      return;
+    }
     if (result.ok) {
       setSettings(result.settings);
     } else {
@@ -54,11 +68,35 @@ export function RestaurantSettingsProvider({ children }: { children: ReactNode }
     return () => clearTimeout(timer);
   }, [load]);
 
+  const refreshSilently = useCallback(() => {
+    void (async () => {
+      const requestId = requestIdRef.current;
+      const result = await getRestaurantSettings();
+      if (!result.ok || requestId !== requestIdRef.current) return;
+      setSettings(result.settings);
+      setError(null);
+    })();
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') refreshSilently();
+    }, POLL_MS);
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') refreshSilently();
+    });
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [refreshSilently]);
+
   const refetch = useCallback(() => {
     void load();
   }, [load]);
 
   const patchSettings = useCallback((patch: Partial<RestaurantSettings>) => {
+    requestIdRef.current += 1;
     setSettings(current => (current ? { ...current, ...patch } : current));
   }, []);
 
@@ -77,6 +115,7 @@ export function RestaurantSettingsProvider({ children }: { children: ReactNode }
         return { ok: false, error: result.message };
       }
 
+      requestIdRef.current += 1;
       setSettings(current =>
         current
           ? {
@@ -100,10 +139,11 @@ export function RestaurantSettingsProvider({ children }: { children: ReactNode }
       saving,
       error,
       refetch,
+      refreshSilently,
       saveSettings,
       patchSettings,
     }),
-    [settings, loading, saving, error, refetch, saveSettings, patchSettings]
+    [settings, loading, saving, error, refetch, refreshSilently, saveSettings, patchSettings]
   );
 
   return (
