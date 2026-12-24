@@ -28,6 +28,10 @@ function llojiPerRolin(type: string, role: UserRole): boolean {
       return (
         role === 'customer' || role === 'restaurant_admin' || role === 'driver'
       );
+    case 'order_reminder_pending':
+      return role === 'restaurant_admin';
+    case 'order_reminder_ready_no_courier':
+      return role === 'restaurant_admin' || role === 'driver';
     default:
       return false;
   }
@@ -58,11 +62,18 @@ export async function zgjidhRrugenNgaNjoftimi(
   const { type, orderId, status: statusNgaData } = nxjerrTeDhenat(rawData);
   if (!type || !llojiPerRolin(type, role)) return fallback;
 
-  if (type === 'courier_new_order') {
+  if (
+    type === 'courier_new_order' ||
+    (type === 'order_reminder_ready_no_courier' && role === 'driver')
+  ) {
     return '/(courier)/(panel)' as Href;
   }
 
-  if (type === 'order_new') {
+  if (
+    type === 'order_new' ||
+    type === 'order_reminder_pending' ||
+    type === 'order_reminder_ready_no_courier'
+  ) {
     if (!orderId) return fallback;
     const status = await lexoStatusinPorosise(orderId);
     if (!status) return fallback;

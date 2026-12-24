@@ -34,6 +34,9 @@ export function ikonaPerLlojinNjoftimit(type: string): IconName {
       return 'bicycle-outline';
     case 'order_status':
       return 'receipt-outline';
+    case 'order_reminder_pending':
+    case 'order_reminder_ready_no_courier':
+      return 'alarm-outline';
     default:
       return 'notifications-outline';
   }
