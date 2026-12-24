@@ -213,26 +213,7 @@ export async function reverseGeocode(lat: number, lng: number): Promise<Geocodin
   });
 
   const props = extractPropertiesList(data)[0];
-  if (!props) {
-    throw new Error(ADDRESS_NOT_FOUND_MESSAGE);
-  }
-
-  const propsLat = props.lat;
-  const propsLon = props.lon;
-  if (
-    propsLat == null ||
-    propsLon == null ||
-    !Number.isFinite(propsLat) ||
-    !Number.isFinite(propsLon)
-  ) {
-    throw new Error(ADDRESS_NOT_FOUND_MESSAGE);
-  }
-
-  if (!isInKosovo(propsLat, propsLon)) {
-    throw new Error(OUTSIDE_KOSOVO_MESSAGE);
-  }
-
-  const result = propsToResult(props);
+  const result = props ? propsToResult(props) : null;
   if (!result || !result.formatted.length) {
     throw new Error(ADDRESS_NOT_FOUND_MESSAGE);
   }

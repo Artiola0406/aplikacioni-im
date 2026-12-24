@@ -89,6 +89,7 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
   const onPinMove = useCallback(
     (lat: number, lng: number) => {
       setSelectedPin({ lat, lng });
+      setFlyToTarget(null);
       setGpsError(null);
       geocodePin(lat, lng);
     },
