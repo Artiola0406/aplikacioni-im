@@ -17,7 +17,7 @@ export type BurimFotoProdukti =
   | null;
 
 /**
- * Rregulla: foto lokale nga harta → image_url (http) → vend-mbajtës.
+ * Rregulla: image_url nga admini (http) → foto lokale nga harta → vend-mbajtës.
  * URL placeholder i konfigurimit trajtohet si mungesë fotoje.
  */
 export function zgjidhBuriminFotoProduktit(
@@ -25,11 +25,6 @@ export function zgjidhBuriminFotoProduktit(
   imageUrl?: string | null,
   madhesia: MadhesiaFotoProdukti = 'full'
 ): BurimFotoProdukti {
-  const lokal = gjejFotonLokaleTeProduktit(emriProduktit, madhesia);
-  if (lokal) {
-    return { lloji: 'lokal', burimi: lokal };
-  }
-
   const url = imageUrl?.trim() ?? '';
   if (
     url &&
@@ -37,6 +32,11 @@ export function zgjidhBuriminFotoProduktit(
     url !== RESTAURANT_CONFIG.productImagePlaceholder.trim()
   ) {
     return { lloji: 'url', uri: url };
+  }
+
+  const lokal = gjejFotonLokaleTeProduktit(emriProduktit, madhesia);
+  if (lokal) {
+    return { lloji: 'lokal', burimi: lokal };
   }
 
   return null;

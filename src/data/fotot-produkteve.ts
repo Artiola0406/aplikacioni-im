@@ -54,15 +54,7 @@ const EMER_SEED_NE_SLUG: Record<string, string> = {
   'pallaqinke me nutella': 'palaqinka-nutella',
   'palaqinka me nutella': 'palaqinka-nutella',
   cheeseburger: 'cheeseburger',
-  'classic beef burger': 'cheeseburger-klasik',
   'crispy chicken burger': 'burger-pule-krokant',
-  'pizza speciale': 'pizza-peperoni',
-  'pizza chicken': 'pizza-peperoni',
-  'pizza vegjetariane': 'pizza-margarita',
-  'chicken burger': 'burger-pule-krokant',
-  'double beef burger': 'cheeseburger-klasik',
-  'fanta 0.33l': 'coca-cola',
-  'sprite 0.33l': 'coca-cola',
 };
 
 /**
@@ -72,9 +64,7 @@ const SLUG_ALIASES: Record<string, string> = {
   'pizza-margherita': 'pizza-margarita',
   'pizza-margarita': 'pizza-margarita',
   'pizza-pepperoni': 'pizza-peperoni',
-  'classic-beef-burger': 'cheeseburger-klasik',
   'crispy-chicken-burger': 'burger-pule-krokant',
-  'chicken-burger': 'burger-pule-krokant',
   'coca-cola-0-5-l': 'coca-cola',
   'coca-cola-0-33l': 'coca-cola',
   'palaqinka-me-nutella': 'palaqinka-nutella',
