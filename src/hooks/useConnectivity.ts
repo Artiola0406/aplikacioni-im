@@ -8,7 +8,7 @@ export function useConnectivity() {
     await Network.getNetworkStateAsync();
   }, []);
 
-  const isConnected = state.isConnected === true;
+  const isConnected = state.isConnected !== false;
   const isInternetReachable = state.isInternetReachable;
   const isOnline = isConnected && isInternetReachable !== false;
 

@@ -1,3 +1,4 @@
+import { fetchMeTimeout } from '@/lib/fetch-me-timeout';
 import { isInKosovo, kosovaRectFilter } from '@/lib/lokacioni/kosova';
 
 export type GeocodingResult = {
@@ -92,6 +93,10 @@ function extractPropertiesList(data: GeoapifyJsonResponse): GeoapifyProperties[]
   return [];
 }
 
+const NETWORK_ERROR_MESSAGE =
+  'Nuk ka lidhje me internetin. Kontrollo rrjetin dhe provo përsëri.';
+const SERVICE_ERROR_MESSAGE = 'Shërbimi i adresave nuk u përgjigj. Provo përsëri.';
+
 async function fetchGeoapify(path: string, params: Record<string, string>): Promise<GeoapifyJsonResponse> {
   const apiKey = getGeoapifyApiKey();
   const url = new URL(`https://api.geoapify.com/v1/${path}`);
@@ -100,11 +105,18 @@ async function fetchGeoapify(path: string, params: Record<string, string>): Prom
   }
   url.searchParams.set('apiKey', apiKey);
 
-  const res = await fetch(url.toString());
-  if (!res.ok) {
-    throw new Error('Kërkesa te Geoapify dështoi. Provo përsëri.');
+  try {
+    const res = await fetchMeTimeout(url.toString());
+    if (!res.ok) {
+      throw new Error(SERVICE_ERROR_MESSAGE);
+    }
+    return (await res.json()) as GeoapifyJsonResponse;
+  } catch (err) {
+    if (err instanceof Error && err.message === SERVICE_ERROR_MESSAGE) {
+      throw err;
+    }
+    throw new Error(NETWORK_ERROR_MESSAGE);
   }
-  return (await res.json()) as GeoapifyJsonResponse;
 }
 
 async function autocompleteOnce(text: string, filter: string): Promise<GeocodingResult[]> {
@@ -178,6 +190,8 @@ export function searchAddress(text: string): Promise<GeocodingResult[]> {
 }
 
 const OUTSIDE_KOSOVO_MESSAGE = 'Lokacioni është jashtë Kosovës';
+const ADDRESS_NOT_FOUND_MESSAGE =
+  'Nuk u gjet adresë për këtë pikë. Lëvize pak shenjën ose kërko adresën.';
 
 export async function reverseGeocode(lat: number, lng: number): Promise<GeocodingResult> {
   if (!isInKosovo(lat, lng)) {
@@ -199,9 +213,28 @@ export async function reverseGeocode(lat: number, lng: number): Promise<Geocodin
   });
 
   const props = extractPropertiesList(data)[0];
-  const result = props ? propsToResult(props) : null;
-  if (!result) {
+  if (!props) {
+    throw new Error(ADDRESS_NOT_FOUND_MESSAGE);
+  }
+
+  const propsLat = props.lat;
+  const propsLon = props.lon;
+  if (
+    propsLat == null ||
+    propsLon == null ||
+    !Number.isFinite(propsLat) ||
+    !Number.isFinite(propsLon)
+  ) {
+    throw new Error(ADDRESS_NOT_FOUND_MESSAGE);
+  }
+
+  if (!isInKosovo(propsLat, propsLon)) {
     throw new Error(OUTSIDE_KOSOVO_MESSAGE);
+  }
+
+  const result = propsToResult(props);
+  if (!result || !result.formatted.length) {
+    throw new Error(ADDRESS_NOT_FOUND_MESSAGE);
   }
 
   reverseCache.set(cacheKey, result);

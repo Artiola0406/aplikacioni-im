@@ -89,6 +89,8 @@ export function buildKosovaMapHtml(config: MapHtmlConfig): string {
       var map = null;
       var markers = { selected: null, client: null, courier: null };
       var courierAnimId = null;
+      var loaded = false;
+      var loadTimeoutId = null;
 
       function cancelCourierAnim() {
         if (courierAnimId != null) {
@@ -209,8 +211,21 @@ export function buildKosovaMapHtml(config: MapHtmlConfig): string {
         }
       }
 
+      function clearLoadTimeout() {
+        if (loadTimeoutId != null) {
+          clearTimeout(loadTimeoutId);
+          loadTimeoutId = null;
+        }
+      }
+
       function initMap() {
         try {
+          loadTimeoutId = setTimeout(function () {
+            if (!loaded) {
+              post({ type: 'error', message: 'timeout' });
+            }
+          }, 15000);
+
           map = new maplibregl.Map({
             container: 'map',
             style: cfg.styleUrl,
@@ -222,6 +237,8 @@ export function buildKosovaMapHtml(config: MapHtmlConfig): string {
           });
           map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
           map.on('load', function () {
+            loaded = true;
+            clearLoadTimeout();
             applyMarkers({});
             post({ type: 'ready' });
           });
@@ -233,10 +250,10 @@ export function buildKosovaMapHtml(config: MapHtmlConfig): string {
               post({ type: 'pinMove', lat: ll.lat, lng: ll.lng });
             });
           }
-          map.on('error', function (e) {
-            post({ type: 'error', message: e && e.error ? String(e.error) : 'map error' });
-          });
+          // Pllakat e pangarkuara nuk e mbyllin hartën; mosngarkimi i plotë e kap kohëmatësi 15 s.
+          map.on('error', function () {});
         } catch (err) {
+          clearLoadTimeout();
           post({ type: 'error', message: String(err) });
         }
       }
