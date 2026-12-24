@@ -30,7 +30,12 @@ import {
   zgjedhjaNgaProfili,
   type ZgjedhjaEDorezimit,
 } from '@/lib/lokacioni/zgjedhja-e-dorezimit';
-import { createOrderFromCart, findMyOrderByKey } from '@/lib/orders';
+import {
+  createOrderFromCart,
+  findMyOrderByKey,
+  MAX_CUSTOMER_NAME_LENGTH,
+  MAX_INSTRUCTIONS_LENGTH,
+} from '@/lib/orders';
 import { listProductsByIds } from '@/lib/products';
 import { supabase } from '@/lib/supabase';
 import {
@@ -591,6 +596,7 @@ export default function CheckoutScreen() {
                     }}
                     onBlur={() => markTouched('name')}
                     placeholder="Emri i plotë"
+                    maxLength={MAX_CUSTOMER_NAME_LENGTH}
                     placeholderTextColor={theme.textSecondary}
                     style={[
                       styles.input,
@@ -684,6 +690,7 @@ export default function CheckoutScreen() {
                     value={instructions}
                     onChangeText={setInstructions}
                     placeholder="Udhëzime shtesë (opsionale)"
+                    maxLength={MAX_INSTRUCTIONS_LENGTH}
                     placeholderTextColor={theme.textSecondary}
                     style={[
                       styles.input,

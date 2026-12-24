@@ -6,6 +6,10 @@ import {
 import { supabase } from '@/lib/supabase';
 import type { CartItem, FulfillmentType, OrderItemRow, OrderRow, OrderStatus } from '@/types';
 
+/** Të njëjtët kufij i zbaton serveri (`porosite_kufijte.sql`). */
+export const MAX_CUSTOMER_NAME_LENGTH = 100;
+export const MAX_INSTRUCTIONS_LENGTH = 300;
+
 export type CreateOrderInput = {
   customer: string;
   phone: string;
