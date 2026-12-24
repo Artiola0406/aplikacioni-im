@@ -52,6 +52,7 @@ Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifik
 26. `porosite_lirimi_nga_korrieri.sql` — RPC `admin_release_order`; mbron korrierin me dërgesë aktive.
 27. `njoftimet_token_pajisjes.sql` — vetëm token Expo; RPC `register_push_token`.
 28. `porosite_kufijte.sql` — më së shumti 3 porosi `pending` për përdorues; kufij gjatësie për emrin, adresën dhe udhëzimet.
+29. `privatesia_korrieri_dhe_fshirja.sql` — korrieri lexon porosinë vetëm gjatë dërgesës dhe 24 orë pas; kufizime për `delete_my_account`.
 
 ### Pas migrimit 24 (`porosite_pa_shkrim_direkt.sql`)
 
@@ -112,6 +113,7 @@ Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifik
 | 26 | `migrations/porosite_lirimi_nga_korrieri.sql` | Admini e liron porosinë nga korrieri; korrieri me dërgesë aktive nuk humb rolin | — |
 | 27 | `migrations/njoftimet_token_pajisjes.sql` | Fshin token-at jo-Expo; token-i i pajisjes kalon te llogaria aktuale | — |
 | 28 | `migrations/porosite_kufijte.sql` | Trigger: deri 3 porosi `pending` për përdorues; gjatësia e emrit, adresës dhe udhëzimeve | — |
+| 29 | `migrations/privatesia_korrieri_dhe_fshirja.sql` | Afati 24-orësh i korrierit; fshirja e llogarisë refuzohet me porosi të hapur ose për adminin e fundit | — |
 
 Repo-ja **nuk** mbajnë gjendje se cili skedar është ekzekutuar në cloud — kontrollo në Dashboard përpara riekzekutimit.
 
