@@ -92,7 +92,7 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Skedarët:** `src/context/cart-context.tsx`, `src/app/artikull/[id].tsx`
 - **Pranimi:** sasia nuk e kalon 20 nga asnjë ekran; pas daljes shporta është bosh; vizitori që hyn në llogari e ruan shportën.
 - **Testimi:** telefon: 25 prekje mbi «+», rishtim me shënim, dalje/hyrje, vizitor → hyrje → checkout.
-- **Commit/PR:** —
+- **Commit/PR:** `79d274a` (direkt në master)
 - **Si u testua:** prova lokale; Artiola e testoi në telefon dhe gjithçka punoi
 
 ### A3: Detaji i porosisë te admini, live
