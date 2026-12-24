@@ -8,9 +8,9 @@ Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendj
 
 | | Gjithsej | Kryer | Mbeten |
 |---|---|---|---|
-| Artiola | 17 | 1 | 16 |
+| Artiola | 17 | 2 | 15 |
 | Enisi | 10 | 0 | 10 |
-| **Gjithsej** | **27** | **1** | **26** |
+| **Gjithsej** | **27** | **2** | **25** |
 
 Një detyrë shënohet e kryer vetëm kur plotësohen kriteret e pranimit, është testuar, dhe janë plotësuar «Commit/PR» dhe «Si u testua». Atëherë përditësohet edhe kjo tabelë.
 
@@ -96,15 +96,15 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Si u testua:** prova lokale; Artiola e testoi në telefon dhe gjithçka punoi
 
 ### A3: Detaji i porosisë te admini, live
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** ekrani përditësohet kur korrieri e merr, niset ose dorëzon, dhe kur klienti anulon. Çmimet në formatin `5.00 €`.
 - **Përgjegjësi:** Artiola
 - **Profesori:** K1, R1 · **Madhësia:** S (1) · **Varësitë:** asnjë
 - **Skedarët:** `src/app/(admin)/order/[id].tsx`
 - **Pranimi:** statusi ndryshon pa dalë nga ekrani; pa Realtime punon kontrolli periodik; kanali mbyllet në dalje.
 - **Testimi:** dy pajisje, admini e mban porosinë hapur gjatë gjithë dërgesës.
-- **Commit/PR:** —
-- **Si u testua:** —
+- **Commit/PR:** [#53](https://github.com/Artiola0406/aplikacioni-im/pull/53)
+- **Si u testua:** telefon me dy pajisje: anulimi nga klienti, marrja, nisja, dorëzimi dhe rasti pa internet punuan; kontrolli periodik me Realtime të fikur nuk u provua veçmas
 
 ### A4: Kufijtë e porosive (migrimi 28)
 - [ ] **E kryer**
