@@ -9,7 +9,7 @@ import {
   useContext,
   useEffect,
 } from 'react';
-import { Alert, Platform } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 
 import { useSesioni } from '@/auth/sesioni';
 import { eshteExpoGo, pushILargetMbeshtetet } from '@/lib/njoftimet/mjedisi';
@@ -18,7 +18,6 @@ import { ruajTokenPushNeSupabase } from '@/lib/njoftimet/token-pajisje';
 import './foreground';
 
 const STORAGE_DIALOG_SHFAQUR = '@porosia/njoftimet-dialog-v1';
-const STORAGE_LEJE_REFUZUAR = '@porosia/njoftimet-leje-refuzuar-v1';
 
 export type PushGjendja = {
   mbeshtetet: boolean;
@@ -42,7 +41,7 @@ export function mesazhPerProfilin(
     return 'Njoftimet push janë të aktivizuara për këtë pajisje.';
   }
   if (leje === Notifications.PermissionStatus.DENIED) {
-    return 'Leja për njoftime është refuzuar. Aktivizoje te cilësimet e telefonit nëse dëshiron t’i marrësh.';
+    return 'Njoftimet nuk janë të lejuara. Aktivizoji te cilësimet e telefonit nëse dëshiron t’i marrësh.';
   }
   return 'Njoftimet push mund të aktivizohen që të marrësh përditësime për porositë.';
 }
@@ -99,20 +98,12 @@ async function dialoguShpjeguesDheLeja(): Promise<boolean> {
   if (ekzistues.status === Notifications.PermissionStatus.GRANTED) {
     return true;
   }
-  if (ekzistues.status === Notifications.PermissionStatus.DENIED) {
-    await AsyncStorage.setItem(STORAGE_LEJE_REFUZUAR, '1');
+  // Në Android 13+ statusi është «denied» edhe para kërkesës së parë.
+  if (!ekzistues.canAskAgain) {
     return false;
   }
 
-  const [dialogShfaqur, lejeRefuzuar] = await Promise.all([
-    AsyncStorage.getItem(STORAGE_DIALOG_SHFAQUR),
-    AsyncStorage.getItem(STORAGE_LEJE_REFUZUAR),
-  ]);
-
-  if (lejeRefuzuar === '1') {
-    return false;
-  }
-
+  const dialogShfaqur = await AsyncStorage.getItem(STORAGE_DIALOG_SHFAQUR);
   if (dialogShfaqur === '1') {
     return false;
   }
@@ -136,12 +127,7 @@ async function dialoguShpjeguesDheLeja(): Promise<boolean> {
             void (async () => {
               await AsyncStorage.setItem(STORAGE_DIALOG_SHFAQUR, '1');
               const pas = await Notifications.requestPermissionsAsync();
-              if (pas.status !== Notifications.PermissionStatus.GRANTED) {
-                await AsyncStorage.setItem(STORAGE_LEJE_REFUZUAR, '1');
-                resolve(false);
-                return;
-              }
-              resolve(true);
+              resolve(pas.status === Notifications.PermissionStatus.GRANTED);
             })();
           },
         },
@@ -151,29 +137,27 @@ async function dialoguShpjeguesDheLeja(): Promise<boolean> {
 }
 
 /** Pa `devicePushToken`, kërkesa e token-it Expo rithërret dëgjuesin dhe hyn në cikël. */
-async function ruajTokeninExpo(devicePushToken?: Notifications.DevicePushToken): Promise<void> {
+async function ruajTokeninExpo(devicePushToken?: Notifications.DevicePushToken): Promise<boolean> {
   const projectId = lexoProjectId();
   if (!projectId) {
-    if (__DEV__) {
-      console.warn('push: mungon EAS projectId');
-    }
-    return;
+    console.warn('push: mungon EAS projectId');
+    return false;
   }
 
   try {
     const tokenRes = await Notifications.getExpoPushTokenAsync({ projectId, devicePushToken });
     const token = tokenRes.data?.trim();
-    if (!token) return;
-    await ruajTokenPushNeSupabase(token);
+    if (!token) return false;
+    return await ruajTokenPushNeSupabase(token);
   } catch (error) {
-    if (__DEV__) {
-      const msg = error instanceof Error ? error.message : 'gabim token';
-      console.warn('push token:', msg);
-    }
+    // Edhe në APK, që shkaku të lexohet me `adb logcat`.
+    const msg = error instanceof Error ? error.message : 'gabim token';
+    console.warn('push token:', msg);
+    return false;
   }
 }
 
-async function regjistroTokeninPush(): Promise<void> {
+async function regjistroTokeninPush(): Promise<boolean> {
   await krijoKanaletAndroid();
 
   const lejet = await Notifications.getPermissionsAsync();
@@ -181,13 +165,13 @@ async function regjistroTokeninPush(): Promise<void> {
 
   if (!lejuar) {
     const vazhdo = await dialoguShpjeguesDheLeja();
-    if (!vazhdo) return;
+    if (!vazhdo) return false;
     const pas = await Notifications.getPermissionsAsync();
     lejuar = pas.status === Notifications.PermissionStatus.GRANTED;
-    if (!lejuar) return;
+    if (!lejuar) return false;
   }
 
-  await ruajTokeninExpo();
+  return ruajTokeninExpo();
 }
 
 export function usePushRegistration(
@@ -220,6 +204,7 @@ export function usePushRegistration(
     if (loading) return;
 
     let aktiv = true;
+    let tokeniURuajt = false;
 
     async function fillim() {
       if (!mbeshtetet) {
@@ -236,7 +221,7 @@ export function usePushRegistration(
         return;
       }
 
-      await regjistroTokeninPush();
+      tokeniURuajt = await regjistroTokeninPush();
       if (!aktiv) return;
       await lexoDhePublikoLejen();
       if (!aktiv) return;
@@ -255,8 +240,24 @@ export function usePushRegistration(
           })
         : null;
 
+    // Leja mund të jepet te Cilësimet, ndërsa aplikacioni është në sfond.
+    async function rikontrollo() {
+      if (!mbeshtetet) return;
+      const perms = await Notifications.getPermissionsAsync();
+      if (!aktiv) return;
+      publikoGjendjen(perms.status);
+      if (!userId || tokeniURuajt) return;
+      if (perms.status !== Notifications.PermissionStatus.GRANTED) return;
+      tokeniURuajt = await ruajTokeninExpo();
+    }
+
+    const appSub = AppState.addEventListener('change', state => {
+      if (state === 'active') void rikontrollo();
+    });
+
     return () => {
       aktiv = false;
+      appSub.remove();
       tokenSub?.remove();
     };
   }, [userId, loading, mbeshtetet, publikoGjendjen, lexoDhePublikoLejen]);

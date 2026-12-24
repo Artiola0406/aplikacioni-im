@@ -48,6 +48,8 @@ type SendStats = {
   errors: number;
   removed: number;
   skipped?: string;
+  /** Vetëm kode gabimi: mesazhet e Expo-s përmbajnë token-in. */
+  reasons?: string[];
 };
 
 function jsonResponse(body: SendStats | { error: string }, status = 200): Response {
@@ -138,7 +140,8 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
 
   if (profileError) {
-    const stats: SendStats = { tokens: 0, ok: 0, errors: 1, removed: 0 };
+    const reasons = [`profile_query:${profileError.code}`];
+    const stats: SendStats = { tokens: 0, ok: 0, errors: 1, removed: 0, reasons };
     console.log(JSON.stringify(stats));
     return jsonResponse(stats);
   }
@@ -156,7 +159,8 @@ Deno.serve(async (req: Request) => {
     .eq('enabled', true);
 
   if (tokensError) {
-    const stats: SendStats = { tokens: 0, ok: 0, errors: 1, removed: 0 };
+    const reasons = [`tokens_query:${tokensError.code}`];
+    const stats: SendStats = { tokens: 0, ok: 0, errors: 1, removed: 0, reasons };
     console.log(JSON.stringify(stats));
     return jsonResponse(stats);
   }
@@ -199,6 +203,7 @@ Deno.serve(async (req: Request) => {
   let errors = 0;
   let removed = 0;
   const tokensToRemove: string[] = [];
+  const reasons = new Set<string>();
 
   for (const batch of chunk(messages, BATCH_SIZE)) {
     let tickets: ExpoTicket[] | null = null;
@@ -211,17 +216,20 @@ Deno.serve(async (req: Request) => {
       });
 
       if (!expoRes.ok) {
+        reasons.add(`expo_http_${expoRes.status}`);
         errors += batch.length;
         continue;
       }
 
       const body = (await expoRes.json()) as { data?: ExpoTicket[] };
       if (!Array.isArray(body.data)) {
+        reasons.add('expo_bad_response');
         errors += batch.length;
         continue;
       }
       tickets = body.data;
     } catch {
+      reasons.add('expo_network');
       errors += batch.length;
       continue;
     }
@@ -233,6 +241,7 @@ Deno.serve(async (req: Request) => {
         ok += 1;
       } else {
         errors += 1;
+        reasons.add(ticket.details?.error ?? 'expo_ticket_error');
         if (token && isDeviceNotRegistered(ticket)) {
           tokensToRemove.push(token);
         }
@@ -245,10 +254,13 @@ Deno.serve(async (req: Request) => {
     const { error: deleteError } = await supabase.from('push_tokens').delete().in('token', unique);
     if (!deleteError) {
       removed = unique.length;
+    } else {
+      reasons.add(`token_delete:${deleteError.code}`);
     }
   }
 
   const stats: SendStats = { tokens: tokens.length, ok, errors, removed };
+  if (reasons.size > 0) stats.reasons = [...reasons];
   console.log(JSON.stringify(stats));
   return jsonResponse(stats);
 });
