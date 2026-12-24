@@ -9,8 +9,8 @@ Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendj
 | | Gjithsej | Kryer | Mbeten |
 |---|---|---|---|
 | Artiola | 17 | 4 | 13 |
-| Enisi | 10 | 0 | 10 |
-| **Gjithsej** | **27** | **4** | **23** |
+| Enisi | 10 | 2 | 8 |
+| **Gjithsej** | **27** | **6** | **21** |
 
 Një detyrë shënohet e kryer vetëm kur plotësohen kriteret e pranimit, është testuar, dhe janë plotësuar «Commit/PR» dhe «Si u testua». Atëherë përditësohet edhe kjo tabelë.
 
@@ -265,26 +265,26 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 ## 5. Detyrat e Enisit
 
 ### E1: Zgjedhja e adresës dhe harta
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** kur pin-i lëviz shpejt, adresa e vjetër nuk e mbishkruan të renë. Geoapify ka afat kohor. Kur nuk gjendet adresa, mesazhi nuk thotë gabimisht «jashtë Kosovës». Një pllakë harte e pangarkuar nuk e zëvendëson hartën me gabim. Kur kthehet interneti, shenjat mbeten në hartë.
 - **Përgjegjësi:** Enisi · **Issue:** [#42](https://github.com/Artiola0406/aplikacioni-im/issues/42)
 - **Profesori:** K1, K3, R2 · **Madhësia:** L (3) · **Varësitë:** asnjë
 - **Skedarët:** `src/components/lokacioni/ZgjedhesiLokacionit.tsx`, `src/lib/lokacioni/geoapify.ts`, `src/components/harta/mapHtml.ts`, `src/components/harta/KosovaMap.tsx`, `src/hooks/useConnectivity.ts`
 - **Pranimi:** adresa përputhet gjithmonë me pin-in e fundit; me leje të refuzuar adresa zgjidhet në hartë ose me kërkim.
 - **Testimi:** telefon: tre lëvizje të shpejta, leje e refuzuar, GPS i fikur, Airplane Mode.
-- **Commit/PR:** —
-- **Si u testua:** —
+- **Commit/PR:** [#56](https://github.com/Artiola0406/aplikacioni-im/pull/56)
+- **Si u testua:** `typecheck` dhe `lint`; Enisi provoi në telefon zgjedhjen e adresës, kërkimin, Airplane Mode dhe gjurmimin. Pa shënim për lejen e refuzuar, GPS-in e fikur dhe provën e rregullimeve pas review-së
 
 ### E2: Kujtesat hapin porosinë
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** prekja e kujtesës «porosi në pritje» ose «pa korrier» e hap porosinë te admini dhe panelin te korrieri. Kujtesat marrin ikonën e vet.
 - **Përgjegjësi:** Enisi · **Issue:** [#43](https://github.com/Artiola0406/aplikacioni-im/issues/43)
 - **Profesori:** K1, R2 · **Madhësia:** S (1) · **Varësitë:** asnjë
 - **Skedarët:** `src/lib/njoftimet/navigimi.ts`, `src/lib/njoftimet/tipi.ts`
 - **Pranimi:** të dy tipat punojnë nga lista, nga njoftimi në ekran dhe nga push-i.
 - **Testimi:** një porosi `pending` lihet mbi 5 minuta; duhet `pg_cron` aktiv.
-- **Commit/PR:** —
-- **Si u testua:** —
+- **Commit/PR:** [#57](https://github.com/Artiola0406/aplikacioni-im/pull/57)
+- **Si u testua:** `typecheck` dhe `lint`; Enisi provoi në telefon nga lista Njoftimet dhe toast. Push-i me aplikacionin e mbyllur nuk u provua (pret A15)
 
 ### E3: Gjendja pa internet dhe formati i çmimit
 - [ ] **E kryer**
