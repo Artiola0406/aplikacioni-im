@@ -17,12 +17,11 @@ import {
 import FotoProdukti from '@/components/FotoProdukti';
 import { MINIMUM_ORDER_CENTS } from '@/config/restaurant';
 import { useAuth } from '@/context/auth-context';
-import { useCart } from '@/context/cart-context';
+import { MAX_ITEM_QUANTITY, useCart } from '@/context/cart-context';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { effectivePriceCents, formatEuro } from '@/lib';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
-const MAX_QTY = 20;
 const MAX_NOTE_LENGTH = 200;
 
 export default function CartScreen() {
@@ -148,10 +147,10 @@ export default function CartScreen() {
                       <Text style={[styles.stepValue, { color: theme.text }]}>{item.quantity}</Text>
                       <Pressable
                         onPress={() => {
-                          if (item.quantity < MAX_QTY) updateQuantity(item.id, 1);
+                          if (item.quantity < MAX_ITEM_QUANTITY) updateQuantity(item.id, 1);
                         }}
-                        disabled={item.quantity >= MAX_QTY}
-                        style={[styles.stepBtn, item.quantity >= MAX_QTY ? styles.stepBtnDisabled : null]}
+                        disabled={item.quantity >= MAX_ITEM_QUANTITY}
+                        style={[styles.stepBtn, item.quantity >= MAX_ITEM_QUANTITY ? styles.stepBtnDisabled : null]}
                         accessibilityLabel="Rrit"
                       >
                         <Text style={[styles.stepBtnText, { color: theme.text }]}>+</Text>

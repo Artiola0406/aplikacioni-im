@@ -1,11 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
+import { useSesioni } from '@/auth/sesioni';
 import { effectivePriceCents } from '@/types/product';
 import type { CartItem, MenuItem, Product } from '@/types';
 
 const CART_STORAGE_KEY = '@aplikacioni-im/cart-v2';
 const LEGACY_CART_STORAGE_KEY = '@aplikacioni-im/cart-v1';
+export const MAX_ITEM_QUANTITY = 20;
 
 type CartState = {
   items: CartItem[];
@@ -62,6 +64,7 @@ function normalizeCartItem(value: unknown): CartItem | null {
         : '';
   return {
     ...item,
+    quantity: Math.min(item.quantity, MAX_ITEM_QUANTITY),
     description: typeof item.description === 'string' ? item.description : '',
     ingredients: typeof item.ingredients === 'string' ? item.ingredients : '',
     imageUrl,
@@ -72,27 +75,28 @@ function normalizeCartItem(value: unknown): CartItem | null {
   };
 }
 
+/** Të dhënat e dëmtuara hidhen; përndryshe aplikacioni do të mbetej i bllokuar në çdo hapje. */
 function readStoredCart(value: string | null): CartState {
   if (value === null) return initialState;
 
-  const parsed: unknown = JSON.parse(value);
-  if (typeof parsed !== 'object' || parsed === null) {
-    throw new Error('Ruajtja e shportës ka format të pavlefshëm.');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return initialState;
   }
+  if (typeof parsed !== 'object' || parsed === null) return initialState;
 
   const cart = parsed as Record<string, unknown>;
-  if (
-    !Array.isArray(cart.items) ||
-    !cart.items.every(item => normalizeCartItem(item) !== null) ||
-    !(typeof cart.restaurantId === 'string' || cart.restaurantId === null)
-  ) {
-    throw new Error('Ruajtja e shportës ka format të pavlefshëm.');
-  }
+  if (!Array.isArray(cart.items)) return initialState;
 
-  return {
-    items: cart.items.map(normalizeCartItem).filter((item): item is CartItem => item !== null),
-    restaurantId: cart.restaurantId,
-  };
+  const items = cart.items
+    .map(normalizeCartItem)
+    .filter((item): item is CartItem => item !== null);
+  const restaurantId =
+    items.length > 0 && typeof cart.restaurantId === 'string' ? cart.restaurantId : null;
+
+  return { items, restaurantId };
 }
 
 function cartReducer(state: CartState, action: CartAction): CartState {
@@ -106,7 +110,7 @@ function cartReducer(state: CartState, action: CartAction): CartState {
           ...state,
           items: state.items.map(item =>
             item.id === action.item.id
-              ? { ...item, ...action.item, quantity: item.quantity + 1 }
+              ? { ...item, ...action.item, quantity: Math.min(MAX_ITEM_QUANTITY, item.quantity + 1) }
               : item
           ),
           restaurantId: action.restaurantId,
@@ -125,7 +129,10 @@ function cartReducer(state: CartState, action: CartAction): CartState {
       const updated = state.items
         .map(item =>
           item.id === action.itemId
-            ? { ...item, quantity: Math.max(0, item.quantity + action.delta) }
+            ? {
+                ...item,
+                quantity: Math.min(MAX_ITEM_QUANTITY, Math.max(0, item.quantity + action.delta)),
+              }
             : item
         )
         .filter(item => item.quantity > 0);
@@ -199,6 +206,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [persistenceError, setPersistenceError] = useState<string | null>(null);
   const hydrationAttemptRef = useRef(0);
   const persistenceQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const userId = useSesioni().user?.id ?? null;
+  const previousUserIdRef = useRef<string | null>(null);
 
   const persistCart = useCallback((cart: CartState) => {
     const write = persistenceQueueRef.current.then(() =>
@@ -238,6 +247,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       hydrationAttemptRef.current += 1;
     };
   }, [hydrateCart]);
+
+  /** Zbrazet vetëm kur del një llogari; shporta e vizitorit mbetet pas hyrjes. */
+  useEffect(() => {
+    if (!isHydrated) return;
+    const previousUserId = previousUserIdRef.current;
+    previousUserIdRef.current = userId;
+    if (previousUserId !== null && previousUserId !== userId) {
+      dispatch({ type: 'CLEAR' });
+    }
+  }, [isHydrated, userId]);
 
   useEffect(() => {
     if (!isHydrated) return;

@@ -8,9 +8,9 @@ Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendj
 
 | | Gjithsej | Kryer | Mbeten |
 |---|---|---|---|
-| Artiola | 17 | 0 | 17 |
+| Artiola | 17 | 1 | 16 |
 | Enisi | 10 | 0 | 10 |
-| **Gjithsej** | **27** | **0** | **27** |
+| **Gjithsej** | **27** | **1** | **26** |
 
 Një detyrë shënohet e kryer vetëm kur plotësohen kriteret e pranimit, është testuar, dhe janë plotësuar «Commit/PR» dhe «Si u testua». Atëherë përditësohet edhe kjo tabelë.
 
@@ -85,7 +85,7 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Si u testua:** prova lokale; pret provën në telefon
 
 ### A2: Shporta
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** butoni «+» ndalet te 20; shënimi nuk fshihet kur produkti shtohet përsëri pa shënim; shporta e dëmtuar pastrohet në vend që ta bllokojë aplikacionin; shporta zbrazet në dalje, siç thotë politika e privatësisë.
 - **Përgjegjësi:** Artiola
 - **Profesori:** K1, K3, R1, R3 · **Madhësia:** M (2) · **Varësitë:** asnjë
@@ -93,7 +93,7 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Pranimi:** sasia nuk e kalon 20 nga asnjë ekran; pas daljes shporta është bosh; vizitori që hyn në llogari e ruan shportën.
 - **Testimi:** telefon: 25 prekje mbi «+», rishtim me shënim, dalje/hyrje, vizitor → hyrje → checkout.
 - **Commit/PR:** —
-- **Si u testua:** —
+- **Si u testua:** prova lokale; Artiola e testoi në telefon dhe gjithçka punoi
 
 ### A3: Detaji i porosisë te admini, live
 - [ ] **E kryer**

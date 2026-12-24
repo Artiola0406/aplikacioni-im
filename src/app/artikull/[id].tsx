@@ -16,7 +16,7 @@ import {
 } from '@/components/ui';
 import FotoProdukti from '@/components/FotoProdukti';
 import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
-import { useCart } from '@/context/cart-context';
+import { MAX_ITEM_QUANTITY, useCart } from '@/context/cart-context';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { effectivePriceCents, formatEuro } from '@/lib';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
@@ -27,7 +27,6 @@ import type { Product } from '@/types';
 import { productListSelect, productRowToMenuItem, type ProductRow } from '@/types/product';
 
 const MIN_QTY = 1;
-const MAX_QTY = 20;
 const MAX_NOTE_LENGTH = 200;
 
 export default function DetajetProduktit() {
@@ -106,27 +105,33 @@ export default function DetajetProduktit() {
 
     const trimmedNote = note.trim().slice(0, MAX_NOTE_LENGTH);
     const existing = items.find(item => item.id === produkt.id);
+    const added = Math.min(quantity, MAX_ITEM_QUANTITY - (existing?.quantity ?? 0));
 
     if (!existing) {
       addItem(produkt, SINGLE_RESTAURANT_ID);
-      if (quantity > 1) {
-        updateQuantity(produkt.id, quantity - 1);
+      if (added > 1) {
+        updateQuantity(produkt.id, added - 1);
       }
-    } else {
-      updateQuantity(produkt.id, quantity);
+    } else if (added > 0) {
+      updateQuantity(produkt.id, added);
     }
 
-    setItemNote(produkt.id, trimmedNote);
+    // Fusha bosh nuk e fshin shënimin ekzistues; ai fshihet nga shporta.
+    if (trimmedNote) setItemNote(produkt.id, trimmedNote);
 
     Alert.alert(
-      'U shtua në shportë',
-      `${quantity}× ${produkt.name}`,
+      added > 0 ? 'U shtua në shportë' : 'Sasia maksimale',
+      added === quantity
+        ? `${added}× ${produkt.name}`
+        : `Mund të porosisësh deri në ${MAX_ITEM_QUANTITY} copë për produkt. ${
+            added > 0 ? `U shtuan vetëm ${added}.` : 'I ke tashmë në shportë.'
+          }`,
       [{ text: 'Në rregull', onPress: () => router.replace('/(tabs)/home') }]
     );
   };
 
   const decQty = () => setQuantity(v => Math.max(MIN_QTY, v - 1));
-  const incQty = () => setQuantity(v => Math.min(MAX_QTY, v + 1));
+  const incQty = () => setQuantity(v => Math.min(MAX_ITEM_QUANTITY, v + 1));
 
   if (dukeNgarkuar) {
     return (
@@ -232,8 +237,8 @@ export default function DetajetProduktit() {
           <Text style={[styles.qtyValue, { color: theme.text }]}>{quantity}</Text>
           <Pressable
             onPress={incQty}
-            disabled={quantity >= MAX_QTY}
-            style={[styles.qtyBtn, { backgroundColor: theme.text, opacity: quantity >= MAX_QTY ? 0.35 : 1 }]}
+            disabled={quantity >= MAX_ITEM_QUANTITY}
+            style={[styles.qtyBtn, { backgroundColor: theme.text, opacity: quantity >= MAX_ITEM_QUANTITY ? 0.35 : 1 }]}
             accessibilityLabel="Rrit sasinë"
           >
             <Text style={[styles.qtyBtnText, { color: theme.onPrimary }]}>+</Text>
