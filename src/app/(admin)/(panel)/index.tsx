@@ -4,6 +4,7 @@ import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
 import { useRestorantin } from '@/hooks/use-restorantin';
+import { meMbrojtje } from '@/lib/me-mbrojtje';
 import { getRestaurantSettings, setRestaurantOpen } from '@/lib/restaurant';
 import { supabase } from '@/lib/supabase';
 import { spacing, typography, useTheme } from '@/theme';
@@ -57,23 +58,32 @@ export default function AdminDashboardScreen() {
     setLoading(false);
   }, []);
 
+  const loadSafely = useCallback(
+    () => meMbrojtje(load, { onGabim: setError, onFund: () => setLoading(false) }),
+    [load]
+  );
+
   useFocusEffect(
     useCallback(() => {
-      void load();
-    }, [load])
+      void loadSafely();
+    }, [loadSafely])
   );
 
   const applyOpenState = useCallback(
     async (open: boolean) => {
       setToggling(true);
-      const result = await setRestaurantOpen(open);
-      setToggling(false);
-      if (!result.ok) {
-        Alert.alert('Gabim', result.message);
-        return;
-      }
-      setIsOpen(open);
-      patchSettings({ is_open: open });
+      await meMbrojtje(
+        async () => {
+          const result = await setRestaurantOpen(open);
+          if (!result.ok) {
+            Alert.alert('Gabim', result.message);
+            return;
+          }
+          setIsOpen(open);
+          patchSettings({ is_open: open });
+        },
+        { onGabim: message => Alert.alert('Gabim', message), onFund: () => setToggling(false) }
+      );
     },
     [patchSettings]
   );
@@ -108,7 +118,7 @@ export default function AdminDashboardScreen() {
         {loading ? (
           <LoadingState label="Po ngarkohet paneli..." />
         ) : error ? (
-          <ErrorState message={error} onRetry={() => void load()} />
+          <ErrorState message={error} onRetry={() => void loadSafely()} />
         ) : (
           <>
             <View style={styles.grid}>

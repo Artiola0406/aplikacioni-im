@@ -16,9 +16,15 @@ const webAuthStorage = {
   },
 };
 
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? '';
+const supabaseKey = process.env.EXPO_PUBLIC_SUPABASE_KEY?.trim() ?? '';
+
+/** Kur është false, `_layout.tsx` tregon mesazh; pa këtë, `createClient` e rrëzon aplikacionin në nisje. */
+export const supabaseKonfiguruar = /^https?:\/\//.test(supabaseUrl) && supabaseKey.length > 0;
+
 export const supabase = createClient(
-  process.env.EXPO_PUBLIC_SUPABASE_URL!,
-  process.env.EXPO_PUBLIC_SUPABASE_KEY!,
+  supabaseKonfiguruar ? supabaseUrl : 'https://pa-konfigurim.invalid',
+  supabaseKonfiguruar ? supabaseKey : 'pa-konfigurim',
   {
     auth: {
       storage: Platform.OS === 'web' ? webAuthStorage : AsyncStorage,
@@ -26,6 +32,8 @@ export const supabase = createClient(
       persistSession: true,
       detectSessionInUrl: false,
     },
+    // Pa internet, 3 riprovimet e librarisë e vonojnë mesazhin rreth 7 sekonda; ekranet kanë «Provo përsëri».
+    db: { retry: false },
     global: {
       fetch: fetchMeTimeout,
     },

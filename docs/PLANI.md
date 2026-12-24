@@ -8,9 +8,9 @@ Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendj
 
 | | Gjithsej | Kryer | Mbeten |
 |---|---|---|---|
-| Artiola | 14 | 0 | 14 |
+| Artiola | 17 | 0 | 17 |
 | Enisi | 10 | 0 | 10 |
-| **Gjithsej** | **24** | **0** | **24** |
+| **Gjithsej** | **27** | **0** | **27** |
 
 Një detyrë shënohet e kryer vetëm kur plotësohen kriteret e pranimit, është testuar, dhe janë plotësuar «Commit/PR» dhe «Si u testua». Atëherë përditësohet edhe kjo tabelë.
 
@@ -23,7 +23,7 @@ Një detyrë shënohet e kryer vetëm kur plotësohen kriteret e pranimit, ësht
 | Klienti e anulon porosinë `pending` | migrimi 25 | Telefon |
 | Profili rifreskohet pa i mbyllur ekranet | `profile-context.tsx`, `useCourierTracking.ts` | Telefon, me ruajtjen e profilit. **Rifreskimi pas rreth 1 ore nuk është provuar** |
 | Admini e liron porosinë nga korrieri | migrimi 26, `(admin)/order/[id].tsx` | Telefon |
-| Token-i push kalon te llogaria e kyçur | migrimi 27, `token-pajisje.ts` | APK |
+| Token-i push kalon te llogaria e kyçur | migrimi 27, `token-pajisje.ts` | Databaza po; **telefoni nuk regjistron token, shih A15** |
 | Hapur/mbyllur rifreskohet vetë | `restaurant-settings-context.tsx` | Expo Go |
 | Çmimet kontrollohen para konfirmimit | `krahasimi-shportes.ts`, `checkout.tsx` | Expo Go |
 | Porosia nuk dyfishohet pas ndërprerjes | `tentativa-porosise.ts`, `checkout.tsx` | Logjika lokalisht; Expo Go sipas ekipit |
@@ -65,8 +65,8 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 
 | Grupi | Artiola | Enisi | Çfarë e hap grupin tjetër |
 |---|---|---|---|
-| 1. Fillojnë menjëherë | A1, A8 (hapja e llogarisë), A12 (kontakti), A2, A3 | E1, E2, E4, E8 | A1 i hap rrugë E3 dhe A4 |
-| 2. Para APK-së RC | A4, A6 | E3 | Kur bashkohen A1–A4, A6 dhe E1–E3, ndërtohet RC (A9) |
+| 1. Fillojnë menjëherë | A1, A17, A16, A8 (hapja e llogarisë), A12 (kontakti), A2, A3 | E1, E2, E4, E8 | A1 i hap rrugë E3 dhe A4 |
+| 2. Para APK-së RC | A15, A4, A6 | E3 | Kur bashkohen A1–A4, A6, A15–A17 dhe E1–E3, ndërtohet RC (A9) |
 | 3. Me APK-në RC | A9 (RC), A12 (prova), A5, A10, A11 | E5, E6 | Gjetjet e përdoruesve i hapin rrugë A13 dhe E9 |
 | 4. Dyqani dhe rregullimet | A13, A7, A8 (ngarkimi) | E9, E7 | Kur mbaron kodi, ndërtohet APK-ja finale |
 | 5. Finalja | A9 (finalja), A14 | E10 | — |
@@ -81,8 +81,8 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Skedarët:** `src/lib/supabase-errors.ts`, `src/lib/orders.ts`, `src/lib/courier.ts`, `src/auth/hyrja.ts`, `src/lib/supabase.ts`, `src/app/_layout.tsx`
 - **Pranimi:** asnjë mesazh në anglisht ose me emra skedarësh SQL; gabimi i papritur nuk e mbyll aplikacionin.
 - **Testimi:** Airplane Mode gjatë hyrjes, porosisë dhe anulimit; një gabim i qëllimshëm vetëm gjatë zhvillimit.
-- **Commit/PR:** —
-- **Si u testua:** —
+- **Commit/PR:** [#52](https://github.com/Artiola0406/aplikacioni-im/pull/52)
+- **Si u testua:** prova lokale; pret provën në telefon
 
 ### A2: Shporta
 - [ ] **E kryer**
@@ -166,7 +166,7 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - [ ] **E kryer**
 - **Përshkrimi:** APK `rc`, pastaj AAB për Play, APK finale dhe tag-u `demo-day`. Çdo Release përditëson linkun në README.
 - **Përgjegjësi:** Artiola
-- **Profesori:** K1, H2, T2 · **Madhësia:** M (2) · **Varësitë:** RC: A1–A4, A6, E1–E3; AAB: E6, E7; finalja: të gjitha detyrat e kodit
+- **Profesori:** K1, H2, T2 · **Madhësia:** M (2) · **Varësitë:** RC: A1–A4, A6, A15–A17, E1–E3; AAB: E6, E7; finalja: të gjitha detyrat e kodit
 - **Skedarët:** `README.md` (vetëm linku, pas E7), `app.json` (versioni)
 - **Pranimi:** instalohet në telefon të pastër dhe kryen porosinë e plotë; SHA i Release-it përputhet me build-in.
 - **Testimi:** lista e seksionit 7, në telefonin e një ekipi tjetër.
@@ -228,6 +228,39 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Testimi:** dy prova me kohëmatës, njëra para një ekipi tjetër.
 - **Commit/PR:** —
 - **Si u testua:** —
+
+### A15: Njoftimet jashtë aplikacionit
+- [ ] **E kryer**
+- **Përshkrimi:** push-i nuk vjen në APK, sepse `push_tokens` është bosh. Webhook-u, Edge Function dhe Firebase në APK u verifikuan. Mbetet të lexohet gabimi nga telefoni me `adb`. Dy defekte të gjetura në kod: në Android 13+ statusi «refuzuar» para kërkesës së parë merret si refuzim, dhe token-i nuk kërkohet përsëri kur leja jepet te Cilësimet.
+- **Përgjegjësi:** Artiola
+- **Profesori:** K1, R2 · **Madhësia:** M (2) · **Varësitë:** telefoni i lidhur me USB
+- **Skedarët:** `src/lib/njoftimet/regjistrimi.ts`, `src/lib/njoftimet/token-pajisje.ts`, `supabase/functions/send-push/index.ts`
+- **Pranimi:** pas hyrjes ka një rresht në `push_tokens`; njoftimi vjen me aplikacionin të mbyllur; logjet tregojnë shkakun e gabimit pa të dhëna personale.
+- **Testimi:** APK në instalim të ri, me leje të dhënë menjëherë dhe më vonë.
+- **Commit/PR:** —
+- **Si u testua:** —
+
+### A16: Rikuperimi i fjalëkalimit
+- [ ] **E kryer**
+- **Përshkrimi:** kodi pranon 6–10 shifra. Email-i i Supabase-it duhet ta përmbajë kodin; në planin falas kjo kërkon SMTP të vetin, i cili duhet edhe që email-i t'u arrijë njerëzve jashtë ekipit.
+- **Përgjegjësi:** Artiola
+- **Profesori:** K1, K3 · **Madhësia:** S (1) · **Varësitë:** SMTP, i vendosur nga pronarja
+- **Skedarët:** `src/app/harrova-fjalekalimin.tsx`, `src/auth/hyrja.ts`, `supabase/README.md`
+- **Pranimi:** një llogari jashtë ekipit e merr kodin dhe e ndryshon fjalëkalimin.
+- **Testimi:** telefon: kod i saktë, i gabuar, i skaduar dhe ridërgim.
+- **Commit/PR:** [#52](https://github.com/Artiola0406/aplikacioni-im/pull/52)
+- **Si u testua:** prova lokale; pret provën në telefon
+
+### A17: Afati i kërkesave dhe klikimi i dyfishtë
+- [ ] **E kryer**
+- **Përshkrimi:** afati 9 sekonda mbulon edhe leximin e përgjigjes; ngarkimi mbyllet edhe pas një gabimi të papritur; prekja e dytë e shpejtë injorohet te butonat; fshirja e produktit mbyllet gjatë ekzekutimit. Pesë ekranet e porosive i takojnë E3.
+- **Përgjegjësi:** Artiola
+- **Profesori:** K1, K3 · **Madhësia:** M (2) · **Varësitë:** A1
+- **Skedarët:** `src/lib/fetch-me-timeout.ts`, `src/lib/me-mbrojtje.ts`, `src/components/ui/Button.tsx`, ekranet e adminit, menyja, ofertat, produkti, gjurmimi dhe kontekstet
+- **Pranimi:** asnjë ekran nuk mbetet në ngarkim më shumë se afati; dy prekje të shpejta kryejnë një veprim.
+- **Testimi:** server prove që ngec pas header-ave; telefon me internet të dobët.
+- **Commit/PR:** [#52](https://github.com/Artiola0406/aplikacioni-im/pull/52)
+- **Si u testua:** prova lokale; pret provën në telefon
 
 ## 5. Detyrat e Enisit
 
@@ -347,9 +380,9 @@ Madhësia: S = 1 pikë, M = 2 pikë, L = 3 pikë.
 
 | | Pikë | Përqindja |
 |---|---|---|
-| Artiola (A1–A14) | 27 | 59% |
-| Enisi (E1–E10) | 19 | 41% |
-| Gjithsej | 46 | 100% |
+| Artiola (A1–A17) | 32 | 63% |
+| Enisi (E1–E10) | 19 | 37% |
+| Gjithsej | 51 | 100% |
 
 | Zona | Kush | Kujdes |
 |---|---|---|
@@ -392,9 +425,9 @@ Për çdo RC dhe për secilin nga 5 përdoruesit:
 
 | Pika | Detyrat | Gjendja sot |
 |---|---|---|
-| K1 | A2, A3, A6, A9, E1, E2, E8 | Pjesërisht: APK punon; mungon telefoni i ekipit tjetër |
+| K1 | A2, A3, A6, A9, A15, A16, A17, E1, E2, E8 | Pjesërisht: APK punon; mungon telefoni i ekipit tjetër |
 | K2 | A13, E5, E9 | Mungon |
-| K3 | A1, A2, A4, E1, E3 | Pjesërisht: pa internet u provua; mungojnë leja dhe fushat bosh |
+| K3 | A1, A2, A4, A16, A17, E1, E3 | Pjesërisht: pa internet u provua; mungojnë leja dhe fushat bosh |
 | K4 | A5, A8, A10, E6, E7 | Pjesërisht: privatësia dhe ikona |
 | K5 | A7, A11, A14, E4, E7, E10 | Pjesërisht: README |
 | H1 | — | **Kryer:** repo-ja është publike |
@@ -404,7 +437,7 @@ Për çdo RC dhe për secilin nga 5 përdoruesit:
 | T2 | A9 | **Kryer** nga ekipi; përsëritet me restorantin |
 | T3 | A12, E5, E8 | Mungon |
 | R1 | A2, A3, A4, E3 | Rrjedha u provua; mbeten rregullimet |
-| R2 | E1, E2 | Push-i u provua; mbeten harta dhe kujtesat |
+| R2 | A15, E1, E2 | Push-i nuk vjen jashtë aplikacionit; mbeten edhe harta dhe kujtesat |
 | R3 | A2, A5, A7, A10, E7 | Pjesërisht |
 | R4 | A12 | Mungon |
 | R5 | A6, A11, E4 | Mungon |

@@ -123,6 +123,24 @@ Repo-ja **nuk** mbajnë gjendje se cili skedar është ekzekutuar në cloud — 
 
 - Edge Function: [`functions/send-push`](functions/send-push) — dërgon te Expo Push API; sekretet vetëm në panel (`WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`), jo në app.
 
+## Email-i i rikuperimit të fjalëkalimit
+
+Aplikacioni kërkon kod, prandaj template-i duhet të përmbajë `{{ .Token }}`. Teksti standard i Supabase-it ka vetëm link.
+
+1. **Authentication → Emails → SMTP Settings:** aktivizo SMTP-në e ekipit. Pa të, Supabase dërgon vetëm te anëtarët e ekipit, deri në 2 email-e në orë, dhe projektet e reja falas nuk e ndryshojnë dot template-in. Fjalëkalimi i SMTP-së ruhet vetëm në Dashboard.
+2. **Authentication → Emails → Templates → Reset password**
+   - Subjekti: `Kodi për fjalëkalimin e ri – Porosia`
+   - Përmbajtja:
+
+```html
+<h2>Fjalëkalim i ri</h2>
+<p>Shkruaje këtë kod në aplikacionin Porosia:</p>
+<p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
+<p>Nëse nuk e kërkove ti, mos bëj asgjë. Mos ia trego kodin askujt.</p>
+```
+
+3. **Authentication → Providers → Email:** gjatësia e kodit 6. Aplikacioni pranon 6–10 shifra.
+
 ## Dokumentacion i vjetër J6
 
 SQL origjinale J6 (`supabase/j6/*.sql`) **nuk** janë në këtë repo; përshkrimi mbetet në [`docs/projekti/DOKUMENTIM-J6.md`](../docs/projekti/DOKUMENTIM-J6.md). Mos supozo që policy-t J6 janë aplikuar në cloud.

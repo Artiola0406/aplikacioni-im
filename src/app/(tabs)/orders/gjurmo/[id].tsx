@@ -7,6 +7,7 @@ import GjendjaGabim from '@/components/GjendjaGabim';
 import EkranGjurmimitKlientit from '@/components/lokacioni/EkranGjurmimitKlientit';
 import { LoadingState } from '@/components/ui';
 import { mundTeGjurmojePorosine } from '@/lib/lokacioni/porosi-lokacioni';
+import { meMbrojtje } from '@/lib/me-mbrojtje';
 import { getOrder } from '@/lib/orders';
 import { spacing, useTheme } from '@/theme';
 import type { OrderRow } from '@/types';
@@ -48,10 +49,14 @@ export default function GjurmoPorosineScreen() {
     useCallback(() => {
       mountedRef.current = true;
       setLoading(true);
-      void (async () => {
-        await loadOrder();
-        if (mountedRef.current) setLoading(false);
-      })();
+      void meMbrojtje(loadOrder, {
+        onGabim: message => {
+          if (mountedRef.current) setError(message);
+        },
+        onFund: () => {
+          if (mountedRef.current) setLoading(false);
+        },
+      });
       return () => {
         mountedRef.current = false;
         requestGenRef.current += 1;

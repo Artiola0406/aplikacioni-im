@@ -7,6 +7,7 @@ import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import ProductForm, { emptyProductForm } from '@/components/ProductForm';
 import { LoadingState, OfflineBanner } from '@/components/ui';
 import { useNetworkState } from '@/hooks/use-network-state';
+import { meMbrojtje } from '@/lib/me-mbrojtje';
 import {
   createProduct,
   listProductCategories,
@@ -24,12 +25,19 @@ export default function AdminAddProductScreen() {
 
   useEffect(() => {
     let aktiv = true;
-    void (async () => {
-      const result = await listProductCategories();
-      if (!aktiv) return;
-      if (result.ok) setCategories(result.categories);
-      setLoadingCategories(false);
-    })();
+    // Pa kategoritë, forma hapet me «Kategori e re».
+    void meMbrojtje(
+      async () => {
+        const result = await listProductCategories();
+        if (aktiv && result.ok) setCategories(result.categories);
+      },
+      {
+        onGabim: () => undefined,
+        onFund: () => {
+          if (aktiv) setLoadingCategories(false);
+        },
+      }
+    );
     return () => {
       aktiv = false;
     };
@@ -37,15 +45,17 @@ export default function AdminAddProductScreen() {
 
   const handleSubmit = useCallback(async (input: ProductUpsertInput) => {
     setBusy(true);
-    const result = await createProduct(input);
-    setBusy(false);
-
-    if (!result.ok) {
-      Alert.alert('Nuk u ruajt', result.message);
-      return;
-    }
-
-    router.replace('/(admin)/(panel)/products');
+    await meMbrojtje(
+      async () => {
+        const result = await createProduct(input);
+        if (!result.ok) {
+          Alert.alert('Nuk u ruajt', result.message);
+          return;
+        }
+        router.replace('/(admin)/(panel)/products');
+      },
+      { onGabim: message => Alert.alert('Nuk u ruajt', message), onFund: () => setBusy(false) }
+    );
   }, []);
 
   if (loadingCategories) {

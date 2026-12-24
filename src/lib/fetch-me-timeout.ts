@@ -1,6 +1,11 @@
 const AFIAT_MS_STANDARD = 9_000;
+const STATUSET_PA_TRUP = [204, 205, 304];
 
-export function fetchMeTimeout(
+/**
+ * Afati mbulon edhe leximin e trupit. `fetch` i Expo-s kthehet sapo vijnë header-at; po të ndalej
+ * kohëmatësi aty, një përgjigje e ndërprerë do ta linte ekranin në ngarkim pa fund.
+ */
+export async function fetchMeTimeout(
   input: RequestInfo | URL,
   init?: RequestInit,
   timeoutMs: number = AFIAT_MS_STANDARD
@@ -14,5 +19,15 @@ export function fetchMeTimeout(
     else signal.addEventListener('abort', () => controller.abort(), { once: true });
   }
 
-  return fetch(input, { ...init, signal: controller.signal }).finally(() => clearTimeout(id));
+  try {
+    const response = await fetch(input, { ...init, signal: controller.signal });
+    const text = await response.text();
+    return new Response(STATUSET_PA_TRUP.includes(response.status) ? null : text, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
+  } finally {
+    clearTimeout(id);
+  }
 }

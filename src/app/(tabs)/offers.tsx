@@ -24,6 +24,7 @@ import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { formatEuro } from '@/lib';
+import { meMbrojtje } from '@/lib/me-mbrojtje';
 import { supabase } from '@/lib/supabase';
 import { radius, spacing, typography, useTheme } from '@/theme';
 import type { Product } from '@/types';
@@ -153,7 +154,16 @@ export default function OffersScreen() {
       setRefreshing(false);
     }
 
-    void ngarko();
+    void meMbrojtje(ngarko, {
+      onGabim: message => {
+        if (aktiv) setError(message);
+      },
+      onFund: () => {
+        if (!aktiv) return;
+        setLoading(false);
+        setRefreshing(false);
+      },
+    });
     return () => {
       aktiv = false;
     };

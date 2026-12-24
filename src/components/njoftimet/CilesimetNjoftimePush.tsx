@@ -6,6 +6,7 @@ import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import { useProfileContext } from '@/context/profile-context';
+import { meMbrojtje } from '@/lib/me-mbrojtje';
 import { dergoNjoftimProveLokal } from '@/lib/njoftimet/lokal-foreground';
 import { eshteExpoGo, pushILargetMbeshtetet } from '@/lib/njoftimet/mjedisi';
 import { supabase } from '@/lib/supabase';
@@ -39,17 +40,21 @@ export default function CilesimetNjoftimePush() {
       setDukeNdryshuar(true);
       patchProfile({ notifications_enabled: vlera });
 
-      const { error } = await supabase
-        .from('profiles')
-        .update({ notifications_enabled: vlera })
-        .eq('id', profile.id);
-
-      setDukeNdryshuar(false);
-
-      if (error) {
+      const ktheje = (message: string) => {
         patchProfile({ notifications_enabled: !vlera });
-        Alert.alert('Gabim', shpjegoGabiminSupabase(error.message));
-      }
+        Alert.alert('Gabim', message);
+      };
+
+      await meMbrojtje(
+        async () => {
+          const { error } = await supabase
+            .from('profiles')
+            .update({ notifications_enabled: vlera })
+            .eq('id', profile.id);
+          if (error) ktheje(shpjegoGabiminSupabase(error.message));
+        },
+        { onGabim: ktheje, onFund: () => setDukeNdryshuar(false) }
+      );
     },
     [patchProfile, profile]
   );

@@ -20,6 +20,7 @@ import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
 import { useNetworkState } from '@/hooks/use-network-state';
+import { meMbrojtje } from '@/lib/me-mbrojtje';
 import { supabase } from '@/lib/supabase';
 import { useRestorantin } from '@/hooks/use-restorantin';
 import { zgjidhBuriminFotoProduktit } from '@/lib/burimi-foto-produktit';
@@ -74,7 +75,16 @@ export default function HomeScreen() {
       setRefreshing(false);
     }
 
-    void ngarko();
+    void meMbrojtje(ngarko, {
+      onGabim: message => {
+        if (aktiv) setError(message);
+      },
+      onFund: () => {
+        if (!aktiv) return;
+        setLoading(false);
+        setRefreshing(false);
+      },
+    });
     return () => {
       aktiv = false;
     };

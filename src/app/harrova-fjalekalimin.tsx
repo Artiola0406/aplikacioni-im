@@ -19,6 +19,9 @@ import { useStackScreenOptions } from '@/navigation/useStackScreenOptions';
 import { radius, spacing, useTheme } from '@/theme';
 
 type Step = 1 | 2 | 3;
+/** Supabase e lejon kodin 6–10 shifra; gjatësia caktohet në Dashboard. */
+const CODE_PATTERN = /^\d{6,10}$/;
+const MAX_CODE_LENGTH = 10;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ForgotPasswordScreen() {
@@ -67,8 +70,8 @@ export default function ForgotPasswordScreen() {
   }
 
   async function verifyCode() {
-    if (!/^\d{6}$/.test(code.trim())) {
-      setError('Kodi duhet të ketë 6 shifra.');
+    if (!CODE_PATTERN.test(code.trim())) {
+      setError('Shkruaj të gjitha shifrat e kodit që të erdhi me email.');
       return;
     }
     setLoading(true);
@@ -164,19 +167,20 @@ export default function ForgotPasswordScreen() {
             {!finished && step === 2 ? (
               <>
                 <Text style={[styles.instruction, { color: theme.textSecondary }]}>
-                  Shkruaj kodin 6-shifror të dërguar te {email}.
+                  Shkruaj kodin që dërguam te {email.trim()}. Nëse nuk e gjen, shiko edhe te mesazhet e
+                  padëshiruara (Spam).
                 </Text>
                 <Input
                   label="Kodi i rikuperimit"
                   icon="key-outline"
                   value={code}
                   onChangeText={value => {
-                    setCode(value.replace(/\D/g, '').slice(0, 6));
+                    setCode(value.replace(/\D/g, '').slice(0, MAX_CODE_LENGTH));
                     setError(null);
                   }}
                   placeholder="123456"
                   keyboardType="number-pad"
-                  maxLength={6}
+                  maxLength={MAX_CODE_LENGTH}
                   autoComplete="one-time-code"
                   textContentType="oneTimeCode"
                   onSubmitEditing={verifyCode}
