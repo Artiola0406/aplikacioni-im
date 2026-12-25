@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, AppState, Linking, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import Button from '@/components/ui/Button';
@@ -29,6 +29,10 @@ export default function CilesimetNjoftimePush() {
       await Promise.resolve();
       await lexoLejen();
     })();
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') void lexoLejen();
+    });
+    return () => sub.remove();
   }, [lexoLejen]);
 
   const pushAktivNePajisje = pushILargetMbeshtetet();
@@ -82,7 +86,7 @@ export default function CilesimetNjoftimePush() {
   const statusiLejes = (() => {
     if (leje === null) return 'Po kontrollohet…';
     if (leje === Notifications.PermissionStatus.GRANTED) return 'E lejuar nga sistemi';
-    if (leje === Notifications.PermissionStatus.DENIED) return 'E refuzuar nga sistemi';
+    if (leje === Notifications.PermissionStatus.DENIED) return 'E palejuar nga sistemi';
     return 'Nuk është kërkuar ende';
   })();
 

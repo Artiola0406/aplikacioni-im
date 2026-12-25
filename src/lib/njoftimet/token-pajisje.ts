@@ -37,7 +37,7 @@ async function tokeniPushNgaPajisja(): Promise<string | null> {
 }
 
 /** Ia kalon token-in e pajisjes llogarisë aktuale, edhe nëse i takonte llogarisë së mëparshme. */
-export async function ruajTokenPushNeSupabase(token: string): Promise<void> {
+export async function ruajTokenPushNeSupabase(token: string): Promise<boolean> {
   const platform: PlatformaPush = Platform.OS === 'ios' ? 'ios' : 'android';
 
   const { error } = await supabase.rpc('register_push_token', {
@@ -46,11 +46,12 @@ export async function ruajTokenPushNeSupabase(token: string): Promise<void> {
     p_device_name: emriPajisjes(),
   });
 
-  if (error && __DEV__) {
+  if (error) {
     console.warn('register_push_token:', error.message);
-  } else if (!error) {
-    tokeniAktualLokal = token;
+    return false;
   }
+  tokeniAktualLokal = token;
+  return true;
 }
 
 /** Fshi token-in e kësaj pajisjeje para signOut; nuk hedh gabim. */
