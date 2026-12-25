@@ -1,8 +1,3 @@
-jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-jest.mock('@/lib/njoftimet/token-pajisje', () => ({
-  fshiTokeninPushPajisjes: jest.fn(),
-}));
-
 import {
   centsToEuroInput,
   isValidImageUrl,
@@ -13,6 +8,11 @@ import {
   productRowToMenuItem,
   type Product,
 } from '@/types/product';
+
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/lib/njoftimet/token-pajisje', () => ({
+  fshiTokeninPushPajisjes: jest.fn(),
+}));
 
 describe('parseEuroToCents', () => {
   test.each([

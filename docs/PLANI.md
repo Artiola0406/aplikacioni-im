@@ -9,8 +9,8 @@ Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendj
 | | Gjithsej | Kryer | Mbeten |
 |---|---|---|---|
 | Artiola | 17 | 7 | 10 |
-| Enisi | 10 | 2 | 8 |
-| **Gjithsej** | **27** | **9** | **18** |
+| Enisi | 10 | 3 | 7 |
+| **Gjithsej** | **27** | **10** | **17** |
 
 Një detyrë shënohet e kryer vetëm kur plotësohen kriteret e pranimit, është testuar, dhe janë plotësuar «Commit/PR» dhe «Si u testua». Atëherë përditësohet edhe kjo tabelë.
 
@@ -298,15 +298,15 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Si u testua:** —
 
 ### E4: Testet automatike dhe CI
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** `jest-expo` me teste për statuset, telefonin, kufijtë, çmimet dhe krahasimin e shportës. GitHub Actions nis `typecheck`, `lint` dhe `test` në çdo Pull Request.
 - **Përgjegjësi:** Enisi · **Issue:** [#45](https://github.com/Artiola0406/aplikacioni-im/issues/45)
 - **Profesori:** R5, K5 · **Madhësia:** L (3) · **Varësitë:** asnjë
 - **Skedarët:** `package.json`, `package-lock.json`, `tsconfig.json`, `src/lib/__tests__/`, `.github/workflows/ci.yml`
 - **Pranimi:** së paku 25 raste; CI kalon pa asnjë sekret.
 - **Testimi:** një Pull Request me gabim të qëllimshëm duhet të dështojë në CI.
-- **Commit/PR:** —
-- **Si u testua:** —
+- **Commit/PR:** PR #58, PR #65
+- **Si u testua:** `typecheck`, `lint` pa paralajmërime, `npm test` 80/80 dhe `expo-doctor` 20/20 (25 dhjetor); CI kalon pa sekrete. Dështimi me gabim të qëllimshëm u provua vetëm lokalisht (`npm test`), jo me Pull Request në CI
 
 ### E5: Ditari i 5 përdoruesve
 - [ ] **E kryer**

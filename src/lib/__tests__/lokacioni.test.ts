@@ -1,8 +1,8 @@
-jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-
 import { llogaritEtaTekstin } from '@/lib/lokacioni/eta-korrieri';
 import { isInKosovo, kosovaRectFilter } from '@/lib/lokacioni/kosova';
 import { distancaNeMetra, duhetInjoruarSaktesia } from '@/lib/lokacioni/kurrier-shkrimi';
+
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 describe('isInKosovo', () => {
   test.each([
