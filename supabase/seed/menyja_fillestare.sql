@@ -1,6 +1,9 @@
 -- Phase 4 — Hapi 6: seed idempotent i menusë URBAN BITE
 -- PARA EKZEKUTIMIT: zëvendëso VENDOS_EMAILIN_E_ADMINIT_KETU me emailin e llogarisë restaurant_admin.
 
+-- Kolona vjen nga skema e vjetër J6 dhe mungon në databazë të re.
+alter table public.products add column if not exists pronari_id uuid;
+
 do $$
 declare
   v_admin_id uuid;
@@ -48,6 +51,10 @@ begin
   where not exists (
     select 1 from public.products p where lower(trim(p.name)) = lower(trim(v.name))
   );
+
+  -- create_order llogarit vetëm me cent.
+  update public.products set price_cents = round(price * 100)::integer
+  where price_cents is null and price is not null;
 
   raise notice 'Seed URBAN BITE përfundoi për pronarin %.', v_admin_email;
 end $$;

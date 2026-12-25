@@ -8,9 +8,9 @@ Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendj
 
 | | Gjithsej | Kryer | Mbeten |
 |---|---|---|---|
-| Artiola | 17 | 6 | 11 |
+| Artiola | 17 | 7 | 10 |
 | Enisi | 10 | 2 | 8 |
-| **Gjithsej** | **27** | **8** | **19** |
+| **Gjithsej** | **27** | **9** | **18** |
 
 Një detyrë shënohet e kryer vetëm kur plotësohen kriteret e pranimit, është testuar, dhe janë plotësuar «Commit/PR» dhe «Si u testua». Atëherë përditësohet edhe kjo tabelë.
 
@@ -129,15 +129,15 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Si u testua:** `typecheck` dhe `lint`; Claude Code provoi migrimin në Postgres lokal (PGlite, tre rolet, tabela të thjeshtuara); Artiola e ekzekutoi SQL-në në Supabase me rezultatin e pritur dhe e provoi në iPhone: të gjitha kaluan
 
 ### A6: Kontrolli i sigurisë në databazën live
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** një pyetje vetëm-lexim për RLS, lejet, politikat, funksionet dhe webhook-un. Testi i integrimit zgjerohet me lirimin e porosisë dhe pastron porositë që krijon. Kontrollohen kufijtë e çelësit Geoapify dhe kufizimi i çelësit Android te Google Cloud.
 - **Përgjegjësi:** Artiola
 - **Profesori:** K1, R5 · **Madhësia:** M (2) · **Varësitë:** A4 për kufirin e porosive
 - **Skedarët:** `supabase/queries/kontrolli_sigurise.sql` (i ri), `scripts/test-porosi-integration.mjs`
 - **Pranimi:** RLS aktiv në 8 tabelat; `anon` nuk ekzekuton RPC që ndryshojnë të dhëna; testi kalon i tëri.
 - **Testimi:** pronarja ekzekuton pyetjen; testi niset vetëm me lejen e saj, sepse krijon porosi reale dhe e mbyll shkurt restorantin.
-- **Commit/PR:** —
-- **Si u testua:** —
+- **Commit/PR:** PR #66
+- **Si u testua:** pronarja ekzekutoi pyetjen e sigurisë pa asnjë `false`; testi i integrimit kaloi i tëri, edhe me klientin e dytë (25 dhjetor). Testi gjeti dy defekte, të rregulluara me migrimet 30 (gjurmimi i korrierit) dhe 31 (ruajtja e profilit). Geoapify: 78 kredite në 30 ditë, kufiri 3000 në ditë. Te çelësi Android u shtuan paketa dhe SHA-1; njoftimet me këtë kufizim provohen te A15.
 
 ### A7: Databaza ndërtohet nga zero
 - [ ] **E kryer**

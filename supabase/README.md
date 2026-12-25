@@ -20,7 +20,9 @@ Vendos në `.env.local` (jashtë Git):
 
 ## ⚠️ Rend i ekzekutimit të migrimeve
 
-**Ky rend nuk është testuar në databazë të re.** `set_user_role` përcaktohet me emra të ndryshëm parametrash në dy skedarë (`target_email`/`new_role` dhe `p_email`/`p_role`), prandaj mund të dështojë. **Mos i riekzekuto** skedarët në databazën ekzistuese.
+**Ky rend vlen vetëm për databazë të re. Mos i riekzekuto** skedarët në databazën ekzistuese: migrimet e vjetra i kthejnë funksionet në versione të vjetra.
+
+Rendi 1–31 dhe seed-i u provuan më 25 dhjetor 2026 në një Postgres bosh (PGlite), me pjesët e Supabase-it të imituara. **Nuk u provuan:** `pg_cron` dhe kujtesat e planifikuara. Webhook-u që thërret `send-push` nuk krijohet nga migrimet; shtohet te Dashboard.
 
 Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifiko pas çdo hapi):
 
@@ -53,6 +55,8 @@ Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifik
 27. `njoftimet_token_pajisjes.sql` — vetëm token Expo; RPC `register_push_token`.
 28. `porosite_kufijte.sql` — më së shumti 3 porosi `pending` për përdorues; kufij gjatësie për emrin, adresën dhe udhëzimet.
 29. `privatesia_korrieri_dhe_fshirja.sql` — korrieri lexon porosinë vetëm gjatë dërgesës dhe 24 orë pas; kufizime për `delete_my_account`.
+30. `gjurmimi_lejet_e_korrierit.sql` — rikthen lejet dhe politikat e `courier_locations`.
+31. `profilet_politika_e_perditesimit.sql` — heq politikën rekursive që bllokonte ruajtjen e profilit.
 
 ### Pas migrimit 24 (`porosite_pa_shkrim_direkt.sql`)
 
@@ -114,6 +118,8 @@ Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifik
 | 27 | `migrations/njoftimet_token_pajisjes.sql` | Fshin token-at jo-Expo; token-i i pajisjes kalon te llogaria aktuale | — |
 | 28 | `migrations/porosite_kufijte.sql` | Trigger: deri 3 porosi `pending` për përdorues; gjatësia e emrit, adresës dhe udhëzimeve | — |
 | 29 | `migrations/privatesia_korrieri_dhe_fshirja.sql` | Afati 24-orësh i korrierit; fshirja e llogarisë refuzohet me porosi të hapur ose për adminin e fundit | — |
+| 30 | `migrations/gjurmimi_lejet_e_korrierit.sql` | Lejet, politikat, triggeri dhe Realtime për pozicionin e korrierit | — |
+| 31 | `migrations/profilet_politika_e_perditesimit.sql` | Ruajtja e profilit pa rekursion; roli mbrohet nga lejet e kolonave | — |
 
 Repo-ja **nuk** mbajnë gjendje se cili skedar është ekzekutuar në cloud — kontrollo në Dashboard përpara riekzekutimit.
 
@@ -121,7 +127,7 @@ Repo-ja **nuk** mbajnë gjendje se cili skedar është ekzekutuar në cloud — 
 
 | Skedar | Shënim |
 |--------|--------|
-| [`seed/menyja_fillestare.sql`](seed/menyja_fillestare.sql) | Të dhëna demo (Urban Bite). **Mund të jetë i vjetruar** — para ekzekutimit ndrysho emailin e administratorit në skedar. Burim: `migrations/phase4/06_seed_urban_bite.sql`. **Jo** pjesë e rendit të migrimeve. |
+| [`seed/menyja_fillestare.sql`](seed/menyja_fillestare.sql) | Të dhëna demo (Urban Bite). **Mund të jetë i vjetruar** — ekzekutohet pas migrimit 31; para ekzekutimit krijo administratorin dhe ndrysho emailin e tij në skedar. Burim: `migrations/phase4/06_seed_urban_bite.sql`. **Jo** pjesë e rendit të migrimeve. |
 
 ## Push i largët
 

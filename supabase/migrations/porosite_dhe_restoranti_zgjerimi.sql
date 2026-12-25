@@ -56,6 +56,9 @@ where price_cents is null and price is not null;
 -- ---------------------------------------------------------------------------
 -- 2) Telefon Kosovë (profiles) — NOT VALID që të mos prishen rreshtat e vjetër
 -- ---------------------------------------------------------------------------
+-- Në databazë të re kolona mungon ende këtu (shtohet edhe te profilet_telefoni.sql).
+alter table public.profiles add column if not exists phone text;
+
 alter table public.profiles drop constraint if exists profiles_phone_kosovo_check;
 alter table public.profiles
   add constraint profiles_phone_kosovo_check
