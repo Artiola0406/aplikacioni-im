@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 
-import { dil, fshiLlogarine } from '@/auth/hyrja';
+import { dil } from '@/auth/hyrja';
 import { hapPolitikenEPrivatesise } from '@/lib/legal/hapPolitiken';
 import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import GjendjaBosh from '@/components/GjendjaBosh';
@@ -20,6 +20,7 @@ import Card from '@/components/ui/Card';
 import ErrorState from '@/components/ui/ErrorState';
 import Input from '@/components/ui/Input';
 import PhoneInput from '@/components/ui/PhoneInput';
+import ZonaERrezikut from '@/components/ZonaERrezikut';
 import { useAuth } from '@/context/auth-context';
 import {
   type ProfileSaveInput,
@@ -118,33 +119,6 @@ export default function ProfileScreen() {
       { text: 'Anulo', style: 'cancel' },
       { text: 'Dil', style: 'destructive', onPress: () => void handleSignOut() },
     ]);
-  };
-
-  const handleDeleteAccount = useCallback(async () => {
-    setDeletingAccount(true);
-    try {
-      const result = await fshiLlogarine();
-      if (!result.ok) {
-        Alert.alert('Nuk u fshi llogaria', result.error);
-      }
-    } finally {
-      setDeletingAccount(false);
-    }
-  }, []);
-
-  const handleDeleteAccountPress = () => {
-    Alert.alert(
-      'Fshi llogarinë',
-      'Kjo do të fshijë përgjithmonë llogarinë tënde, profilin dhe të gjitha porositë e tua. Ky veprim nuk kthehet mbrapsht.',
-      [
-        { text: 'Anulo', style: 'cancel' },
-        {
-          text: 'Fshi llogarinë',
-          style: 'destructive',
-          onPress: () => void handleDeleteAccount(),
-        },
-      ]
-    );
   };
 
   const handlePrivacyPress = useCallback(() => {
@@ -322,28 +296,7 @@ export default function ProfileScreen() {
               textStyle={{ color: theme.text, fontWeight: typography.weight.semibold }}
             />
 
-            <View
-              style={[styles.dangerZone, { borderTopColor: theme.border }]}
-              accessibilityRole="summary"
-            >
-              <Text style={[styles.dangerTitle, { color: theme.textSecondary }]}>Zona e rrezikut</Text>
-              <Button
-                title={deletingAccount ? 'Duke fshirë…' : 'Fshi llogarinë'}
-                variant="outlineDanger"
-                onPress={handleDeleteAccountPress}
-                loading={deletingAccount}
-                disabled={signingOut || deletingAccount}
-                accessibilityLabel="Fshi llogarinë"
-                style={[
-                  styles.deleteAccountButton,
-                  { backgroundColor: theme.errorSurface, borderColor: theme.error },
-                ]}
-                textStyle={{ color: theme.error }}
-              />
-              <Text style={[styles.dangerHint, { color: theme.textSecondary }]}>
-                Llogaria, profili dhe porositë fshihen përgjithmonë. Ky veprim nuk kthehet mbrapsht.
-              </Text>
-            </View>
+            <ZonaERrezikut disabled={signingOut} onDeletingChange={setDeletingAccount} />
           </View>
       </EkraniMeTastiere>
     </View>
@@ -761,18 +714,4 @@ const styles = StyleSheet.create({
   link: { fontWeight: '700', marginBottom: spacing.lg },
   accountActions: { marginTop: spacing.sm, gap: spacing.sm },
   signOutButton: { marginTop: spacing.xs },
-  dangerZone: {
-    marginTop: spacing.xl,
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: spacing.sm,
-  },
-  dangerTitle: {
-    fontSize: typography.size.small,
-    fontWeight: typography.weight.semibold,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
-  deleteAccountButton: { minHeight: 48 },
-  dangerHint: { fontSize: typography.size.caption, lineHeight: 18 },
 });

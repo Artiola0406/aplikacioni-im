@@ -197,7 +197,9 @@ export async function dil(): Promise<RezultatiHyrjes<void>> {
   }
 }
 
-export async function fshiLlogarine(): Promise<RezultatiHyrjes<void>> {
+export async function fshiLlogarine(
+  paraDaljes?: () => void
+): Promise<RezultatiHyrjes<void>> {
   try {
     const { error } = await supabase.rpc('delete_my_account');
     if (error) {
@@ -209,6 +211,7 @@ export async function fshiLlogarine(): Promise<RezultatiHyrjes<void>> {
       }
       return { ok: false, error: shpjegoGabiminSupabase(error.message) };
     }
+    paraDaljes?.();
     const signOut = await dil();
     if (!signOut.ok) {
       return signOut;

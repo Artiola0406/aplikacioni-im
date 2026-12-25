@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import ButoniDil from '@/auth/ButoniDil';
 import CilesimetNjoftimePush from '@/components/njoftimet/CilesimetNjoftimePush';
 import { Card } from '@/components/ui';
+import ZonaERrezikut from '@/components/ZonaERrezikut';
 import { useAuth } from '@/context/auth-context';
+import { hapPolitikenEPrivatesise } from '@/lib/legal/hapPolitiken';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
 export default function AdminProfileScreen() {
@@ -13,7 +15,7 @@ export default function AdminProfileScreen() {
 
   return (
     <View style={[styles.safe, { backgroundColor: theme.background }]}>
-      <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.container}>
         <Text style={[styles.title, { color: theme.text }]}>Profili i administratorit</Text>
         <Card style={styles.card}>
           <Text style={[styles.label, { color: theme.textSecondary }]}>Email</Text>
@@ -26,15 +28,19 @@ export default function AdminProfileScreen() {
         >
           <Text style={[styles.linkText, { color: theme.text }]}>Kthehu te aplikacioni i klientit</Text>
         </Pressable>
+        <Pressable onPress={() => void hapPolitikenEPrivatesise()} accessibilityRole="link">
+          <Text style={[styles.privacy, { color: theme.primary }]}>Politika e privatësisë</Text>
+        </Pressable>
         <ButoniDil confirm style={styles.signOut} />
-      </View>
+        <ZonaERrezikut shkoTeMenyja />
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  container: { flex: 1, padding: spacing.md, gap: spacing.md },
+  container: { flexGrow: 1, padding: spacing.md, gap: spacing.md },
   title: { fontSize: typography.size.title, fontWeight: typography.weight.bold },
   card: { gap: spacing.xxs },
   label: { fontSize: typography.size.small, fontWeight: typography.weight.semibold },
@@ -45,5 +51,6 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   linkText: { fontWeight: typography.weight.bold },
+  privacy: { fontWeight: typography.weight.bold },
   signOut: { marginTop: spacing.xs },
 });
