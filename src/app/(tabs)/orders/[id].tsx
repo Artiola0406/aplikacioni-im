@@ -176,6 +176,7 @@ export default function CustomerOrderDetailScreen() {
   if (!order) {
     return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+        <OfflineBanner />
         <GjendjaGabim message={error ?? 'Porosia nuk u gjet.'} onRetry={() => void loadOrder()} />
       </SafeAreaView>
     );

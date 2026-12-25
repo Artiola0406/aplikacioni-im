@@ -244,6 +244,7 @@ export default function CourierPanelScreen() {
     return (
       <View style={[styles.safe, { backgroundColor: theme.background }]}>
         <View style={styles.container}>
+          <OfflineBanner />
           {heroCard}
           {tabRow}
           <ErrorState message={error} onRetry={() => void loadData(true)} />

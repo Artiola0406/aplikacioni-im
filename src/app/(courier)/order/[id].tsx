@@ -51,7 +51,6 @@ export default function CourierOrderDetailScreen() {
   const focusedRef = useRef(false);
   const requestIdRef = useRef(0);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const realtimeSubscribedRef = useRef(false);
   const ishteOfflineRef = useRef(false);
   const { isConnected } = useNetworkState();
 
@@ -109,19 +108,18 @@ export default function CourierOrderDetailScreen() {
   }, [isConnected, loadOrder]);
 
   const startPolling = useCallback(() => {
-    stopPolling();
+    if (pollTimerRef.current) return;
     if (!focusedRef.current || !id) return;
     pollTimerRef.current = setInterval(() => {
       if (!focusedRef.current) return;
       void loadOrder(false);
     }, POLL_MS);
-  }, [id, loadOrder, stopPolling]);
+  }, [id, loadOrder]);
 
   useFocusEffect(
     useCallback(() => {
       if (!id) return;
       focusedRef.current = true;
-      realtimeSubscribedRef.current = false;
       void loadOrder(true);
 
       const channel: RealtimeChannel = supabase
@@ -140,10 +138,7 @@ export default function CourierOrderDetailScreen() {
         )
         .subscribe(status => {
           if (!focusedRef.current) return;
-          realtimeSubscribedRef.current = status === 'SUBSCRIBED';
-          if (status === 'SUBSCRIBED') {
-            stopPolling();
-          } else if (
+          if (
             status === 'CHANNEL_ERROR' ||
             status === 'TIMED_OUT' ||
             status === 'CLOSED'
@@ -157,7 +152,6 @@ export default function CourierOrderDetailScreen() {
       return () => {
         focusedRef.current = false;
         requestIdRef.current += 1;
-        realtimeSubscribedRef.current = false;
         stopPolling();
         void supabase.removeChannel(channel);
         setLoading(true);
@@ -224,6 +218,7 @@ export default function CourierOrderDetailScreen() {
   if (!order) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+        <OfflineBanner />
         <GjendjaGabim
           message={error ?? 'Porosia nuk u gjet.'}
           onRetry={() => void loadOrder(true)}
