@@ -36,6 +36,9 @@ create trigger on_auth_user_created
   for each row
   execute function public.handle_new_user();
 
+-- Versioni i porosite_dhe_restoranti_zgjerimi.sql ka parametra dhe tip kthimi tjetër.
+drop function if exists public.set_user_role(text, text);
+
 create or replace function public.set_user_role(p_email text, p_role text)
 returns void
 language plpgsql
@@ -97,4 +100,5 @@ begin
 end;
 $$;
 
+revoke all on function public.set_user_role(text, text) from public, anon;
 grant execute on function public.set_user_role(text, text) to authenticated;
