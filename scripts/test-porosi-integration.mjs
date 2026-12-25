@@ -1,5 +1,7 @@
 /**
  * Test integrimi porosish (Supabase anon key + llogari test).
+ * Krijon porosi reale dhe e mbyll shkurt restorantin. Në fund i anulon porositë e hapura që krijoi;
+ * ajo e dorëzuar mbetet, sepse porositë nuk fshihen.
  * node --env-file=.env.test.local scripts/test-porosi-integration.mjs
  */
 import { createClient } from '@supabase/supabase-js';
@@ -10,6 +12,7 @@ const PRISHTINE = { lat: 42.6629, lng: 21.1655 };
 const PHONE_OK = '044123456';
 
 const results = [];
+const createdOrderIds = [];
 
 function env(name) {
   const v = process.env[name]?.trim();
@@ -40,6 +43,44 @@ function rpcPayload(items, overrides = {}) {
 async function signIn(supabase, email, password) {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw new Error(`Hyrja ${email}: ${error.message}`);
+}
+
+async function createOrder(supabase, items, overrides = {}) {
+  const result = await supabase.rpc('create_order', rpcPayload(items, overrides));
+  if (result.data) createdOrderIds.push(result.data);
+  return result;
+}
+
+/** Anulon porositë TEST «në pritje» të klientit, që të mos e arrijnë kufirin para kohe. */
+async function cancelPendingTestOrders(customer) {
+  const { data } = await customer
+    .from('orders')
+    .select('id')
+    .eq('user_id', (await customer.auth.getUser()).data.user.id)
+    .eq('status', 'pending')
+    .like('customer_name', `${TEST_MARKER}%`);
+  for (const order of data ?? []) {
+    await customer.rpc('cancel_my_order', { p_order_id: order.id });
+  }
+}
+
+/** Anulon porositë e hapura; ajo «në rrugë» lirohet më parë nga korrieri. */
+async function cancelOpenOrders(admin, ids) {
+  const { data, error } = await admin.from('orders').select('id, status').in('id', ids);
+  if (error) throw error;
+  const failed = [];
+  for (const order of data ?? []) {
+    if (order.status === 'delivered' || order.status === 'cancelled') continue;
+    if (order.status === 'on_the_way') {
+      await admin.rpc('admin_release_order', { p_order_id: order.id });
+    }
+    const { error: cancelError } = await admin.rpc('admin_set_order_status', {
+      p_order_id: order.id,
+      p_new_status: 'cancelled',
+    });
+    if (cancelError) failed.push(`${order.id}: ${cancelError.message}`);
+  }
+  return failed;
 }
 
 async function fetchOrderProduct(supabase) {
@@ -161,14 +202,13 @@ async function main() {
     else record('Refuzim: restorant i mbyllur', 'dështoi', error?.message ?? 'pa gabim');
   }
 
+  await cancelPendingTestOrders(customer);
+
   // Porosi dërgesë
   let deliveryOrderId = null;
   {
     const keyId = randomUUID();
-    const { data, error } = await customer.rpc(
-      'create_order',
-      rpcPayload(lineItem, { idempotencyKey: keyId })
-    );
+    const { data, error } = await createOrder(customer, lineItem, { idempotencyKey: keyId });
     if (error) {
       record('Porosi dërgesë (adresa, lokacion, shënime, totali)', 'dështoi', error.message);
     } else {
@@ -191,14 +231,10 @@ async function main() {
 
   // Porosi pickup
   {
-    const { data, error } = await customer.rpc(
-      'create_order',
-      rpcPayload(lineItem, {
-        fulfillmentType: 'pickup',
-        address: null,
-        idempotencyKey: randomUUID(),
-      })
-    );
+    const { data, error } = await createOrder(customer, lineItem, {
+      fulfillmentType: 'pickup',
+      address: null,
+    });
     if (error) {
       record('Porosi marrje në lokal', 'dështoi', error.message);
     } else {
@@ -210,10 +246,9 @@ async function main() {
 
   // Anulim vetëm pending
   {
-    const { data: pendingId, error: cErr } = await customer.rpc(
-      'create_order',
-      rpcPayload(lineItem, { idempotencyKey: randomUUID(), name: `${TEST_MARKER} Anulim` })
-    );
+    const { data: pendingId, error: cErr } = await createOrder(customer, lineItem, {
+      name: `${TEST_MARKER} Anulim`,
+    });
     if (cErr || !pendingId) {
       record('Anulim nga klienti (pending)', 'nuk u testua', cErr?.message);
     } else {
@@ -257,6 +292,58 @@ async function main() {
 
     const driver = createClient(url, key);
     await signIn(driver, driverEmail, driverPassword);
+    // Lirimi nga admini: porosia kthehet te «Gati» pa korrier.
+    {
+      const { error: firstClaim } = await driver.rpc('claim_order', { p_order_id: deliveryOrderId });
+      await driver.rpc('set_delivery_status', {
+        p_order_id: deliveryOrderId,
+        p_new_status: 'on_the_way',
+      });
+      // Gjurmimi: korrieri ruan pozicionin (dy herë, si aplikacioni) dhe klienti e lexon.
+      const { data: driverUser } = await driver.auth.getUser();
+      const position = {
+        order_id: deliveryOrderId,
+        courier_id: driverUser.user.id,
+        latitude: PRISHTINE.lat,
+        longitude: PRISHTINE.lng,
+      };
+      const save = () =>
+        driver.from('courier_locations').upsert(position, { onConflict: 'order_id' });
+      const { error: insertErr } = await save();
+      const { error: updateErr } = await save();
+      const { data: seen, error: seenErr } = await customer
+        .from('courier_locations')
+        .select('latitude')
+        .eq('order_id', deliveryOrderId);
+      const trackingError = insertErr ?? updateErr ?? seenErr;
+      record(
+        'Gjurmimi: korrieri ruan pozicionin, klienti e sheh',
+        !trackingError && seen?.length === 1 ? 'kaloi' : 'dështoi',
+        trackingError?.message
+      );
+
+      const { error: notAdmin } = await driver.rpc('admin_release_order', {
+        p_order_id: deliveryOrderId,
+      });
+      record('Refuzim: lirim nga jo-administratori', notAdmin ? 'kaloi' : 'dështoi');
+
+      const releaser = createClient(url, key);
+      await signIn(releaser, adminEmail, adminPassword);
+      const { error: releaseErr } = await releaser.rpc('admin_release_order', {
+        p_order_id: deliveryOrderId,
+      });
+      const { order: released } = await readOrder(releaser, deliveryOrderId);
+      await releaser.auth.signOut();
+      const { order: hidden } = await readOrder(driver, deliveryOrderId);
+      const ok =
+        !firstClaim &&
+        !releaseErr &&
+        released?.status === 'ready_for_delivery' &&
+        released.courier_id === null &&
+        !hidden;
+      record('Lirimi i porosisë nga korrieri', ok ? 'kaloi' : 'dështoi', releaseErr?.message);
+    }
+
     const { error: claimErr } = await driver.rpc('claim_order', { p_order_id: deliveryOrderId });
     const { error: wayErr } = await driver.rpc('set_delivery_status', {
       p_order_id: deliveryOrderId,
@@ -279,6 +366,44 @@ async function main() {
     await driver.auth.signOut();
   } else {
     record('Admin status + korrier claim + dorëzim', 'nuk u testua');
+  }
+
+  // Kufiri: e katërta porosi «në pritje» refuzohet
+  {
+    await cancelPendingTestOrders(customer);
+    const opened = [];
+    let limitError = null;
+    for (let i = 0; i < 4; i++) {
+      const { data, error } = await createOrder(customer, lineItem);
+      if (data) opened.push(data);
+      if (error) limitError = error;
+    }
+    const ok = opened.length === 3 && /3 porosi në pritje/.test(limitError?.message ?? '');
+    record('Refuzim: porosia e katërt në pritje', ok ? 'kaloi' : 'dështoi', limitError?.message);
+    for (const id of opened) {
+      await customer.rpc('cancel_my_order', { p_order_id: id });
+    }
+  }
+
+  // Anonim — RPC që ndryshojnë të dhëna
+  {
+    const id = randomUUID();
+    const calls = [
+      ['cancel_my_order', { p_order_id: id }],
+      ['admin_set_order_status', { p_order_id: id, p_new_status: 'cancelled' }],
+      ['admin_release_order', { p_order_id: id }],
+      ['claim_order', { p_order_id: id }],
+      ['set_delivery_status', { p_order_id: id, p_new_status: 'delivered' }],
+      ['set_restaurant_open', { p_is_open: true }],
+      ['delete_my_account', {}],
+    ];
+    const allowed = [];
+    for (const [name, args] of calls) {
+      const { error } = await anon.rpc(name, args);
+      // 42501: pa leje ekzekutimi. Gabimet e tjera do të thonë se funksioni u nis.
+      if (error?.code !== '42501') allowed.push(name);
+    }
+    record('Refuzim: RPC nga anon', allowed.length === 0 ? 'kaloi' : 'dështoi', allowed.join(', '));
   }
 
   // Izolim porosish
@@ -317,9 +442,16 @@ async function main() {
   }
 
   await customer.auth.signOut();
-  printTable();
-  const failed = results.some(r => r.status === 'dështoi');
-  process.exit(failed ? 1 : 0);
+}
+
+/** Ekzekutohet edhe kur testi ndërpritet, që të mos mbeten porosi të hapura. */
+async function cleanUp() {
+  if (createdOrderIds.length === 0) return;
+  const admin = createClient(env('EXPO_PUBLIC_SUPABASE_URL'), env('EXPO_PUBLIC_SUPABASE_KEY'));
+  await signIn(admin, env('TEST_ADMIN_EMAIL'), env('TEST_ADMIN_PASSWORD'));
+  const failed = await cancelOpenOrders(admin, createdOrderIds);
+  await admin.auth.signOut();
+  record('Pastrimi i porosive të testit', failed.length === 0 ? 'kaloi' : 'dështoi', failed.join('; '));
 }
 
 function printTable() {
@@ -329,7 +461,13 @@ function printTable() {
   }
 }
 
-main().catch(err => {
+try {
+  await main();
+} catch (err) {
   console.error(err);
-  process.exit(1);
-});
+  record('Ekzekutimi i testit', 'dështoi', String(err.message ?? err));
+} finally {
+  await cleanUp();
+}
+printTable();
+process.exit(results.some(r => r.status === 'dështoi') ? 1 : 0);
