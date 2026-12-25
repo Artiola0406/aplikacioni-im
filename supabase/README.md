@@ -20,7 +20,9 @@ Vendos në `.env.local` (jashtë Git):
 
 ## ⚠️ Rend i ekzekutimit të migrimeve
 
-**Ky rend nuk është testuar në databazë të re.** `set_user_role` përcaktohet me emra të ndryshëm parametrash në dy skedarë (`target_email`/`new_role` dhe `p_email`/`p_role`), prandaj mund të dështojë. **Mos i riekzekuto** skedarët në databazën ekzistuese.
+**Ky rend vlen vetëm për databazë të re. Mos i riekzekuto** skedarët në databazën ekzistuese: migrimet e vjetra i kthejnë funksionet në versione të vjetra.
+
+Rendi 1–31 dhe seed-i u provuan më 25 dhjetor 2026 në një Postgres bosh (PGlite), me pjesët e Supabase-it të imituara. **Nuk u provuan:** `pg_cron` dhe kujtesat e planifikuara. Webhook-u që thërret `send-push` nuk krijohet nga migrimet; shtohet te Dashboard.
 
 Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifiko pas çdo hapi):
 
@@ -125,7 +127,7 @@ Repo-ja **nuk** mbajnë gjendje se cili skedar është ekzekutuar në cloud — 
 
 | Skedar | Shënim |
 |--------|--------|
-| [`seed/menyja_fillestare.sql`](seed/menyja_fillestare.sql) | Të dhëna demo (Urban Bite). **Mund të jetë i vjetruar** — para ekzekutimit ndrysho emailin e administratorit në skedar. Burim: `migrations/phase4/06_seed_urban_bite.sql`. **Jo** pjesë e rendit të migrimeve. |
+| [`seed/menyja_fillestare.sql`](seed/menyja_fillestare.sql) | Të dhëna demo (Urban Bite). **Mund të jetë i vjetruar** — ekzekutohet pas migrimit 31; para ekzekutimit krijo administratorin dhe ndrysho emailin e tij në skedar. Burim: `migrations/phase4/06_seed_urban_bite.sql`. **Jo** pjesë e rendit të migrimeve. |
 
 ## Push i largët
 
