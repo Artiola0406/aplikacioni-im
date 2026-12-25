@@ -8,9 +8,9 @@ Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendj
 
 | | Gjithsej | Kryer | Mbeten |
 |---|---|---|---|
-| Artiola | 17 | 7 | 10 |
-| Enisi | 10 | 3 | 7 |
-| **Gjithsej** | **27** | **10** | **17** |
+| Artiola | 17 | 8 | 9 |
+| Enisi | 10 | 4 | 6 |
+| **Gjithsej** | **27** | **12** | **15** |
 
 Një detyrë shënohet e kryer vetëm kur plotësohen kriteret e pranimit, është testuar, dhe janë plotësuar «Commit/PR» dhe «Si u testua». Atëherë përditësohet edhe kjo tabelë.
 
@@ -140,15 +140,15 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Si u testua:** pronarja ekzekutoi pyetjen e sigurisë pa asnjë `false`; testi i integrimit kaloi i tëri, edhe me klientin e dytë (25 dhjetor). Testi gjeti dy defekte, të rregulluara me migrimet 30 (gjurmimi i korrierit) dhe 31 (ruajtja e profilit). Geoapify: 78 kredite në 30 ditë, kufiri 3000 në ditë. Te çelësi Android u shtuan paketa dhe SHA-1; njoftimet me këtë kufizim provohen te A15.
 
 ### A7: Databaza ndërtohet nga zero
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** migrimi 10 dështon pa kolonën `phone`, migrimi 17 pa heqjen e `set_user_role`, dhe seed-i kërkon `pronari_id`. Shtohen vetëm rreshtat që mungojnë. **Prek migrime të vjetra: kërkon miratim të veçantë; nuk riekzekutohen në live.**
 - **Përgjegjësi:** Artiola
 - **Profesori:** K5, R3 · **Madhësia:** S (1) · **Varësitë:** A5
 - **Skedarët:** `supabase/migrations/porosite_dhe_restoranti_zgjerimi.sql`, `supabase/migrations/rolet_e_perdoruesve.sql`, `supabase/seed/menyja_fillestare.sql`, `supabase/README.md`
 - **Pranimi:** të gjitha migrimet dhe seed-i kalojnë me radhë në një Postgres bosh.
 - **Testimi:** Postgres lokal. `pg_cron` nuk mund të provohet aty.
-- **Commit/PR:** —
-- **Si u testua:** —
+- **Commit/PR:** [#67](https://github.com/Artiola0406/aplikacioni-im/pull/67)
+- **Si u testua:** Claude Code ekzekutoi migrimet 1–31 dhe seed-in me radhë në një Postgres bosh (PGlite, pjesët e Supabase-it të imituara); `pg_cron` nuk u provua; CI kaloi
 
 ### A8: Google Play Console
 - [ ] **E kryer**
@@ -342,15 +342,15 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Si u testua:** —
 
 ### E8: Fotot e produkteve
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** Fanta dhe Sprite nuk shfaqin më Coca-Colën, pica të ndryshme nuk ndajnë foto të gabuar, dhe URL-ja e vendosur nga admini ka përparësi.
 - **Përgjegjësi:** Enisi · **Issue:** [#49](https://github.com/Artiola0406/aplikacioni-im/issues/49)
 - **Profesori:** K1, T3 · **Madhësia:** S (1) · **Varësitë:** asnjë
 - **Skedarët:** `src/data/fotot-produkteve.ts`, `src/lib/burimi-foto-produktit.ts`
 - **Pranimi:** fotoja e re e adminit shihet te menyja; produktet pa foto shfaqin vend-mbajtësin.
 - **Testimi:** menyja, detaji dhe forma e adminit. Para ndryshimit kontrollohen URL-të ekzistuese.
-- **Commit/PR:** —
-- **Si u testua:** —
+- **Commit/PR:** [#59](https://github.com/Artiola0406/aplikacioni-im/pull/59)
+- **Si u testua:** `typecheck` dhe `lint`; Enisi provoi në telefon menynë, URL-në e adminit dhe vend-mbajtësin; review nga Artiola
 
 ### E9: Rregullimet nga përdoruesit
 - [ ] **E kryer**
