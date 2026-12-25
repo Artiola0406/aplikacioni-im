@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ButoniDil from '@/auth/ButoniDil';
 import CilesimetNjoftimePush from '@/components/njoftimet/CilesimetNjoftimePush';
 import { Card } from '@/components/ui';
+import ZonaERrezikut from '@/components/ZonaERrezikut';
 import { useAuth } from '@/context/auth-context';
+import { hapPolitikenEPrivatesise } from '@/lib/legal/hapPolitiken';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
 export default function CourierProfileScreen() {
@@ -14,7 +16,7 @@ export default function CourierProfileScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
-      <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.container}>
         <Text style={[styles.title, { color: theme.text }]}>Profili i korrierit</Text>
         <Card style={styles.card}>
           <Text style={[styles.label, { color: theme.textSecondary }]}>Email</Text>
@@ -27,15 +29,19 @@ export default function CourierProfileScreen() {
         >
           <Text style={[styles.linkText, { color: theme.text }]}>Kthehu te dërgesat</Text>
         </Pressable>
+        <Pressable onPress={() => void hapPolitikenEPrivatesise()} accessibilityRole="link">
+          <Text style={[styles.privacy, { color: theme.primary }]}>Politika e privatësisë</Text>
+        </Pressable>
         <ButoniDil confirm style={styles.signOut} />
-      </View>
+        <ZonaERrezikut shkoTeMenyja />
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  container: { flex: 1, padding: spacing.md, gap: spacing.md },
+  container: { flexGrow: 1, padding: spacing.md, gap: spacing.md },
   title: { fontSize: typography.size.title, fontWeight: typography.weight.bold },
   card: { gap: spacing.xxs },
   label: { fontSize: typography.size.small, fontWeight: typography.weight.semibold },
@@ -46,5 +52,6 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   linkText: { fontWeight: typography.weight.bold },
+  privacy: { fontWeight: typography.weight.bold },
   signOut: { marginTop: spacing.xs },
 });

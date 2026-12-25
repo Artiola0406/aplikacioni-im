@@ -79,7 +79,7 @@ No personal data in push notification text
 The app uses only the publishable key. Never put a service_role key or other secret in code or Git; never print .env values
 App variables (.env.local): EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_KEY, EXPO_PUBLIC_GEOAPIFY_API_KEY. For EAS builds set them with eas env. Edge Function secrets live only in the Supabase Dashboard
 SQL
-All migrations listed in supabase/README.md (1–27) have been run on the live project (owner, 24 Dec 2026)
+All migrations listed in supabase/README.md (1–31) have been run on the live project (owner, 25 Dec 2026)
 The agent NEVER runs SQL. It writes a new file, says where it goes in the order, and the owner runs it
 Do not edit or re-run old migrations blindly; add a new one and update supabase/README.md
 10. Build and test

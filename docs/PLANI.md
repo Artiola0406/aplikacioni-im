@@ -8,9 +8,9 @@ Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendj
 
 | | Gjithsej | Kryer | Mbeten |
 |---|---|---|---|
-| Artiola | 17 | 8 | 9 |
+| Artiola | 17 | 9 | 8 |
 | Enisi | 10 | 4 | 6 |
-| **Gjithsej** | **27** | **12** | **15** |
+| **Gjithsej** | **27** | **13** | **14** |
 
 Një detyrë shënohet e kryer vetëm kur plotësohen kriteret e pranimit, është testuar, dhe janë plotësuar «Commit/PR» dhe «Si u testua». Atëherë përditësohet edhe kjo tabelë.
 
@@ -174,15 +174,15 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Si u testua:** —
 
 ### A10: Llogaria te korrieri dhe admini
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** korrieri dhe admini kanë «Fshi llogarinë» dhe «Politika e privatësisë» në profilin e tyre. Play kërkon që fshirja të jetë e arritshme në aplikacion.
 - **Përgjegjësi:** Artiola
 - **Profesori:** K4, R3 · **Madhësia:** S (1) · **Varësitë:** A5
 - **Skedarët:** `src/app/(courier)/profile.tsx`, `src/app/(admin)/(panel)/profile.tsx`
 - **Pranimi:** korrieri me dërgesë aktive merr mesazhin e duhur; pas fshirjes kalon te menyja.
 - **Testimi:** telefon, me llogari prove.
-- **Commit/PR:** —
-- **Si u testua:** —
+- **Commit/PR:** [#70](https://github.com/Artiola0406/aplikacioni-im/pull/70)
+- **Si u testua:** `typecheck`, `lint` dhe `test`; Artiola e provoi në telefon me llogari prove: të gjitha provat kaluan (25 dhjetor)
 
 ### A11: Testet e shportës dhe të porosisë
 - [ ] **E kryer**
