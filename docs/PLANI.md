@@ -8,9 +8,9 @@ Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendj
 
 | | Gjithsej | Kryer | Mbeten |
 |---|---|---|---|
-| Artiola | 17 | 9 | 8 |
+| Artiola | 17 | 10 | 7 |
 | Enisi | 10 | 4 | 6 |
-| **Gjithsej** | **27** | **13** | **14** |
+| **Gjithsej** | **27** | **14** | **13** |
 
 Një detyrë shënohet e kryer vetëm kur plotësohen kriteret e pranimit, është testuar, dhe janë plotësuar «Commit/PR» dhe «Si u testua». Atëherë përditësohet edhe kjo tabelë.
 
@@ -185,15 +185,15 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Si u testua:** `typecheck`, `lint` dhe `test`; Artiola e provoi në telefon me llogari prove: të gjitha provat kaluan (25 dhjetor)
 
 ### A11: Testet e shportës dhe të porosisë
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** teste për shportën (kufiri 20, shënimi, çmimet, shporta e dëmtuar) dhe për çelësin e tentativës.
 - **Përgjegjësi:** Artiola
 - **Profesori:** R5, K5 · **Madhësia:** S (1) · **Varësitë:** A2, E4
 - **Skedarët:** `src/context/__tests__/`, `src/lib/__tests__/tentativa-porosise.test.ts`
 - **Pranimi:** `npm test` kalon lokalisht dhe në CI.
 - **Testimi:** prishja e qëllimshme e kufirit 20 e rrëzon testin.
-- **Commit/PR:** —
-- **Si u testua:** —
+- **Commit/PR:** [#71](https://github.com/Artiola0406/aplikacioni-im/pull/71)
+- **Si u testua:** `typecheck`, `lint` dhe `npm test` 136/136 lokalisht; CI kaloi; me kufirin e ndryshuar përkohësisht në 21 dështuan 5 teste (25 dhjetor). **Defekt i hapur, ende pa u rregulluar:** porosia mund të dyfishohet kur humbet çelësi i tentativës (`checkout.tsx`, `tentativa-porosise.ts`)
 
 ### A12: Restoranti i vërtetë
 - [ ] **E kryer**
