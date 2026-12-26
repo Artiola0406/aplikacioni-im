@@ -95,7 +95,7 @@ Këto rezultate vlejnë vetëm për User 6. Sipas raportit, funksionuan:
 | G1 | Disa butona kishin ngjyra që dukeshin si të çaktivizuar, edhe pse funksiononin | Rregulluar | nuk është shënuar |
 | G2 | Pasi shkruhej numri i telefonit në profil, nuk mund të ndryshohej më | Rregulluar | nuk është shënuar |
 | G3 | Adresa u plotësua dhe u shtyp konfirmo, por nuk u ruajt në profil | **E hapur** | — |
-| G4 | Te «Hyrja» tastiera e mbulon fushën e fjalëkalimit (User 6) | **E hapur** | — |
+| G4 | Te «Hyrja» tastiera e mbulon fushën e fjalëkalimit (User 6) | **Rregulluar në kod, e paverifikuar në telefon** | `7452bdd` (PR #74) |
 
 Për rolin Korrier nuk u raportuan gabime.
 
@@ -166,13 +166,14 @@ Për rolin Korrier nuk u raportuan gabime.
 
 **Shkaku i mundshëm (nga leximi i kodit):** ekrani ka header, por lartësia e tij nuk llogaritej kur hapej tastiera (`keyboardVerticalOffset` ishte 0 në Android).
 
-**Rregullimi i propozuar (ende pa u publikuar):** te `src/app/login.tsx` lartësia e header-it t'i jepet `EkraniMeTastiere`. Pas publikimit duhet testuar me APK të re.
+**Rregullimi (PR #74, i bashkuar në `master`):** te `src/app/login.tsx` lartësia e header-it i jepet `EkraniMeTastiere`. I njëjti ndryshim u bë si masë parandaluese te `register.tsx` dhe `harrova-fjalekalimin.tsx` (atje problemi nuk është raportuar). **Statusi:** rregulluar në kod, e paverifikuar në telefon; duhet testuar me APK të re.
 
 ## Përfundimi
 
 - **Gjithsej:** 4 gjetje dhe 1 sugjerim (S1).
 - **Të rregulluara:** 2 (G1, G2).
-- **Të hapura:** 2 (G3, G4).
+- **Të rregulluara në kod, të paverifikuara në telefon:** 1 (G4).
+- **Të hapura:** 1 (G3).
 
 Rregullimet e G1 dhe G2 **nuk janë ritestuar nga përdoruesit**.
 
