@@ -37,6 +37,10 @@ export type OrdersResult =
   | { ok: true; orders: OrderRow[] }
   | { ok: false; error: string };
 
+export type PendingOrdersResult =
+  | { ok: true; orders: OrderRow[]; total: number }
+  | { ok: false; error: string };
+
 export type OrderResult =
   | { ok: true; order: OrderRow; items: OrderItemRow[] }
   /** `notFound`: porosia nuk ekziston ose nuk lejohet më; të dhënat duhen hequr nga ekrani. */
@@ -236,6 +240,21 @@ export async function getMyOrders(userId: string): Promise<OrdersResult> {
     return { ok: false, error: formatoGabiminSupabase(error) };
   }
   return { ok: true, orders: (data ?? []) as OrderRow[] };
+}
+
+/** Porositë «Në pritje» për panelin e adminit, më e vjetra e para; `total` i numëron të gjitha. */
+export async function getPendingOrders(limit: number): Promise<PendingOrdersResult> {
+  const { data, count, error } = await supabase
+    .from('orders')
+    .select('*', { count: 'exact' })
+    .eq('status', 'pending')
+    .order('created_at', { ascending: true })
+    .limit(limit);
+  if (error) {
+    regjistroGabiminSupabaseDev('getPendingOrders', error);
+    return { ok: false, error: formatoGabiminSupabase(error) };
+  }
+  return { ok: true, orders: (data ?? []) as OrderRow[], total: count ?? 0 };
 }
 
 export async function getOrder(id: string): Promise<OrderResult> {

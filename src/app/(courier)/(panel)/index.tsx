@@ -178,12 +178,17 @@ export default function CourierPanelScreen() {
     void loadData(available.length === 0 && mine.length === 0);
   };
 
+  const tabOptions = TABS.map(option => {
+    const count = option.value === 'available' ? available.length : mine.length;
+    return count > 0 ? { value: option.value, label: `${option.label} (${count})` } : option;
+  });
+
   const header = (
     <View style={styles.headerBlock}>
       <Text accessibilityRole="header" style={[styles.greeting, { color: theme.text }]}>
         Përshëndetje, {displayName}
       </Text>
-      <SegmentedControl options={TABS} value={tab} onChange={setTab} />
+      <SegmentedControl options={tabOptions} value={tab} onChange={setTab} />
     </View>
   );
 
