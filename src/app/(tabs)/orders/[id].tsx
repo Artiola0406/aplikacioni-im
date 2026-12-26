@@ -4,9 +4,8 @@ import { Alert, AppState, ScrollView, StyleSheet, Text, View } from 'react-nativ
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
-import GjendjaGabim from '@/components/GjendjaGabim';
 import OrderStatusStepper from '@/components/OrderStatusStepper';
-import { Banner, Button, Card, LoadingState, OfflineBanner } from '@/components/ui';
+import { Banner, Button, Card, LoadingState, OfflineBanner, StateView } from '@/components/ui';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { formatDeliveryFee, formatEuro } from '@/lib';
 import {
@@ -157,10 +156,16 @@ export default function CustomerOrderDetailScreen() {
     );
   }, [id, loadOrder, order]);
 
+  const backToOrders = () => router.navigate('/(tabs)/orders');
+
   if (!id) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-        <GjendjaGabim message="Porosia nuk u gjet." />
+      <SafeAreaView style={[styles.safeArea, styles.centered, { backgroundColor: theme.background }]}>
+        <StateView
+          illustration="nuk-u-gjet"
+          title="Porosia nuk u gjet"
+          action={{ label: 'Te porositë e mia', onPress: backToOrders }}
+        />
       </SafeAreaView>
     );
   }
@@ -175,9 +180,14 @@ export default function CustomerOrderDetailScreen() {
 
   if (!order) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-        <OfflineBanner />
-        <GjendjaGabim message={error ?? 'Porosia nuk u gjet.'} onRetry={() => void loadOrder()} />
+      <SafeAreaView style={[styles.safeArea, styles.centered, { backgroundColor: theme.background }]}>
+        <StateView
+          illustration={isConnected ? 'nuk-u-gjet' : 'offline'}
+          title={isConnected ? 'Porosia nuk u ngarkua' : 'Nuk ka internet'}
+          description={error ?? 'Porosia nuk u gjet.'}
+          action={{ label: 'Provo përsëri', onPress: () => void loadOrder() }}
+          secondaryAction={{ label: 'Te porositë e mia', onPress: backToOrders }}
+        />
       </SafeAreaView>
     );
   }
@@ -195,7 +205,9 @@ export default function CustomerOrderDetailScreen() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
         <OfflineBanner />
-        {error && isConnected ? <Banner variant="error" message={error} /> : null}
+        {error && isConnected ? (
+          <Banner variant="error" message={error} actionLabel="Provo përsëri" onAction={() => void loadOrder()} />
+        ) : null}
         <Text style={[styles.code, { color: theme.text }]}>{formatOrderCode(order.id)}</Text>
         <Text style={[styles.statusTitle, { color: theme.text }]}>
           {getStatusLabel(order.status, fulfillmentType)}
@@ -272,7 +284,7 @@ export default function CustomerOrderDetailScreen() {
         {order.status === 'pending' ? (
           <Button
             title="Anulo porosinë"
-            variant="danger"
+            variant="outlineDanger"
             onPress={confirmCancel}
             loading={cancelling}
             disabled={cancelling}
@@ -286,17 +298,18 @@ export default function CustomerOrderDetailScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
+  centered: { justifyContent: 'center' },
   content: { padding: spacing.md, paddingBottom: spacing.xl },
-  code: { fontSize: typography.size.small, fontWeight: '800', marginBottom: spacing.xxs },
-  statusTitle: { fontSize: typography.size.subtitle, fontWeight: '800' },
+  code: { fontSize: typography.size.small, fontWeight: typography.weight.extraBold, marginBottom: spacing.xxs },
+  statusTitle: { fontSize: typography.size.subtitle, fontWeight: typography.weight.extraBold },
   meta: { fontSize: typography.size.small, marginTop: spacing.xxs },
   sectionCard: { marginBottom: spacing.md, gap: spacing.sm },
-  section: { fontWeight: '800', fontSize: typography.size.body },
+  section: { fontWeight: typography.weight.extraBold, fontSize: typography.size.body },
   itemRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   itemMain: { flex: 1, paddingRight: spacing.sm },
   itemName: { fontSize: typography.size.body },
   itemNote: { fontSize: typography.size.small, marginTop: spacing.xxs, fontStyle: 'italic' },
-  itemPrice: { fontWeight: '700' },
+  itemPrice: { fontWeight: typography.weight.bold },
   totalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -307,7 +320,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     marginTop: spacing.sm,
   },
-  totalLabel: { fontWeight: '800', fontSize: typography.size.body },
+  totalLabel: { fontWeight: typography.weight.extraBold, fontSize: typography.size.body },
   line: { fontSize: typography.size.small, marginTop: spacing.xxs },
   cancelBtn: { marginTop: spacing.sm },
   trackBtn: { marginBottom: spacing.md },

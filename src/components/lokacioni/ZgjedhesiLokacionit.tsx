@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import KosovaMap from '@/components/harta/KosovaMap';
 import Banner from '@/components/ui/Banner';
 import Button from '@/components/ui/Button';
+import OfflineBanner from '@/components/ui/OfflineBanner';
 import { gjejVendndodhjenTime, openLocationSettings } from '@/lib/lokacioni/gps';
 import { searchAddress, type GeocodingResult, reverseGeocode } from '@/lib/lokacioni/geoapify';
 import { KOSOVA_CENTER, type LatLng } from '@/lib/lokacioni/kosova';
@@ -192,6 +193,8 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
         <View style={styles.headerSpacer} />
       </View>
 
+      <OfflineBanner />
+
       <View style={[styles.searchWrap, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <Ionicons name="search" size={20} color={theme.textSecondary} />
         <TextInput
@@ -203,10 +206,17 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
           style={[styles.searchInput, { color: theme.text }]}
           returnKeyType="search"
         />
-        {searchLoading ? <ActivityIndicator size="small" color={theme.primary} /> : null}
+        {searchLoading ? <ActivityIndicator size="small" color={theme.primaryStrong} /> : null}
       </View>
 
-      {searchError ? <Banner message={searchError} /> : null}
+      {searchError ? (
+        <Banner
+          variant="error"
+          message={searchError}
+          actionLabel="Provo përsëri"
+          onAction={() => onSearchChange(searchText)}
+        />
+      ) : null}
 
       {searchResults.length > 0 ? (
         <View style={[styles.resultsList, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -240,6 +250,7 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
       <View style={[styles.gpsRow, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
         <Button
           title="Gjej vendndodhjen time"
+          icon="locate-outline"
           variant="secondary"
           loading={gpsLoading}
           disabled={gpsLoading || geocoding}
@@ -250,8 +261,8 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
           <View style={styles.gpsErrorBlock}>
             <Text style={[styles.gpsErrorText, { color: theme.error }]}>{gpsError}</Text>
             {gpsCanOpenSettings ? (
-              <Pressable accessibilityRole="button" onPress={openLocationSettings}>
-                <Text style={[styles.settingsLink, { color: theme.primary }]}>Hap Cilësimet</Text>
+              <Pressable accessibilityRole="button" onPress={openLocationSettings} style={styles.settingsBtn}>
+                <Text style={[styles.settingsLink, { color: theme.primaryStrong }]}>Hap Cilësimet</Text>
               </Pressable>
             ) : null}
           </View>
@@ -259,7 +270,7 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
 
         {geocoding ? (
           <View style={styles.previewRow}>
-            <ActivityIndicator size="small" color={theme.primary} />
+            <ActivityIndicator size="small" color={theme.primaryStrong} />
             <Text style={[styles.previewHint, { color: theme.textSecondary }]}>
               Po kërkohet adresa…
             </Text>
@@ -292,8 +303,8 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   iconBtn: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
@@ -301,10 +312,10 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     textAlign: 'center',
-    fontSize: typography.size.title,
-    fontWeight: typography.weight.bold,
+    fontSize: typography.size.subtitle,
+    fontWeight: typography.weight.extraBold,
   },
-  headerSpacer: { width: 40 },
+  headerSpacer: { width: 44 },
   searchWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -312,7 +323,7 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.md,
     marginBottom: spacing.sm,
     paddingHorizontal: spacing.md,
-    minHeight: 48,
+    minHeight: 56,
     borderRadius: radius.medium,
     borderWidth: 1,
   },
@@ -326,6 +337,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   resultRow: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -347,6 +360,7 @@ const styles = StyleSheet.create({
   gpsBtn: { width: '100%' },
   gpsErrorBlock: { gap: spacing.xs },
   gpsErrorText: { fontSize: typography.size.small },
+  settingsBtn: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   settingsLink: { fontSize: typography.size.small, fontWeight: typography.weight.bold },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   previewHint: { fontSize: typography.size.small },

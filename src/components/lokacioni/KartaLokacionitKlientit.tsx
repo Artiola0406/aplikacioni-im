@@ -5,7 +5,7 @@ import KosovaMap from '@/components/harta/KosovaMap';
 import { Button, Card } from '@/components/ui';
 import { openInGoogleMaps } from '@/lib/lokacioni/google-maps';
 import { getDeliveryCoords } from '@/lib/lokacioni/porosi-lokacioni';
-import { spacing, typography, useTheme } from '@/theme';
+import { radius, spacing, typography, useTheme } from '@/theme';
 
 type Props = {
   deliveryAddress: string | null | undefined;
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   address: { fontSize: typography.size.small, lineHeight: 20 },
   mapWrap: {
     height: MAP_HEIGHT,
-    borderRadius: 8,
+    borderRadius: radius.medium,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
   },

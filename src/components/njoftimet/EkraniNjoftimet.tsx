@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Pressable,
   RefreshControl,
@@ -12,10 +11,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import GjendjaBosh from '@/components/GjendjaBosh';
-import Button from '@/components/ui/Button';
-import ErrorState from '@/components/ui/ErrorState';
+import { Banner, Button, LoadingState, StateView } from '@/components/ui';
 import { useAuth } from '@/context/auth-context';
+import { useNetworkState } from '@/hooks/use-network-state';
 import { useProfile } from '@/hooks/use-profile';
 import { useNjoftimet } from '@/hooks/useNjoftimet';
 import { kohaRelativShqip } from '@/lib/njoftimet/koha-relativ';
@@ -31,6 +29,7 @@ export default function EkraniNjoftimet() {
   const { notifications, loading, error, refresh, markRead, markAllRead } = useNjoftimet();
   const [taniMs, setTaniMs] = useState(() => Date.now());
   const [markingAll, setMarkingAll] = useState(false);
+  const { isConnected, refresh: refreshNetwork } = useNetworkState();
 
   useEffect(() => {
     const id = setInterval(() => setTaniMs(Date.now()), 60_000);
@@ -59,34 +58,55 @@ export default function EkraniNjoftimet() {
     [isAuthenticated, markRead, role]
   );
 
+  const retry = () => {
+    void refreshNetwork();
+    void refresh();
+  };
+
   if (loading && notifications.length === 0) {
     return (
       <View style={[styles.centered, { backgroundColor: theme.background }]}>
-        <ActivityIndicator size="large" color={theme.primary} />
+        <LoadingState label="Po ngarkohen njoftimet…" />
       </View>
     );
   }
 
   if (error && notifications.length === 0) {
     return (
-      <View style={[styles.centered, { backgroundColor: theme.background, padding: spacing.md }]}>
-        <ErrorState message={error} onRetry={refresh} />
+      <View style={[styles.centered, { backgroundColor: theme.background }]}>
+        <StateView
+          illustration={isConnected ? 'gabim' : 'offline'}
+          title={isConnected ? 'Njoftimet nuk u ngarkuan' : 'Nuk ka internet'}
+          description={error}
+          action={{ label: 'Provo përsëri', onPress: retry }}
+        />
       </View>
     );
   }
 
   return (
     <View style={[styles.shell, { backgroundColor: theme.background, paddingBottom: insets.bottom }]}>
+      {!isConnected || error ? (
+        <View style={styles.bannerWrap}>
+          <Banner
+            variant={isConnected ? 'error' : 'warning'}
+            message={isConnected && error ? error : 'Nuk ka internet. Po shfaqen njoftimet e ngarkuara më parë.'}
+            actionLabel="Provo përsëri"
+            onAction={retry}
+          />
+        </View>
+      ) : null}
+
       {hasUnread ? (
-        <View style={[styles.markAllBar, { borderBottomColor: theme.border }]}>
+        <View style={styles.markAllBar}>
           <Button
             title="Shëno të gjitha si të lexuara"
-            variant="secondary"
+            icon="checkmark-done-outline"
+            variant="ghost"
+            size="sm"
             onPress={() => void handleMarkAll()}
             loading={markingAll}
             disabled={markingAll}
-            style={[styles.markAllButton, { backgroundColor: theme.surface }]}
-            textStyle={{ color: theme.primary, fontWeight: typography.weight.bold }}
           />
         </View>
       ) : null}
@@ -106,10 +126,11 @@ export default function EkraniNjoftimet() {
           />
         }
         ListEmptyComponent={
-          <GjendjaBosh
+          <StateView
             icon="notifications-off-outline"
             title="Nuk ke njoftime"
             description="Kur të ketë përditësime për porositë, do t’i shohësh këtu."
+            action={{ label: 'Kthehu', onPress: () => router.back() }}
           />
         }
         renderItem={({ item }) => (
@@ -144,15 +165,14 @@ function RreshtiNjoftimit({
       style={({ pressed }) => [
         styles.rresht,
         {
-          backgroundColor: palexuar ? theme.primarySurface : theme.background,
-          borderBottomColor: theme.border,
+          backgroundColor: palexuar ? theme.primarySurface : theme.surface,
         },
         pressed ? { opacity: 0.92 } : null,
       ]}
       accessibilityRole="button"
     >
-      <View style={[styles.ikonaKutia, { backgroundColor: theme.surface }]}>
-        <Ionicons name={ikona} size={22} color={theme.primary} />
+      <View style={[styles.ikonaKutia, { backgroundColor: palexuar ? theme.surface : theme.surfaceMuted }]}>
+        <Ionicons name={ikona} size={22} color={theme.primaryStrong} />
       </View>
       <View style={styles.permbajtja}>
         <View style={styles.rreshtTitull}>
@@ -167,7 +187,7 @@ function RreshtiNjoftimit({
             {item.title}
           </Text>
           {palexuar ? (
-            <View style={[styles.pika, { backgroundColor: theme.primary }]} />
+            <View style={[styles.pika, { backgroundColor: theme.primaryStrong }]} />
           ) : null}
         </View>
         <Text style={[styles.trup, { color: theme.textSecondary }]} numberOfLines={3}>
@@ -184,21 +204,16 @@ function RreshtiNjoftimit({
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  markAllBar: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  markAllButton: { minHeight: 40 },
-  listContent: { paddingBottom: spacing.lg },
+  bannerWrap: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
+  markAllBar: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
+  listContent: { padding: spacing.md, gap: spacing.sm },
   listBosh: { flexGrow: 1, justifyContent: 'center', padding: spacing.md },
   rresht: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    padding: spacing.md,
+    borderRadius: radius.large,
   },
   ikonaKutia: {
     width: 44,

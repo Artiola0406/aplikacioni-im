@@ -164,8 +164,8 @@ export default function KosovaMap({
     return (
       <View style={[styles.container, style]}>
         <ErrorState
-          title="Harta nuk është konfiguruar"
-          message="Mungon çelësi i Geoapify. Shto EXPO_PUBLIC_GEOAPIFY_API_KEY në .env.local."
+          title="Harta nuk u ngarkua"
+          message="Harta nuk është e disponueshme për momentin."
         />
       </View>
     );
