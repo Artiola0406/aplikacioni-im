@@ -3,9 +3,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import GjendjaGabim from '@/components/GjendjaGabim';
-import { Badge, Button, Card, EmptyState } from '@/components/ui';
-import { formatEuro } from '@/lib';
+import { Badge, Banner, Button, Card, EmptyState, OfflineBanner } from '@/components/ui';
 import { useAuth } from '@/context/auth-context';
+import { useNetworkState } from '@/hooks/use-network-state';
+import { formatEuro } from '@/lib';
 import {
   formatOrderCode,
   formatOrderDate,
@@ -29,6 +30,8 @@ export default function MyOrdersScreen() {
   const focusedRef = useRef(false);
   const requestIdRef = useRef(0);
   const ordersCountRef = useRef(0);
+  const ishteOfflineRef = useRef(false);
+  const { isConnected } = useNetworkState();
 
   useEffect(() => {
     ordersCountRef.current = orders.length;
@@ -77,6 +80,16 @@ export default function MyOrdersScreen() {
     }, [isAuthenticated, loadOrders])
   );
 
+  useEffect(() => {
+    if (!isConnected) {
+      ishteOfflineRef.current = true;
+      return;
+    }
+    if (!ishteOfflineRef.current) return;
+    ishteOfflineRef.current = false;
+    void loadOrders(false);
+  }, [isConnected, loadOrders]);
+
   const openOrder = useCallback((orderId: string) => {
     router.push(`/(tabs)/orders/${orderId}` as Href);
   }, []);
@@ -122,54 +135,61 @@ export default function MyOrdersScreen() {
             <Text style={{ color: theme.textSecondary }}>Po ngarkohen porositë...</Text>
           </View>
         ) : error && orders.length === 0 ? (
-          <GjendjaGabim message={error} onRetry={() => void loadOrders(true)} />
+          <>
+            <OfflineBanner />
+            <GjendjaGabim message={error} onRetry={() => void loadOrders(true)} />
+          </>
         ) : (
-          <FlatList
-            style={styles.list}
-            data={orders}
-            keyExtractor={item => item.id}
-            refreshing={refreshing}
-            onRefresh={() => void loadOrders(false)}
-            ListEmptyComponent={
-              <EmptyState
-                icon="receipt-outline"
-                title="Nuk ke porosi ende"
-                description="Porositë e tua do të shfaqen këtu."
-              />
-            }
-            renderItem={({ item }) => (
-              <Pressable onPress={() => openOrder(item.id)}>
-                <Card style={styles.orderCard}>
-                  <View style={styles.row}>
-                    <Text style={[styles.orderCode, { color: theme.text }]}>
-                      {formatOrderCode(item.id)}
+          <>
+            <OfflineBanner />
+            {error && isConnected ? <Banner variant="error" message={error} /> : null}
+            <FlatList
+              style={styles.list}
+              data={orders}
+              keyExtractor={item => item.id}
+              refreshing={refreshing}
+              onRefresh={() => void loadOrders(false)}
+              ListEmptyComponent={
+                <EmptyState
+                  icon="receipt-outline"
+                  title="Nuk ke porosi ende"
+                  description="Porositë e tua do të shfaqen këtu."
+                />
+              }
+              renderItem={({ item }) => (
+                <Pressable onPress={() => openOrder(item.id)}>
+                  <Card style={styles.orderCard}>
+                    <View style={styles.row}>
+                      <Text style={[styles.orderCode, { color: theme.text }]}>
+                        {formatOrderCode(item.id)}
+                      </Text>
+                      <Badge
+                        label={getStatusLabel(item.status, item.fulfillment_type)}
+                        tone={getStatusBadgeTone(item.status)}
+                      />
+                    </View>
+                    <Text style={[styles.meta, { color: theme.textSecondary }]}>
+                      {formatOrderDate(item.created_at)}
                     </Text>
-                    <Badge
-                      label={getStatusLabel(item.status, item.fulfillment_type)}
-                      tone={getStatusBadgeTone(item.status)}
-                    />
-                  </View>
-                  <Text style={[styles.meta, { color: theme.textSecondary }]}>
-                    {formatOrderDate(item.created_at)}
-                  </Text>
-                  <Text style={[styles.meta, { color: theme.textSecondary }]}>
-                    {getFulfillmentLabel(item.fulfillment_type)}
-                  </Text>
-                  <Text style={[styles.total, { color: theme.text }]}>
-                    {formatEuro(item.total_cents)}
-                  </Text>
-                  {mundTeGjurmojePorosine(item) ? (
-                    <Button
-                      title="Gjurmo"
-                      variant="secondary"
-                      onPress={() => openTracking(item.id)}
-                      style={styles.trackBtn}
-                    />
-                  ) : null}
-                </Card>
-              </Pressable>
-            )}
-          />
+                    <Text style={[styles.meta, { color: theme.textSecondary }]}>
+                      {getFulfillmentLabel(item.fulfillment_type)}
+                    </Text>
+                    <Text style={[styles.total, { color: theme.text }]}>
+                      {formatEuro(item.total_cents)}
+                    </Text>
+                    {mundTeGjurmojePorosine(item) ? (
+                      <Button
+                        title="Gjurmo"
+                        variant="secondary"
+                        onPress={() => openTracking(item.id)}
+                        style={styles.trackBtn}
+                      />
+                    ) : null}
+                  </Card>
+                </Pressable>
+              )}
+            />
+          </>
         )}
       </View>
     </View>
