@@ -3,42 +3,45 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
+import KartaPorosisePritje from '@/components/KartaPorosisePritje';
 import { Card, OfflineBanner, Skeleton, StateView } from '@/components/ui';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { useRestorantin } from '@/hooks/use-restorantin';
+import { useFilloPergatitjen } from '@/hooks/useFilloPergatitjen';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
+import { getPendingOrders } from '@/lib/orders';
 import { getRestaurantSettings, setRestaurantOpen } from '@/lib/restaurant';
 import { supabase } from '@/lib/supabase';
 import { radius, spacing, typography, useTheme } from '@/theme';
+import type { OrderRow } from '@/types';
+
+const PENDING_PREVIEW_COUNT = 3;
 
 export default function AdminDashboardScreen() {
   const theme = useTheme();
   const { isConnected } = useNetworkState();
   const { patchSettings } = useRestorantin();
   const [counts, setCounts] = useState<{ products: number; pendingOrders: number } | null>(null);
+  const [pending, setPending] = useState<OrderRow[]>([]);
   const [isOpen, setIsOpen] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toggling, setToggling] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (showLoading: boolean) => {
+    if (showLoading) setLoading(true);
     setError(null);
 
     const [productsRes, pendingRes, settingsRes] = await Promise.all([
       supabase.from('products').select('*', { count: 'exact', head: true }),
-      supabase
-        .from('orders')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'pending'),
+      getPendingOrders(PENDING_PREVIEW_COUNT),
       getRestaurantSettings(),
     ]);
 
-    if (productsRes.error || pendingRes.error) {
-      const msg = shpjegoGabiminSupabase(
-        productsRes.error?.message ?? pendingRes.error?.message ?? ''
+    if (productsRes.error || !pendingRes.ok) {
+      setError(
+        !pendingRes.ok ? pendingRes.error : shpjegoGabiminSupabase(productsRes.error?.message ?? '')
       );
-      setError(msg);
       setCounts(null);
       setIsOpen(null);
       setLoading(false);
@@ -55,22 +58,27 @@ export default function AdminDashboardScreen() {
 
     setCounts({
       products: productsRes.count ?? 0,
-      pendingOrders: pendingRes.count ?? 0,
+      pendingOrders: pendingRes.total,
     });
+    setPending(pendingRes.orders);
     setIsOpen(settingsRes.settings.is_open);
     setLoading(false);
   }, []);
 
   const loadSafely = useCallback(
-    () => meMbrojtje(load, { onGabim: setError, onFund: () => setLoading(false) }),
+    (showLoading: boolean) =>
+      meMbrojtje(() => load(showLoading), { onGabim: setError, onFund: () => setLoading(false) }),
     [load]
   );
 
   useFocusEffect(
     useCallback(() => {
-      void loadSafely();
+      void loadSafely(true);
     }, [loadSafely])
   );
+
+  const reloadSilently = useCallback(() => void loadSafely(false), [loadSafely]);
+  const { startingId, startPreparing } = useFilloPergatitjen(reloadSilently);
 
   const applyOpenState = useCallback(
     async (open: boolean) => {
@@ -144,7 +152,7 @@ export default function AdminDashboardScreen() {
             illustration={isConnected ? 'gabim' : 'offline'}
             title={isConnected ? 'Paneli nuk u ngarkua' : 'Nuk ka internet'}
             description={error}
-            action={{ label: 'Provo përsëri', onPress: () => void loadSafely() }}
+            action={{ label: 'Provo përsëri', onPress: () => void loadSafely(true) }}
           />
         ) : (
           <>
@@ -184,6 +192,35 @@ export default function AdminDashboardScreen() {
                 </Pressable>
               ))}
             </View>
+
+            {pending.length > 0 ? (
+              <>
+                <View style={styles.sectionHeader}>
+                  <Text
+                    accessibilityRole="header"
+                    style={[styles.sectionTitle, { color: theme.text }]}
+                  >
+                    Kërkojnë veprim
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.navigate('/(admin)/(panel)/orders')}
+                    style={styles.allButton}
+                  >
+                    <Text style={[styles.allLabel, { color: theme.primaryStrong }]}>Të gjitha</Text>
+                  </Pressable>
+                </View>
+                {pending.map(order => (
+                  <KartaPorosisePritje
+                    key={order.id}
+                    order={order}
+                    startingId={startingId}
+                    offline={!isConnected}
+                    onStart={orderId => void startPreparing(orderId)}
+                  />
+                ))}
+              </>
+            ) : null}
           </>
         )}
       </ScrollView>
@@ -206,4 +243,8 @@ const styles = StyleSheet.create({
   statCard: { flexGrow: 1, gap: spacing.xs },
   cardValue: { fontSize: typography.size.title, fontWeight: typography.weight.extraBold },
   cardLabel: { fontSize: typography.size.small },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  sectionTitle: { flex: 1, fontSize: typography.size.subtitle, fontWeight: typography.weight.extraBold },
+  allButton: { minHeight: 44, justifyContent: 'center' },
+  allLabel: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
 });

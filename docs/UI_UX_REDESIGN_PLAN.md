@@ -485,7 +485,7 @@ Seksionet 0–13 e përshkruajnë planin siç u shkrua para zbatimit.
 | 1–7 | të bashkuara në `master` |
 | 8 | gjendjet e hapjes (G7, G8), «Zvogëlo lëvizjen», shkallëzimi i butonit, rolet për lexuesin e ekranit, prekjet 44 px, kontrasti i ziles |
 
-**Ndryshimet e seksionit 6:** F1–F5 dhe F8 u zbatuan. F6 dhe F7 nuk u zbatuan, sepse nuk u pranuan.
+**Ndryshimet e seksionit 6:** F1–F8 u pranuan dhe u zbatuan. F6 dhe F7 u shtuan më 26 dhjetor, pas fazave 1–8, dhe ende nuk janë provuar në telefon.
 
 **Ende e paverifikuar** (kriteret 1, 2 dhe 5 të seksionit 11):
 

@@ -4,6 +4,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
+import KartaPorosisePritje from '@/components/KartaPorosisePritje';
 import {
   Badge,
   Banner,
@@ -13,6 +14,7 @@ import {
   StateView,
 } from '@/components/ui';
 import { useNetworkState } from '@/hooks/use-network-state';
+import { useFilloPergatitjen } from '@/hooks/useFilloPergatitjen';
 import { formatEuro } from '@/lib';
 import {
   formatOrderCode,
@@ -127,6 +129,19 @@ export default function AdminOrdersScreen() {
     [orders, tab]
   );
 
+  const tabOptions = useMemo(
+    () =>
+      TABS.map(option => {
+        if (option.value === 'completed') return option;
+        const count = orders.filter(order => matchesTab(order, option.value)).length;
+        return count > 0 ? { value: option.value, label: `${option.label} (${count})` } : option;
+      }),
+    [orders]
+  );
+
+  const reloadSilently = useCallback(() => void loadOrders(false), [loadOrders]);
+  const { startingId, startPreparing } = useFilloPergatitjen(reloadSilently);
+
   useFocusEffect(
     useCallback(() => {
       focusedRef.current = true;
@@ -182,7 +197,7 @@ export default function AdminOrdersScreen() {
     <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <View style={styles.container}>
         <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>Porositë</Text>
-        <SegmentedControl options={TABS} value={tab} onChange={setTab} />
+        <SegmentedControl options={tabOptions} value={tab} onChange={setTab} />
 
         {loading && orders.length === 0 ? (
           <View style={styles.skeletons} accessibilityLabel="Po ngarkohen porositë…">
@@ -228,6 +243,16 @@ export default function AdminOrdersScreen() {
               }
               renderItem={({ item }) => {
                 const fulfillmentType = item.fulfillment_type ?? 'delivery';
+                if (item.status === 'pending') {
+                  return (
+                    <KartaPorosisePritje
+                      order={item}
+                      startingId={startingId}
+                      offline={!isConnected}
+                      onStart={orderId => void startPreparing(orderId)}
+                    />
+                  );
+                }
                 return (
                   <Pressable
                     accessibilityRole="button"
@@ -248,12 +273,10 @@ export default function AdminOrdersScreen() {
                         <Text style={[styles.meta, { color: theme.textSecondary }]}>
                           {getFulfillmentLabel(fulfillmentType)} · {formatOrderDate(item.created_at)}
                         </Text>
-                        {tab !== 'pending' ? (
-                          <Badge
-                            label={getStatusLabel(item.status, fulfillmentType)}
-                            tone={getStatusBadgeTone(item.status)}
-                          />
-                        ) : null}
+                        <Badge
+                          label={getStatusLabel(item.status, fulfillmentType)}
+                          tone={getStatusBadgeTone(item.status)}
+                        />
                       </View>
                     </Card>
                   </Pressable>
