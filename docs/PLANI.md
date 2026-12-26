@@ -2,7 +2,7 @@
 
 **Statusi:** i aprovuar nga Artiola
 
-Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendja e 23 dhjetorit, 13:10), auditimi i kodit dhe provat e ekipit te [testimi.md](testimi.md).
+Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendja e 23 dhjetorit, 13:10), auditimi i kodit dhe provat e ekipit te [testuesit.md](testuesit.md).
 
 ## Përmbledhja
 
@@ -200,7 +200,7 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Përshkrimi:** një restorant pranon ta provojë panelin një javë rresht, me menynë dhe të dhënat që jep vetë. Shënohen porositë, anulimet dhe vështirësitë.
 - **Përgjegjësi:** Artiola
 - **Profesori:** T3, R4 · **Madhësia:** L (3) · **Varësitë:** kontakti: asnjë; prova: A9 (RC), E8
-- **Skedarët:** asnjë kod; rezultatet ia jep Enisit për `docs/testimi.md`
+- **Skedarët:** asnjë kod; rezultatet ia jep Enisit për `docs/testuesit.md`
 - **Pranimi:** numri real i porosive, edhe nëse është i vogël; leje me shkrim për emrin dhe menynë.
 - **Testimi:** vizitë në restorant ditën e parë.
 - **Rreziku:** nëse askush nuk pranon ose nuk mbetet një javë para ngrirjes, bëhet një provë e shkurtër në një lokal dhe shkruhet qartë që nuk ishte një javë.
@@ -309,15 +309,15 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Si u testua:** `typecheck`, `lint` pa paralajmërime, `npm test` 80/80 dhe `expo-doctor` 20/20 (25 dhjetor); CI kalon pa sekrete. Dështimi me gabim të qëllimshëm u provua vetëm lokalisht (`npm test`), jo me Pull Request në CI
 
 ### E5: Ditari i 5 përdoruesve
-- [ ] **E kryer**
-- **Përshkrimi:** tabela e ditarit, udhëzimi për testuesin dhe 3 testues të Enisit. Mbledh gjetjet e Artiolës, të ekipit tjetër dhe të restorantit.
+- [x] **E kryer**
+- **Përshkrimi:** tabela e ditarit, udhëzimi për testuesin dhe 3 testues të Enisit. Mbledh gjetjet e Artiolës dhe të ekipit tjetër; gjetjet e restorantit nuk kërkohen.
 - **Përgjegjësi:** Enisi · **Issue:** [#46](https://github.com/Artiola0406/aplikacioni-im/issues/46)
 - **Profesori:** K2, H3, T3 · **Madhësia:** M (2) · **Varësitë:** A9 (RC)
-- **Skedarët:** `docs/testimi.md`
+- **Skedarët:** `docs/testuesit.md`, `docs/udhezuesi-i-testuesve.md`
 - **Pranimi:** 5 njerëz jashtë ekipit; data, telefoni, detyra, gjetja, rëndësia dhe commit-i. Vetëm inicialet, pa numra telefoni.
 - **Testimi:** secili testues e kryen listën e seksionit 7 pa ndihmë.
-- **Commit/PR:** —
-- **Si u testua:** —
+- **Commit/PR:** PR #73, #75, #76
+- **Si u testua:** 7 testues jashtë ekipit (5 klientë, 2 korrierë), të gjetur nga Artiola dhe Enisi; secili testoi pa ndihmë (User 1–5 nga 16 dhjetori, User 6 dhe 7 më 26 dhjetor).
 
 ### E6: Materialet e dyqanit
 - [ ] **E kryer**
@@ -390,7 +390,7 @@ Madhësia: S = 1 pikë, M = 2 pikë, L = 3 pikë.
 | Harta, lokacioni, njoftimet, fotot, 5 ekranet e E3 | Enisi | |
 | `package.json` | Enisi (E4) | A11 nis pas bashkimit të E4 |
 | `README.md` | Enisi (E7, E10) | Artiola ndryshon vetëm linkun e APK-së, me marrëveshje |
-| `docs/testimi.md` | Enisi | Artiola ia dërgon rezultatet |
+| `docs/testuesit.md` | Enisi | Artiola ia dërgon rezultatet |
 | `AGENTS.md`, `CLAUDE.md`, `docs/PLANI.md` | Artiola | |
 
 Një degë dhe një Pull Request për detyrë; `git pull` para çdo detyre.
@@ -426,16 +426,16 @@ Për çdo RC dhe për secilin nga 5 përdoruesit:
 | Pika | Detyrat | Gjendja sot |
 |---|---|---|
 | K1 | A2, A3, A6, A9, A15, A16, A17, E1, E2, E8 | Pjesërisht: APK punon; mungon telefoni i ekipit tjetër |
-| K2 | A13, E5, E9 | Mungon |
+| K2 | A13, E5, E9 | Pjesërisht: testimi me përdorues u krye |
 | K3 | A1, A2, A4, A16, A17, E1, E3 | Pjesërisht: pa internet u provua; mungojnë leja dhe fushat bosh |
 | K4 | A5, A8, A10, E6, E7 | Pjesërisht: privatësia dhe ikona |
 | K5 | A7, A11, A14, E4, E7, E10 | Pjesërisht: README |
 | H1 | — | **Kryer:** repo-ja është publike |
 | H2 | A9 | **Kryer** për beta-n, sipas provës së ekipit; përsëritet për finalen |
-| H3 | A13, E5, E7 | Privatësia kryer; mungojnë përdoruesit |
+| H3 | A13, E5, E7 | Privatësia dhe testimi me përdorues u kryen |
 | T1 | E7 | **Kryer:** hapet pa llogari |
 | T2 | A9 | **Kryer** nga ekipi; përsëritet me restorantin |
-| T3 | A12, E5, E8 | Mungon |
+| T3 | A12, E5, E8 | Pjesërisht: E5 u krye |
 | R1 | A2, A3, A4, E3 | Rrjedha u provua; mbeten rregullimet |
 | R2 | A15, E1, E2 | Push-i nuk vjen jashtë aplikacionit; mbeten edhe harta dhe kujtesat |
 | R3 | A2, A5, A7, A10, E7 | Pjesërisht |
