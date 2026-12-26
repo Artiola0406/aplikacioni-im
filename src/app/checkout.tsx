@@ -7,7 +7,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,8 +15,7 @@ import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import { useAuth } from '@/context/auth-context';
 import { useProfile } from '@/hooks/use-profile';
 import { useCart } from '@/context/cart-context';
-import GjendjaBosh from '@/components/GjendjaBosh';
-import Banner from '@/components/ui/Banner';
+import { Banner, Button, Input, SegmentedControl, StateView } from '@/components/ui';
 import { MINIMUM_ORDER_CENTS, RESTAURANT } from '@/config/restaurant';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { useRestorantin } from '@/hooks/use-restorantin';
@@ -49,8 +47,11 @@ import {
   lexoTentativen,
   ruajTentativen,
 } from '@/lib/tentativa-porosise';
-import { radius, spacing, useTheme } from '@/theme';
+import { radius, shadows, spacing, typography, useTheme } from '@/theme';
 import { effectivePriceCents, type FulfillmentType } from '@/types';
+
+const MESAZH_REZULTAT_I_PANJOHUR =
+  'Lidhja u ndërpre dhe nuk dihet nëse porosia arriti. Provo përsëri: porosia nuk do të dyfishohet.';
 
 type CheckoutField = 'name' | 'phone';
 
@@ -117,11 +118,30 @@ function friendlyOrderError(message: string): string {
   return 'Porosia nuk u dërgua për shkak të një gabimi të panjohur. Provo përsëri.';
 }
 
+type StepProps = {
+  number: number;
+  title: string;
+};
+
+function StepTitle({ number, title }: StepProps) {
+  const theme = useTheme();
+  return (
+    <View style={styles.step}>
+      <View style={[styles.stepNumber, { backgroundColor: theme.text }]}>
+        <Text style={[styles.stepNumberText, { color: theme.background }]}>{number}</Text>
+      </View>
+      <Text accessibilityRole="header" style={[styles.stepTitle, { color: theme.text }]}>
+        {title}
+      </Text>
+    </View>
+  );
+}
+
 export default function CheckoutScreen() {
   const { isAuthenticated, loading: authLoading, user } = useAuth();
   const { profile, loading: profileLoading, refresh: refreshProfile, patchProfile } = useProfile();
   const { items, clearCart, syncProducts, subtotalCents, isHydrated } = useCart();
-  const { isConnected } = useNetworkState();
+  const { isConnected, refresh: refreshNetwork } = useNetworkState();
   const restaurant = useRestorantin();
   const { refreshSilently: refreshRestaurant } = restaurant;
   const theme = useTheme();
@@ -343,9 +363,7 @@ export default function CheckoutScreen() {
 
       if (!result.ok) {
         if (result.uncertain) {
-          setFormError(
-            'Lidhja u ndërpre dhe nuk dihet nëse porosia arriti. Provo përsëri: porosia nuk do të dyfishohet.'
-          );
+          setFormError(MESAZH_REZULTAT_I_PANJOHUR);
           return;
         }
         await ruajTentativen(user.id, { ...attempt, pezull: false });
@@ -418,11 +436,15 @@ export default function CheckoutScreen() {
     return <Redirect href={{ pathname: '/login', params: { redirect: '/checkout' } }} />;
   }
 
+  const uncertain = formError === MESAZH_REZULTAT_I_PANJOHUR;
+  const productCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const backToCart = () => router.navigate('/(tabs)/cart');
+  const cardStyle = [styles.card, shadows.small, { backgroundColor: theme.surface }];
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <EkraniMeTastiere
         style={styles.container}
-        extraBottomInset={items.length > 0 ? 88 : 0}
         contentContainerStyle={styles.content}
         header={
           <View style={styles.header}>
@@ -430,317 +452,272 @@ export default function CheckoutScreen() {
               accessibilityRole="button"
               accessibilityLabel="Kthehu"
               onPress={() => router.back()}
-              style={[styles.backButton, { backgroundColor: theme.surface }]}
+              style={[styles.backButton, shadows.small, { backgroundColor: theme.surface }]}
             >
-              <Ionicons name="arrow-back" size={22} color={theme.text} />
+              <Ionicons name="chevron-back" size={24} color={theme.text} />
             </Pressable>
-            <Text style={[styles.title, { color: theme.text }]}>Përfundo porosinë</Text>
+            <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
+              Përfundo porosinë
+            </Text>
             <View style={styles.headerSpacer} />
           </View>
         }
         footer={
           items.length > 0 ? (
-            <View
-              style={[
-                styles.bottomBar,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
-              <Pressable
-                accessibilityRole="button"
+            <View style={[styles.bottomBar, shadows.medium, { backgroundColor: theme.surface }]}>
+              {/* Gabimi qëndron te butoni, që të shihet kudo që të jetë lista. */}
+              {formError ? (
+                <Banner
+                  variant="error"
+                  title={uncertain ? 'Nuk e dimë nëse porosia arriti' : undefined}
+                  message={formError}
+                  actionLabel={uncertain ? 'Shiko porositë e mia' : undefined}
+                  onAction={uncertain ? () => router.navigate('/(tabs)/orders') : undefined}
+                />
+              ) : null}
+              <View style={styles.footerRow}>
+                <Text style={[styles.footerInfo, { color: theme.textSecondary }]}>
+                  {productCount === 1 ? '1 produkt' : `${productCount} produkte`}
+                  {fulfillmentType === 'delivery' ? ' · Dërgesa falas' : ' · Marrje në lokal'}
+                </Text>
+                <Text style={[styles.footerTotal, { color: theme.text }]}>{formatEuro(totalCents)}</Text>
+              </View>
+              <Button
+                title={submitting ? 'Duke dërguar…' : uncertain ? 'Provo përsëri' : 'Konfirmo porosinë'}
                 onPress={handleSubmit}
                 disabled={!canSubmit}
-                style={[
-                  styles.confirmButton,
-                  { backgroundColor: theme.primary },
-                  !canSubmit && styles.confirmButtonDisabled,
-                ]}
-              >
-                {submitting ? (
-                  <ActivityIndicator size="small" color={theme.onPrimary} />
-                ) : null}
-                <Text style={[styles.confirmText, { color: theme.onPrimary }]}>
-                  {submitting ? 'Duke dërguar…' : `Konfirmo porosinë · ${formatEuro(totalCents)}`}
-                </Text>
-              </Pressable>
+                loading={submitting}
+              />
             </View>
           ) : null
         }
       >
-          {!isConnected ? (
-            <Banner
-              message="Nuk ka lidhje me internetin. Lidhu me internetin për të bërë porosinë."
-            />
-          ) : null}
-          {isClosed ? <Banner message="Restoranti është mbyllur." /> : null}
-          {restaurant.error && !restaurant.settings ? (
-            <View>
-              <Banner message="Nuk mund të kontrollohet gjendja e restorantit. Provo përsëri." />
-              <Pressable onPress={restaurant.refetch} style={styles.retryButton}>
-                <Text style={[styles.retryText, { color: theme.primary }]}>Provo përsëri</Text>
-              </Pressable>
-            </View>
-          ) : null}
-          {profileNotice ? <Banner message={profileNotice} variant="info" /> : null}
-          {items.length > 0 && subtotalCents < MINIMUM_ORDER_CENTS ? (
-            <Banner
-              message={`Porosia minimale është ${formatEuro(MINIMUM_ORDER_CENTS)}.`}
-            />
-          ) : null}
-          {unavailableItems.length > 0 ? (
-            <Banner
-              message="Një produkt në shportë nuk është më i disponueshëm. Hiqe nga shporta dhe provo përsëri."
-            />
-          ) : null}
+        {!isConnected ? (
+          <Banner
+            variant="warning"
+            title="Nuk ka internet"
+            message="Lidhu me internetin për të bërë porosinë."
+            actionLabel="Provo përsëri"
+            onAction={() => void refreshNetwork()}
+          />
+        ) : null}
+        {isClosed ? (
+          <Banner
+            variant="warning"
+            message="Restoranti është mbyllur."
+            actionLabel="Kthehu te shporta"
+            onAction={backToCart}
+          />
+        ) : null}
+        {restaurant.error && !restaurant.settings ? (
+          <Banner
+            variant="error"
+            message="Nuk mund të kontrollohet gjendja e restorantit."
+            actionLabel="Provo përsëri"
+            onAction={restaurant.refetch}
+          />
+        ) : null}
+        {profileNotice ? <Banner message={profileNotice} variant="info" /> : null}
+        {items.length > 0 && subtotalCents < MINIMUM_ORDER_CENTS ? (
+          <Banner
+            variant="warning"
+            message={`Porosia minimale është ${formatEuro(MINIMUM_ORDER_CENTS)}.`}
+            actionLabel="Kthehu te shporta"
+            onAction={backToCart}
+          />
+        ) : null}
+        {unavailableItems.length > 0 ? (
+          <Banner
+            variant="error"
+            message="Një produkt në shportë nuk është më i disponueshëm. Hiqe nga shporta dhe provo përsëri."
+            actionLabel="Kthehu te shporta"
+            onAction={backToCart}
+          />
+        ) : null}
+        {priceNotice ? <Banner message={priceNotice} variant="warning" /> : null}
 
-          {items.length === 0 ? (
-            <GjendjaBosh
-              title="Shporta është bosh"
-              description="Shto produkte për të vazhduar me porosinë."
-              buttonText="Shiko menynë"
-              onPress={() => router.replace('/(tabs)/home')}
+        {items.length === 0 ? (
+          <StateView
+            illustration="pa-oferta"
+            title="Shporta është bosh"
+            description="Shto produkte për të vazhduar me porosinë."
+            action={{ label: 'Shko te menyja', onPress: () => router.replace('/(tabs)/home') }}
+          />
+        ) : (
+          <>
+            <SegmentedControl
+              options={[
+                { value: 'delivery', label: 'Dërgesë', icon: 'bicycle-outline' },
+                { value: 'pickup', label: 'Marrje në lokal', icon: 'storefront-outline' },
+              ]}
+              value={fulfillmentType}
+              onChange={type => {
+                setFulfillmentType(type);
+                setFormError(null);
+              }}
             />
-          ) : (
-            <>
-              <View style={[styles.sectionCard, { backgroundColor: theme.surface }]}>
-                <Text style={[styles.sectionTitle, { color: theme.text }]}>Marrja e porosisë</Text>
-                <View style={styles.fulfillmentOptions}>
-                  {([
-                    ['delivery', 'Dërgesë'],
-                    ['pickup', 'Marrje në lokal'],
-                  ] as const).map(([type, label]) => {
-                    const selected = fulfillmentType === type;
-                    return (
-                      <Pressable
-                        key={type}
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: selected }}
-                        onPress={() => {
-                          setFulfillmentType(type);
-                          setFormError(null);
-                        }}
-                        style={[
-                          styles.fulfillmentOption,
-                          {
-                            backgroundColor: selected ? theme.primarySurface : theme.surfaceMuted,
-                            borderColor: selected ? theme.primary : theme.border,
-                          },
-                        ]}
-                      >
-                        <Ionicons
-                          name={selected ? 'radio-button-on' : 'radio-button-off'}
-                          size={20}
-                          color={selected ? theme.primary : theme.textSecondary}
-                        />
-                        <Text style={[styles.fulfillmentText, { color: theme.text }]}>
-                          {label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
 
-              {fulfillmentType === 'pickup' && restaurant.settings ? (
-                <View style={[styles.sectionCard, { backgroundColor: theme.surface }]}>
-                  <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                    Marrja në lokal
-                  </Text>
-                  <Text style={[styles.pickupLine, { color: theme.text }]}>
-                    {restaurant.settings.name}
-                  </Text>
-                  {restaurant.settings.address?.trim() ? (
-                    <Text style={[styles.pickupLine, { color: theme.textSecondary }]}>
-                      {restaurant.settings.address.trim()}
-                    </Text>
-                  ) : null}
-                  {restaurant.settings.phone?.trim() ? (
-                    <Text style={[styles.pickupLine, { color: theme.textSecondary }]}>
-                      Tel: {restaurant.settings.phone.trim()}
-                    </Text>
-                  ) : null}
-                  {restaurant.settings.hours_text?.trim() ? (
-                    <Text style={[styles.pickupLine, { color: theme.textSecondary }]}>
-                      Orari: {restaurant.settings.hours_text.trim()}
-                    </Text>
-                  ) : null}
-                </View>
-              ) : null}
-
-              <View style={[styles.sectionCard, { backgroundColor: theme.surface }]}>
-                <Text style={[styles.sectionTitle, { color: theme.text }]}>Pagesa</Text>
-                <View
+            <StepTitle number={1} title={fulfillmentType === 'delivery' ? 'Ku ta sjellim?' : 'Ku ta marrësh?'} />
+            {fulfillmentType === 'delivery' ? (
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    deliverySelection
+                      ? `Ndrysho adresën e dërgesës: ${deliverySelection.address}`
+                      : 'Zgjidh adresën në hartë'
+                  }
+                  onPress={openLocationPicker}
                   style={[
-                    styles.paymentOption,
-                    { backgroundColor: theme.surfaceMuted, borderColor: theme.border },
+                    cardStyle,
+                    styles.row,
+                    { borderColor: deliveryError ? theme.error : theme.surface },
                   ]}
                 >
-                  <Ionicons name="cash-outline" size={22} color={theme.primary} />
-                  <Text style={[styles.paymentText, { color: theme.text }]}>
-                    Para në dorë
-                  </Text>
-                </View>
-              </View>
-
-              <View style={[styles.sectionCard, { backgroundColor: theme.surface }]}>
-                <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                  Të dhënat e klientit
-                </Text>
-                <View style={styles.inputGroup}>
-                  <TextInput
-                    accessibilityLabel="Emri i plotë"
-                    value={name}
-                    onChangeText={value => {
-                      setFieldOverrides(current => ({ ...current, name: value }));
-                      setFormError(null);
-                    }}
-                    onBlur={() => markTouched('name')}
-                    placeholder="Emri i plotë"
-                    maxLength={MAX_CUSTOMER_NAME_LENGTH}
-                    placeholderTextColor={theme.textSecondary}
-                    style={[
-                      styles.input,
-                      { backgroundColor: theme.surfaceMuted, color: theme.text, borderColor: theme.border },
-                    ]}
-                    returnKeyType="next"
-                  />
-                  {nameError ? <Text style={[styles.fieldError, { color: theme.error }]}>{nameError}</Text> : null}
-
-                  <TextInput
-                    accessibilityLabel="Telefoni"
-                    value={phone}
-                    onChangeText={value => {
-                      setFieldOverrides(current => ({
-                        ...current,
-                        phone: pastroNumrinTelefonit(value),
-                      }));
-                      setFormError(null);
-                    }}
-                    onBlur={() => markTouched('phone')}
-                    placeholder="Telefoni"
-                    placeholderTextColor={theme.textSecondary}
-                    keyboardType="phone-pad"
-                    maxLength={9}
-                    style={[
-                      styles.input,
-                      { backgroundColor: theme.surfaceMuted, color: theme.text, borderColor: theme.border },
-                    ]}
-                    returnKeyType={fulfillmentType === 'delivery' ? 'next' : 'done'}
-                  />
-                  {phoneError ? <Text style={[styles.fieldError, { color: theme.error }]}>{phoneError}</Text> : null}
-
-                  {fulfillmentType === 'delivery' ? (
-                    <>
-                      <View
-                        style={[
-                          styles.deliveryCard,
-                          { backgroundColor: theme.surfaceMuted, borderColor: theme.border },
-                        ]}
-                      >
-                        <Text style={[styles.deliveryLabel, { color: theme.textSecondary }]}>
-                          Adresa e dërgesës
-                        </Text>
-                        {deliverySelection ? (
-                          <Text style={[styles.deliveryAddress, { color: theme.text }]}>
-                            {deliverySelection.address}
-                          </Text>
-                        ) : (
-                          <Text style={[styles.deliveryPlaceholder, { color: theme.textSecondary }]}>
-                            Nuk është zgjedhur ende lokacioni.
-                          </Text>
-                        )}
-                        <Pressable
-                          accessibilityRole="button"
-                          onPress={openLocationPicker}
-                          style={[styles.deliveryPickerBtn, { borderColor: theme.primary }]}
-                        >
-                          <Ionicons name="map-outline" size={18} color={theme.primary} />
-                          <Text style={[styles.deliveryPickerText, { color: theme.primary }]}>
-                            {deliverySelection ? 'Ndrysho lokacionin' : 'Zgjidh adresën në hartë'}
-                          </Text>
-                        </Pressable>
-                      </View>
-                      {deliveryError ? (
-                        <Text style={[styles.fieldError, { color: theme.error }]}>{deliveryError}</Text>
-                      ) : null}
-
-                      <Pressable
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: saveAddress }}
-                        onPress={() => setSaveAddress(current => !current)}
-                        style={styles.saveAddressOption}
-                        disabled={!deliverySelection}
-                      >
-                        <Ionicons
-                          name={saveAddress ? 'checkbox' : 'square-outline'}
-                          size={20}
-                          color={
-                            saveAddress && deliverySelection ? theme.primary : theme.textSecondary
-                          }
-                        />
-                        <Text style={[styles.saveAddressText, { color: theme.textSecondary }]}>
-                          Ruaj si adresë të profilit
-                        </Text>
-                      </Pressable>
-                    </>
-                  ) : null}
-
-                  <TextInput
-                    accessibilityLabel="Udhëzime shtesë"
-                    value={instructions}
-                    onChangeText={setInstructions}
-                    placeholder="Udhëzime shtesë (opsionale)"
-                    maxLength={MAX_INSTRUCTIONS_LENGTH}
-                    placeholderTextColor={theme.textSecondary}
-                    style={[
-                      styles.input,
-                      { backgroundColor: theme.surfaceMuted, color: theme.text, borderColor: theme.border },
-                    ]}
-                  />
-                </View>
-              </View>
-
-              <View style={[styles.sectionCard, { backgroundColor: theme.surface }]}>
-                <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                  Përmbledhja e porosisë
-                </Text>
-                {items.map(item => (
-                  <View key={item.id} style={styles.orderRow}>
-                    <View style={styles.orderDetails}>
-                      <Text style={[styles.orderLabel, { color: theme.text }]}>
-                        {item.name} × {item.quantity}
-                      </Text>
-                      {item.note?.trim() ? (
-                        <Text style={[styles.noteText, { color: theme.textSecondary }]}>
-                          Shënim: {item.note.trim()}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <Text style={[styles.orderValue, { color: theme.text }]}>
-                      {formatEuro(effectivePriceCents(item) * item.quantity)}
+                  <View style={[styles.pin, { backgroundColor: theme.primarySurface }]}>
+                    <Ionicons name="location" size={22} color={theme.primaryStrong} />
+                  </View>
+                  <View style={styles.rowText}>
+                    <Text style={[styles.rowTitle, { color: theme.text }]}>Adresa e dërgesës</Text>
+                    <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                      {deliverySelection ? deliverySelection.address : 'Nuk është zgjedhur ende.'}
                     </Text>
                   </View>
-                ))}
-                <View style={[styles.totalLine, { borderColor: theme.border }]}>
-                  <Text style={[styles.label, { color: theme.textSecondary }]}>Nëntotali</Text>
-                  <Text style={{ color: theme.text }}>{formatEuro(subtotalCents)}</Text>
-                </View>
-                <View style={styles.totalLine}>
-                  <Text style={[styles.label, { color: theme.textSecondary }]}>Dërgesa</Text>
-                  <Text style={{ color: theme.text }}>{formatDeliveryFee(deliveryFeeCents)}</Text>
-                </View>
-                <View style={[styles.totalLine, styles.totalLineStrong, { borderColor: theme.border }]}>
-                  <Text style={[styles.labelStrong, { color: theme.text }]}>Totali</Text>
-                  <Text style={[styles.totalStrong, { color: theme.text }]}>
-                    {formatEuro(totalCents)}
+                  <Text style={[styles.rowAction, { color: theme.primaryStrong }]}>
+                    {deliverySelection ? 'Ndrysho' : 'Zgjidh'}
+                  </Text>
+                </Pressable>
+                {deliveryError ? (
+                  <Text style={[styles.fieldError, { color: theme.error }]}>{deliveryError}</Text>
+                ) : null}
+
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: saveAddress, disabled: !deliverySelection }}
+                  onPress={() => setSaveAddress(current => !current)}
+                  style={styles.saveAddressOption}
+                  disabled={!deliverySelection}
+                >
+                  <Ionicons
+                    name={saveAddress ? 'checkbox' : 'square-outline'}
+                    size={22}
+                    color={saveAddress && deliverySelection ? theme.primaryStrong : theme.textSecondary}
+                  />
+                  <Text style={[styles.saveAddressText, { color: theme.textSecondary }]}>
+                    Ruaj si adresë të profilit
+                  </Text>
+                </Pressable>
+              </>
+            ) : restaurant.settings ? (
+              <View style={[cardStyle, styles.pickup]}>
+                <Text style={[styles.rowTitle, { color: theme.text }]}>{restaurant.settings.name}</Text>
+                {restaurant.settings.address?.trim() ? (
+                  <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                    {restaurant.settings.address.trim()}
+                  </Text>
+                ) : null}
+                {restaurant.settings.phone?.trim() ? (
+                  <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                    Tel: {restaurant.settings.phone.trim()}
+                  </Text>
+                ) : null}
+                {restaurant.settings.hours_text?.trim() ? (
+                  <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                    Orari: {restaurant.settings.hours_text.trim()}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+
+            <StepTitle number={2} title="Kontakti" />
+            <Input
+              label="Emri i plotë"
+              icon="person-outline"
+              value={name}
+              onChangeText={value => {
+                setFieldOverrides(current => ({ ...current, name: value }));
+                setFormError(null);
+              }}
+              onBlur={() => markTouched('name')}
+              maxLength={MAX_CUSTOMER_NAME_LENGTH}
+              returnKeyType="next"
+              error={nameError ?? undefined}
+            />
+            <Input
+              label="Telefoni"
+              icon="call-outline"
+              value={phone}
+              onChangeText={value => {
+                setFieldOverrides(current => ({
+                  ...current,
+                  phone: pastroNumrinTelefonit(value),
+                }));
+                setFormError(null);
+              }}
+              onBlur={() => markTouched('phone')}
+              placeholder="044123456"
+              keyboardType="phone-pad"
+              maxLength={9}
+              returnKeyType="done"
+              error={phoneError ?? undefined}
+            />
+
+            <StepTitle number={3} title="Pagesa" />
+            <View style={[cardStyle, styles.row, { borderColor: theme.surface }]}>
+              <Ionicons name="cash-outline" size={24} color={theme.success} />
+              <View style={styles.rowText}>
+                <Text style={[styles.rowTitle, { color: theme.text }]}>Para në dorë</Text>
+                <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                  Paguan kur e merr porosinë
+                </Text>
+              </View>
+              <Ionicons name="checkmark-circle" size={24} color={theme.success} />
+            </View>
+
+            <Input
+              label="Udhëzime shtesë (opsionale)"
+              icon="create-outline"
+              value={instructions}
+              onChangeText={setInstructions}
+              maxLength={MAX_INSTRUCTIONS_LENGTH}
+            />
+
+            <View style={[cardStyle, styles.summary]}>
+              <Text accessibilityRole="header" style={[styles.rowTitle, { color: theme.text }]}>
+                Përmbledhja e porosisë
+              </Text>
+              {items.map(item => (
+                <View key={item.id} style={styles.orderRow}>
+                  <View style={styles.rowText}>
+                    <Text style={[styles.orderLabel, { color: theme.text }]}>
+                      {item.name} × {item.quantity}
+                    </Text>
+                    {item.note?.trim() ? (
+                      <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                        Shënim: {item.note.trim()}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text style={[styles.orderValue, { color: theme.text }]}>
+                    {formatEuro(effectivePriceCents(item) * item.quantity)}
                   </Text>
                 </View>
+              ))}
+              <View style={[styles.orderRow, styles.totalLine, { borderColor: theme.border }]}>
+                <Text style={{ color: theme.textSecondary }}>Nëntotali</Text>
+                <Text style={{ color: theme.text }}>{formatEuro(subtotalCents)}</Text>
               </View>
-            </>
-          )}
-
-          {priceNotice ? <Banner message={priceNotice} variant="warning" /> : null}
-          {formError ? <Banner message={formError} /> : null}
+              <View style={styles.orderRow}>
+                <Text style={{ color: theme.textSecondary }}>Dërgesa</Text>
+                <Text style={{ color: theme.success }}>{formatDeliveryFee(deliveryFeeCents)}</Text>
+              </View>
+              <View style={[styles.orderRow, styles.totalLine, { borderColor: theme.border }]}>
+                <Text style={[styles.rowTitle, { color: theme.text }]}>Totali</Text>
+                <Text style={[styles.rowTitle, { color: theme.text }]}>{formatEuro(totalCents)}</Text>
+              </View>
+            </View>
+          </>
+        )}
       </EkraniMeTastiere>
     </SafeAreaView>
   );
@@ -756,100 +733,57 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: spacing.xs,
     paddingBottom: spacing.sm,
+    gap: spacing.sm,
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontSize: 20, fontWeight: '800', textAlign: 'center' },
-  headerSpacer: { width: 40 },
-  content: { padding: spacing.md, paddingBottom: 140 },
-  sectionCard: { borderRadius: radius.large, padding: spacing.md, marginBottom: spacing.md },
-  sectionTitle: { fontSize: 17, fontWeight: '800', marginBottom: spacing.md },
-  pickupLine: { fontSize: 15, lineHeight: 22, marginBottom: spacing.xs },
-  fulfillmentOptions: { flexDirection: 'row', gap: spacing.sm },
-  fulfillmentOption: {
-    flex: 1,
-    minHeight: 48,
-    borderWidth: 1,
-    borderRadius: radius.medium,
-    paddingHorizontal: spacing.sm,
-    flexDirection: 'row',
+  title: { flex: 1, fontSize: typography.size.subtitle, fontWeight: typography.weight.extraBold, textAlign: 'center' },
+  headerSpacer: { width: 44 },
+  content: { padding: spacing.md, paddingBottom: spacing.lg, gap: spacing.md },
+  step: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  stepNumber: {
+    minWidth: 28,
+    minHeight: 28,
+    borderRadius: radius.round,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs,
   },
-  fulfillmentText: { fontSize: 14, fontWeight: '700' },
-  paymentOption: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderRadius: radius.medium,
-    paddingHorizontal: spacing.md,
-    flexDirection: 'row',
+  stepNumberText: { fontSize: typography.size.small, fontWeight: typography.weight.bold },
+  stepTitle: { flex: 1, fontSize: typography.size.subtitle, fontWeight: typography.weight.extraBold },
+  card: { borderRadius: radius.large, padding: spacing.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1 },
+  rowText: { flex: 1, gap: spacing.xxs },
+  rowTitle: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
+  rowSubtitle: { fontSize: typography.size.small },
+  rowAction: { fontSize: typography.size.small, fontWeight: typography.weight.bold },
+  pin: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.round,
     alignItems: 'center',
-    gap: spacing.sm,
+    justifyContent: 'center',
   },
-  paymentText: { flex: 1, fontWeight: '700' },
-  inputGroup: { gap: spacing.sm },
-  input: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderRadius: radius.medium,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  fieldError: { marginTop: -spacing.xs, fontSize: 12 },
-  deliveryCard: {
-    borderWidth: 1,
-    borderRadius: radius.medium,
+  pickup: { gap: spacing.xs },
+  fieldError: { marginTop: -spacing.sm, fontSize: typography.size.caption },
+  saveAddressOption: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
+  saveAddressText: { flexShrink: 1, fontSize: typography.size.small },
+  summary: { gap: spacing.sm },
+  orderRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  orderLabel: { fontWeight: typography.weight.semibold },
+  orderValue: { fontWeight: typography.weight.bold },
+  totalLine: { borderTopWidth: 1, paddingTop: spacing.sm },
+  bottomBar: {
     padding: spacing.md,
     gap: spacing.sm,
+    borderTopLeftRadius: radius.large,
+    borderTopRightRadius: radius.large,
   },
-  deliveryLabel: { fontSize: 12, fontWeight: '600' },
-  deliveryAddress: { fontSize: 15, lineHeight: 22 },
-  deliveryPlaceholder: { fontSize: 14 },
-  deliveryPickerBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    minHeight: 44,
-    borderRadius: radius.medium,
-    borderWidth: 1,
-  },
-  deliveryPickerText: { fontWeight: '700', fontSize: 14 },
-  saveAddressOption: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
-  saveAddressText: { fontSize: 14 },
-  orderRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md, marginBottom: spacing.md },
-  orderDetails: { flex: 1 },
-  orderLabel: { fontWeight: '600' },
-  noteText: { marginTop: spacing.xs, fontSize: 13 },
-  orderValue: { fontWeight: '700' },
-  totalLine: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.md },
-  totalLineStrong: { borderTopWidth: 1, paddingTop: spacing.md },
-  label: {},
-  labelStrong: { fontWeight: '800' },
-  totalStrong: { fontWeight: '800' },
-  retryButton: { alignSelf: 'flex-start', marginTop: -spacing.md, marginBottom: spacing.lg },
-  retryText: { fontWeight: '700' },
-  bottomBar: {
-    borderTopWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-  },
-  confirmButton: {
-    minHeight: 52,
-    borderRadius: radius.round,
-    paddingHorizontal: spacing.md,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  confirmButtonDisabled: { opacity: 0.5 },
-  confirmText: { fontWeight: '800', textAlign: 'center', fontSize: 15 },
+  footerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  footerInfo: { flex: 1, fontSize: typography.size.small },
+  footerTotal: { fontSize: typography.size.subtitle, fontWeight: typography.weight.extraBold },
 });
