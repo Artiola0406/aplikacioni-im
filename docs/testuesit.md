@@ -10,12 +10,14 @@ Të shihet nëse njerëz që nuk kanë punuar në aplikacion mund ta instalojnë
 
 | Fusha | Vlera |
 |---|---|
-| Periudha e testimit | User 1–5: 16–23 dhjetor 2026; User 6: 26 dhjetor 2026; User 7: nuk është shënuar |
+| Periudha e testimit | User 1–5: 16–23 dhjetor 2026; User 6 dhe 7: 26 dhjetor 2026 |
 | Versioni i APK-së | User 1–5: versioni i parë, i papublikuar në GitHub (numri: nuk është shënuar); User 6 dhe 7: nuk është shënuar |
 | Shpërndarja | User 1–5: APK-ja iu dërgua 5 personave të njohur; User 6 dhe 7: nuk është shënuar |
 | Pajisjet | Telefona Samsung (Android) |
 | Modeli i telefonave | User 6: Samsung A53; User 7: Samsung Galaxy A06; User 1–5: nuk është shënuar |
 | Versioni i Android-it | nuk është shënuar |
+| Gjetja e testuesve | Testuesit i gjetëm bashkë Artiola dhe Enisi |
+| Ndihma gjatë testimit | Secili testues i kreu testimet pa ndihmë nga ne |
 | Llogaritë | User 1–5 krijuan llogari me email personal; User 6 u regjistrua (lloji i email-it nuk është shënuar) |
 
 ## Testuesit
@@ -76,7 +78,7 @@ Këto rezultate vlejnë vetëm për User 6. Sipas raportit, funksionuan:
 - Historiku i porosive
 - Ndryshimi i të dhënave të profilit
 
-### User 7 (korrier)
+### User 7 (korrier, 26 dhjetor 2026)
 
 - **Statusi i përgjithshëm:** funksional; nuk u hasën gabime teknike.
 - Llogaria e korrierit punon normalisht dhe të gjithë butonat e funksionet në faqe ekzekutohen siç duhet.
@@ -181,8 +183,43 @@ Rregullimet e G1 dhe G2 **nuk janë ritestuar nga përdoruesit**.
 
 - Testimi i rolit Administrator nga këta persona nuk është raportuar.
 - Rezultati i çdo funksionaliteti për secilin nga User 1–5 veç e veç.
-- Data e testimit për secilin nga User 1–5.
+- Data e saktë brenda periudhës 16–23 dhjetor për secilin nga User 1–5.
 - Numri i versionit dhe commit-i i APK-së.
 - Modeli i telefonave të User 1–5 dhe versioni i Android-it për të gjithë.
 - Komentet dhe vlerësimet e testuesve.
 - Testimi në iPhone nga persona jashtë ekipit.
+
+## Provat e ekipit
+
+Provat e bëra nga vetë ekipi në telefon, veçmas nga testuesit jashtë ekipit.
+
+### 24 dhjetor 2026 — APK `v1.0.0-beta.1`
+
+- Kodi: commit `cd57df9`
+- Build: EAS, profili `preview` (Android)
+- Provoi: ekipi
+
+| # | Prova | Hapat | Rezultati |
+|---|---|---|---|
+| 1 | Njoftimet push | Klienti lejon njoftimet, bën porosi dhe mbyll ekranin; admini shtyp «Fillo përgatitjen» | Kaloi: njoftimi erdhi menjëherë |
+| 2 | Ndërrimi i llogarisë | Dalje dhe hyrje me llogari tjetër në të njëjtin telefon | Kaloi: njoftimet e llogarisë së parë nuk vijnë më në atë telefon |
+| 3 | Porosia e plotë | Klienti porosit, admini e përgatit, korrieri e merr, niset dhe e dorëzon | Kaloi |
+
+#### Sjellja pa internet
+
+Aplikacioni nuk u rrëzua. U vërejt:
+
+- **Profili i pangarkuar:** del «Profili nuk u lexua» me mesazhin për internetin dhe butonin «Provo përsëri». Nuk ka ridrejtim automatik, që të mos hapet paneli i gabuar.
+- **Profili i ngarkuar:** aplikacioni hapet dhe lart del njoftimi «Pa lidhje interneti».
+- **Butonat «+» dhe të porosive:** janë të çaktivizuar.
+- **Veprimet e tjera:** del një mesazh gabimi për internetin me butonin «Provo përsëri».
+
+### Për t'u rregulluar më vonë
+
+- [ ] Sjellja pa internet: të rishikohet përvoja e përshkruar më sipër (mesazhet dhe butonat e çaktivizuar).
+
+### Ende pa u provuar
+
+- [ ] Leja e lokacionit e refuzuar
+- [ ] Fusha bosh ose të gabuara në checkout
+- [ ] Instalimi në telefonin e një ekipi tjetër
