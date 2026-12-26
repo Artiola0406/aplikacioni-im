@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
-import ButoniDil from '@/auth/ButoniDil';
 import { useSesioni } from '@/auth/sesioni';
 import {
   Badge,
@@ -164,16 +163,6 @@ export default function CourierPanelScreen() {
         Merr porosi të reja ose vazhdo dërgesën aktive. Adresa dhe telefoni shfaqen vetëm për porositë
         e marra.
       </Text>
-      <Pressable
-        onPress={() => router.push('/(courier)/profile' as Href)}
-        style={[styles.profileLink, { backgroundColor: theme.surface }]}
-        accessibilityRole="button"
-      >
-        <Text style={[styles.profileLinkText, { color: theme.primary }]}>
-          Profili dhe njoftimet
-        </Text>
-      </Pressable>
-      <ButoniDil confirm style={styles.logoutBtn} />
     </Card>
   );
 
@@ -344,15 +333,6 @@ const styles = StyleSheet.create({
     fontWeight: typography.weight.bold,
   },
   heroSubtitle: { fontSize: typography.size.small, lineHeight: 20 },
-  profileLink: {
-    marginTop: spacing.sm,
-    alignSelf: 'flex-start',
-    borderRadius: radius.medium,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-  },
-  profileLinkText: { fontWeight: typography.weight.bold, fontSize: typography.size.small },
-  logoutBtn: { marginTop: spacing.sm, alignSelf: 'flex-start' },
   tabRow: {
     flexDirection: 'row',
     borderRadius: radius.medium,

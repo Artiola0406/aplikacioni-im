@@ -175,7 +175,7 @@ Harta përditësohet vetëm kur korrieri e mban aplikacionin të hapur. Kur ai k
 3. Prisni derisa administratori t'ju bëjë korrier («Bëje korrier»).
 4. Dilni nga llogaria («Profili» → «Dil nga llogaria») dhe hyni përsëri.
 
-**Çfarë duhet të ndodhë:** hapet paneli i korrierit «Dërgesat».
+**Çfarë duhet të ndodhë:** hapet paneli i korrierit me dy skeda poshtë: «Porositë» (lista dhe menaxhimi i dërgesave) dhe «Profili» (të dhënat, njoftimet, «Dil» dhe «Fshi llogarinë»).
 
 ### Dërgesa
 
@@ -250,3 +250,4 @@ Para se ta dërgoni pamjen e ekranit, mbuloni emrin, email-in, numrin e telefoni
 - [ ] E nisa dërgesën dhe lejova lokacionin
 - [ ] Hapa Google Maps dhe u ktheva te aplikacioni
 - [ ] E shënova porosinë si të dorëzuar
+- [ ] Hapa skedën «Profili» dhe kontrollova të dhënat e mia
