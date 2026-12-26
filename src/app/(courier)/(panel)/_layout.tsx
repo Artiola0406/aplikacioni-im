@@ -1,21 +1,43 @@
-import { Stack } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { Tabs } from 'expo-router';
 
-import { useCompactChrome } from '@/navigation/useCompactChrome';
-import { useTheme } from '@/theme';
+import { TAB_BAR_ICON_SIZE, useCompactChrome } from '@/navigation/useCompactChrome';
 
 export default function CourierPanelLayout() {
-  const theme = useTheme();
-  const { stackBrandHeaderOptions } = useCompactChrome();
+  const { tabScreenOptions, theme } = useCompactChrome();
 
   return (
-    <Stack
-      screenOptions={{
-        ...stackBrandHeaderOptions,
-        headerStyle: { backgroundColor: theme.background },
-        headerTintColor: theme.text,
-      }}
-    >
-      <Stack.Screen name="index" options={{ title: 'Dërgesat', headerShown: true }} />
-    </Stack>
+    <Tabs screenOptions={tabScreenOptions}>
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Porositë',
+          tabBarLabel: 'Porositë',
+          tabBarAccessibilityLabel: 'Porositë',
+          tabBarIcon: ({ color }) => (
+            <Ionicons
+              name="receipt-outline"
+              color={typeof color === 'string' ? color : theme.primary}
+              size={TAB_BAR_ICON_SIZE}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profili',
+          tabBarLabel: 'Profili',
+          tabBarAccessibilityLabel: 'Profili',
+          tabBarIcon: ({ color }) => (
+            <Ionicons
+              name="person-outline"
+              color={typeof color === 'string' ? color : theme.primary}
+              size={TAB_BAR_ICON_SIZE}
+            />
+          ),
+        }}
+      />
+    </Tabs>
   );
 }

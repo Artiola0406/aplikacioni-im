@@ -44,13 +44,6 @@ export default function CourierLayout() {
           title: 'Porosia',
         }}
       />
-      <Stack.Screen
-        name="profile"
-        options={{
-          headerShown: true,
-          title: 'Profili',
-        }}
-      />
     </Stack>
   );
 }

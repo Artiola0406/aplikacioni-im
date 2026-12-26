@@ -10,11 +10,11 @@ Të shihet nëse njerëz që nuk kanë punuar në aplikacion mund ta instalojnë
 
 | Fusha | Vlera |
 |---|---|
-| Periudha e testimit | User 1–5: 16–23 dhjetor 2026; User 6: 26 dhjetor 2026 |
-| Versioni i APK-së | User 1–5: versioni i parë, i papublikuar në GitHub (numri: nuk është shënuar); User 6: nuk është shënuar |
-| Shpërndarja | User 1–5: APK-ja iu dërgua 5 personave të njohur; User 6: nuk është shënuar |
+| Periudha e testimit | User 1–5: 16–23 dhjetor 2026; User 6: 26 dhjetor 2026; User 7: nuk është shënuar |
+| Versioni i APK-së | User 1–5: versioni i parë, i papublikuar në GitHub (numri: nuk është shënuar); User 6 dhe 7: nuk është shënuar |
+| Shpërndarja | User 1–5: APK-ja iu dërgua 5 personave të njohur; User 6 dhe 7: nuk është shënuar |
 | Pajisjet | Telefona Samsung (Android) |
-| Modeli i telefonave | User 6: Samsung A53; User 1–5: nuk është shënuar |
+| Modeli i telefonave | User 6: Samsung A53; User 7: Samsung Galaxy A06; User 1–5: nuk është shënuar |
 | Versioni i Android-it | nuk është shënuar |
 | Llogaritë | User 1–5 krijuan llogari me email personal; User 6 u regjistrua (lloji i email-it nuk është shënuar) |
 
@@ -28,8 +28,9 @@ Të shihet nëse njerëz që nuk kanë punuar në aplikacion mund ta instalojnë
 | User 4 | Samsung Android | Klient |
 | User 5 | Samsung Android | Korrier |
 | User 6 | Samsung A53 (Android) | Klient |
+| User 7 | Samsung Galaxy A06 (Android) | Korrier |
 
-**Përmbledhje:** 6 testues, prej tyre 5 klientë dhe 1 korrier.
+**Përmbledhje:** 7 testues, prej tyre 5 klientë dhe 2 korrierë.
 
 ## Funksionalitetet e testuara
 
@@ -74,6 +75,18 @@ Këto rezultate vlejnë vetëm për User 6. Sipas raportit, funksionuan:
 - Gjurmimi i korrierit në hartë
 - Historiku i porosive
 - Ndryshimi i të dhënave të profilit
+
+### User 7 (korrier)
+
+- **Statusi i përgjithshëm:** funksional; nuk u hasën gabime teknike.
+- Llogaria e korrierit punon normalisht dhe të gjithë butonat e funksionet në faqe ekzekutohen siç duhet.
+- Nuk u vërejtën probleme të tjera për këtë rol.
+
+## Sugjerimet
+
+| ID | Nga | Sugjerimi | Statusi |
+|---|---|---|---|
+| S1 | User 7 | Të ndahet paneli i korrierit: «Porositë» (lista dhe menaxhimi) dhe «Profili» (të dhënat dhe cilësimet) | Bërë në kod, e paverifikuar në telefon |
 
 ## Gjetjet
 
@@ -157,7 +170,7 @@ Për rolin Korrier nuk u raportuan gabime.
 
 ## Përfundimi
 
-- **Gjithsej:** 4 gjetje.
+- **Gjithsej:** 4 gjetje dhe 1 sugjerim (S1).
 - **Të rregulluara:** 2 (G1, G2).
 - **Të hapura:** 2 (G3, G4).
 
