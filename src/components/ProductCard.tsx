@@ -46,6 +46,7 @@ function ProductCard({ item, quantity, onPress, onAdd, onRemove, addDisabled = f
 
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,

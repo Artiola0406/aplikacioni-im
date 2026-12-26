@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui';
 import { radius, spacing, typography, useTheme } from '@/theme';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 type Props = {
   visible: boolean;
@@ -15,6 +16,7 @@ type Props = {
 
 export default function FletaKerkohetHyrja({ visible, redirect, onClose }: Props) {
   const theme = useTheme();
+  const reduceMotion = useReduceMotion();
   const insets = useSafeAreaInsets();
 
   const hap = (pathname: '/login' | '/register') => {
@@ -23,9 +25,10 @@ export default function FletaKerkohetHyrja({ visible, redirect, onClose }: Props
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={onClose}>
       <View style={styles.host}>
         <Pressable
+          accessibilityRole="button"
           style={[StyleSheet.absoluteFill, styles.scrim, { backgroundColor: theme.text }]}
           onPress={onClose}
           accessibilityLabel="Mbyll"

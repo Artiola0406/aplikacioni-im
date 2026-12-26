@@ -29,6 +29,7 @@ export default function QuantityStepper({
       <Pressable
         onPress={onDecrease}
         disabled={decreaseDisabled}
+        hitSlop={{ left: spacing.sm }}
         style={[buttonStyle, decreaseDisabled ? styles.disabled : null]}
         accessibilityRole="button"
         accessibilityLabel="Zvogëlo sasinë"
@@ -42,6 +43,7 @@ export default function QuantityStepper({
       <Pressable
         onPress={onIncrease}
         disabled={increaseDisabled}
+        hitSlop={{ right: spacing.sm }}
         style={[buttonStyle, increaseDisabled ? styles.disabled : null]}
         accessibilityRole="button"
         accessibilityLabel="Rrit sasinë"

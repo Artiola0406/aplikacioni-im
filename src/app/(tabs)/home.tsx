@@ -441,7 +441,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   searchInput: { flex: 1, fontSize: typography.size.body, paddingVertical: spacing.sm },
-  clear: { minWidth: 32, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  clear: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   rules: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm },
   rule: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   ruleText: { fontSize: typography.size.caption },

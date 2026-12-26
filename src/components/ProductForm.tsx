@@ -22,6 +22,7 @@ import {
 } from '@/lib/products';
 import type { Product } from '@/types';
 import { radius, spacing, typography, useTheme } from '@/theme';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 export const NEW_CATEGORY_OPTION = 'Kategori e re';
 
@@ -174,6 +175,7 @@ export default function ProductForm({
   onSubmit,
 }: Props) {
   const theme = useTheme();
+  const reduceMotion = useReduceMotion();
   const [values, setValues] = useState<ProductFormValues>({
     ...emptyProductForm(categories[0]),
     ...initial,
@@ -358,11 +360,12 @@ export default function ProductForm({
         style={styles.submit}
       />
 
-      <Modal visible={categoryModalOpen} transparent animationType="fade" onRequestClose={() => setCategoryModalOpen(false)}>
+      <Modal visible={categoryModalOpen} transparent animationType={reduceMotion ? 'none' : 'fade'} onRequestClose={() => setCategoryModalOpen(false)}>
         <View style={styles.modalRoot}>
           <Pressable
             style={[styles.modalScrim, { backgroundColor: theme.text }]}
             onPress={() => setCategoryModalOpen(false)}
+            accessibilityRole="button"
             accessibilityLabel="Mbyll"
           />
           <View style={[styles.modalSheet, { backgroundColor: theme.surface }]}>
@@ -371,6 +374,8 @@ export default function ProductForm({
             {categoryOptions.map(option => (
               <Pressable
                 key={option}
+                accessibilityRole="button"
+                accessibilityState={{ selected: option === values.categorySelection }}
                 onPress={() => {
                   setValues(v => ({ ...v, categorySelection: option }));
                   setCategoryModalOpen(false);

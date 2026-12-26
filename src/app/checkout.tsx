@@ -3,7 +3,6 @@ import { Redirect, router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
@@ -15,7 +14,7 @@ import EkraniMeTastiere from '@/components/EkraniMeTastiere';
 import { useAuth } from '@/context/auth-context';
 import { useProfile } from '@/hooks/use-profile';
 import { useCart } from '@/context/cart-context';
-import { Banner, Button, Input, SegmentedControl, StateView } from '@/components/ui';
+import { Banner, Button, Input, SegmentedControl, StateView, LoadingState } from '@/components/ui';
 import { MINIMUM_ORDER_CENTS, RESTAURANT } from '@/config/restaurant';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { useRestorantin } from '@/hooks/use-restorantin';
@@ -427,7 +426,7 @@ export default function CheckoutScreen() {
   if (authLoading) {
     return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-        <ActivityIndicator size="large" color={theme.primary} />
+        <LoadingState label="Po ngarkohet…" />
       </SafeAreaView>
     );
   }

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRef, type ComponentProps } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, type GestureResponderEvent, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
@@ -30,6 +31,7 @@ export default function Button({
   ...pressableProps
 }: Props) {
   const theme = useTheme();
+  const reduceMotion = useReduceMotion();
   const lastPressRef = useRef(0);
 
   const handlePress = (event: GestureResponderEvent) => {
@@ -87,6 +89,7 @@ export default function Button({
           borderColor,
           opacity: resolveOpacity(pressed),
         },
+        pressed && !isDisabled && !reduceMotion ? styles.pressed : null,
         style,
       ]}
       {...pressableProps}
@@ -113,6 +116,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   small: { minHeight: 44 },
+  pressed: { transform: [{ scale: 0.98 }] },
   label: {
     textAlign: 'center',
     flexShrink: 1,

@@ -99,7 +99,8 @@ Do not rewrite old code only for this; fix it when the task already touches it.
 | Network state | `useNetworkState` (NetInfo) in screens; `useConnectivity` (expo-network) in the map | `useNetworkState` |
 | Font weight | `'700'` and `typography.weight.bold` | `typography.weight.*` |
 | Theme hook | `useTheme`; `useAppTheme` only in `home.tsx` | `useTheme` |
-| Error / empty state | `GjendjaGabim`, `GjendjaBosh` wrap `ErrorState`, `EmptyState` | `ErrorState`, `EmptyState` from `@/components/ui` |
+| Error / empty state | Older screens still use `ErrorState`, `LoadingState` | `StateView` with an action; `Skeleton` or `LoadingState` with a label while loading; stale data stays on screen with a `Banner` retry. All from `@/components/ui` |
+| Motion | `Skeleton` asks `AccessibilityInfo` itself | `useReduceMotion` from `@/hooks/useReduceMotion` |
 | Supabase calls | Some screens query directly | A function in `src/lib`; Realtime channels may stay in the screen or hook |
 
 ## Checks

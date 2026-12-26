@@ -226,6 +226,7 @@ export default function ZgjedhesiLokacionit({ initialPin }: Props) {
             keyExtractor={(item, index) => `${item.lat},${item.lng}-${index}`}
             renderItem={({ item }) => (
               <Pressable
+                accessibilityRole="button"
                 onPress={() => onSelectSearchResult(item)}
                 style={[styles.resultRow, { borderBottomColor: theme.border }]}
               >

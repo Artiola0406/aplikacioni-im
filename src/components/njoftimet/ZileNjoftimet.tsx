@@ -30,8 +30,8 @@ export default function ZileNjoftimet() {
     >
       <Ionicons name="notifications-outline" size={24} color={theme.text} />
       {label ? (
-        <View style={[styles.badge, { backgroundColor: theme.primary }]}>
-          <Text style={[styles.badgeText, { color: theme.onPrimary }]}>{label}</Text>
+        <View style={[styles.badge, { backgroundColor: theme.primaryStrong }]}>
+          <Text style={[styles.badgeText, { color: theme.onPrimaryStrong }]}>{label}</Text>
         </View>
       ) : null}
     </Pressable>
@@ -41,7 +41,8 @@ export default function ZileNjoftimet() {
 const styles = StyleSheet.create({
   butoni: {
     padding: spacing.xxs,
-    minWidth: 36,
+    minWidth: 44,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -50,7 +51,7 @@ const styles = StyleSheet.create({
     top: 0,
     right: -2,
     minWidth: 18,
-    height: 18,
+    minHeight: 18,
     borderRadius: radius.round,
     paddingHorizontal: 4,
     alignItems: 'center',

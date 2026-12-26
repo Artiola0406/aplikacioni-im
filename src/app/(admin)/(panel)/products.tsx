@@ -424,7 +424,6 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: typography.size.body, paddingVertical: spacing.sm },
   chipsScroll: {
     flexGrow: 0,
-    maxHeight: CHIP_HEIGHT + spacing.sm,
   },
   chipsContent: {
     alignItems: 'center',
@@ -432,7 +431,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   chip: {
-    height: CHIP_HEIGHT,
+    minHeight: CHIP_HEIGHT,
     borderRadius: radius.round,
     paddingHorizontal: spacing.md,
     justifyContent: 'center',
