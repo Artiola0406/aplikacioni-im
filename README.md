@@ -149,11 +149,13 @@ Detyra të tjera (p.sh. E3, E6, E7, A8, A9) janë ende të hapura në plan.
 
 ## 📲 Shkarko aplikacionin (Android)
 
-- **APK:** [Porosia v1.0.0-beta.1](https://github.com/Artiola0406/aplikacioni-im/releases/download/v1.0.0-beta.1/porosia-v1.0.0-beta.1.apk)
+- **APK:** [Porosia v1.0.0-beta.2](https://github.com/Artiola0406/aplikacioni-im/releases/download/v1.0.0-beta.2/porosia-v1.0.0-beta.2.apk)
 - **Politika e privatësisë:** [hape në shfletues](https://artiola0406.github.io/aplikacioni-im/privatesia.html)
 - **Udhëzuesi dhe ditar i testimit:** [docs/testuesit.md](docs/testuesit.md) · [docs/udhezuesi-i-testuesve.md](docs/udhezuesi-i-testuesve.md)
 
 Hape linkun e APK-së në një telefon Android dhe lejo instalimin nga burime të panjohura.
+
+**E re në beta.2 (26 dhjetor 2026):** pamje e re për tri rolet, shfletim pa llogari, nisja e përgatitjes direkt nga paneli i adminit, numrat e porosive te skedat dhe gjendje më të qarta pa internet. Lista e plotë: [shënimet e versionit](https://github.com/Artiola0406/aplikacioni-im/releases/tag/v1.0.0-beta.2).
 
 ---
 
