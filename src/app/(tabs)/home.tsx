@@ -1,7 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import {
   FlatList,
   Platform,
@@ -14,26 +14,47 @@ import {
   View,
 } from 'react-native';
 import { EkraniListaMeTastiere } from '@/components/EkraniMeTastiere';
-import { EmptyState, ErrorState, OfflineBanner } from '@/components/ui';
+import { Banner, Skeleton, StateView } from '@/components/ui';
+import BaneriOfertes from '@/components/BaneriOfertes';
+import FletaKerkohetHyrja from '@/components/FletaKerkohetHyrja';
 import ProductCard, { ProductCardSkeleton } from '@/components/ProductCard';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
-import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
+import { MINIMUM_ORDER_CENTS, SINGLE_RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
+import { useKerkohetHyrja } from '@/hooks/useKerkohetHyrja';
 import { useNetworkState } from '@/hooks/use-network-state';
+import { formatEuro } from '@/lib';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
 import { supabase } from '@/lib/supabase';
+import { MESAZH_PA_INTERNET } from '@/lib/supabase-errors';
 import { useRestorantin } from '@/hooks/use-restorantin';
 import { zgjidhBuriminFotoProduktit } from '@/lib/burimi-foto-produktit';
-import { radius, spacing, useAppTheme } from '@/theme';
+import { radius, spacing, typography, useTheme } from '@/theme';
 import type { Product } from '@/types';
 import { productListSelect, productRowToMenuItem, type ProductRow } from '@/types/product';
 
 const ALL_CATEGORY = 'Të gjitha';
 const NUM_COLUMNS = 2;
+/** Vendi që zë shiriti "Shiko shportën" në fund të listës. */
+const CART_BAR_SPACE = 80;
+
+type RuleProps = {
+  icon: ComponentProps<typeof Ionicons>['name'];
+  label: string;
+};
+
+function Rule({ icon, label }: RuleProps) {
+  const theme = useTheme();
+  return (
+    <View style={styles.rule}>
+      <Ionicons name={icon} size={16} color={theme.textSecondary} />
+      <Text style={[styles.ruleText, { color: theme.textSecondary }]}>{label}</Text>
+    </View>
+  );
+}
 
 export default function HomeScreen() {
-  const theme = useAppTheme();
-  const tabBarHeight = useBottomTabBarHeight();
+  const theme = useTheme();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -41,15 +62,17 @@ export default function HomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORY);
   const [search, setSearch] = useState('');
 
-  const { addItem } = useCart();
+  const { items, itemCount, subtotalCents, addItem, updateQuantity } = useCart();
   const { isConnected, refresh: refreshNetwork } = useNetworkState();
   const { settings: restaurantSettings, refreshSilently: refreshRestaurant } = useRestorantin();
+  const { iKycur, lejohet, fletaEHapur, mbyllFleten } = useKerkohetHyrja();
 
   const [reloadTick, setReloadTick] = useState(0);
 
-  const refetchProducts = useCallback(() => {
+  const retry = useCallback(() => {
+    void refreshNetwork();
     setReloadTick(v => v + 1);
-  }, []);
+  }, [refreshNetwork]);
 
   useEffect(() => {
     let aktiv = true;
@@ -65,9 +88,9 @@ export default function HomeScreen() {
 
       if (!aktiv) return;
 
+      // Kur rifreskimi dështon, produktet e ngarkuara mbeten në ekran.
       if (dbError) {
         setError(shpjegoGabiminSupabase(dbError.message));
-        setProducts([]);
       } else {
         setProducts((data as ProductRow[]).map(productRowToMenuItem));
       }
@@ -109,11 +132,10 @@ export default function HomeScreen() {
   }, [products]);
 
   const onRefresh = useCallback(() => {
-    refreshNetwork();
     refreshRestaurant();
     setRefreshing(true);
-    setReloadTick(v => v + 1);
-  }, [refreshNetwork, refreshRestaurant]);
+    retry();
+  }, [retry, refreshRestaurant]);
 
   const categories = useMemo(() => {
     const unique = new Set<string>();
@@ -132,7 +154,27 @@ export default function HomeScreen() {
     });
   }, [products, search, selectedCategory]);
 
+  const offer = useMemo(
+    () =>
+      products.find(
+        item =>
+          item.isAvailable &&
+          item.isOffer &&
+          item.offerPriceCents !== null &&
+          item.offerPriceCents < item.priceCents
+      ) ?? null,
+    [products]
+  );
+
+  const quantities = useMemo(
+    () => new Map(items.map(item => [item.id, item.quantity])),
+    [items]
+  );
+
   const restaurantClosed = restaurantSettings?.is_open === false;
+  const searching = search.trim().length > 0;
+  const offline = !isConnected || error === MESAZH_PA_INTERNET;
+  const showCartBar = iKycur && itemCount > 0;
 
   const openProduct = useCallback((item: Product) => {
     router.push({ pathname: '/artikull/[id]', params: { id: item.id } });
@@ -141,10 +183,21 @@ export default function HomeScreen() {
   const handleAdd = useCallback(
     (item: Product) => {
       if (!item.isAvailable || !isConnected) return;
+      if (!lejohet()) return;
       addItem(item, SINGLE_RESTAURANT_ID);
     },
-    [addItem, isConnected]
+    [addItem, isConnected, lejohet]
   );
+
+  const handleRemove = useCallback(
+    (item: Product) => updateQuantity(item.id, -1),
+    [updateQuantity]
+  );
+
+  const showAll = useCallback(() => {
+    setSearch('');
+    setSelectedCategory(ALL_CATEGORY);
+  }, []);
 
   const keyExtractor = useCallback((item: Product) => item.id, []);
 
@@ -153,39 +206,30 @@ export default function HomeScreen() {
       <View style={styles.gridCell}>
         <ProductCard
           item={item}
+          quantity={iKycur ? (quantities.get(item.id) ?? 0) : 0}
           onPress={() => openProduct(item)}
           onAdd={handleAdd}
+          onRemove={handleRemove}
           addDisabled={!isConnected}
         />
       </View>
     ),
-    [handleAdd, isConnected, openProduct]
+    [handleAdd, handleRemove, iKycur, isConnected, openProduct, quantities]
   );
-
-  if (!isConnected && !loading && products.length === 0) {
-    return (
-      <View style={[styles.safe, { backgroundColor: theme.background }]}>
-        <View style={styles.offlineOnly}>
-          <OfflineBanner forceShow />
-          <ErrorState
-            title="Nuk ka lidhje me internetin"
-            message="Kontrollo rrjetin dhe provo përsëri."
-            onRetry={() => {
-              refreshNetwork();
-              refetchProducts();
-            }}
-          />
-        </View>
-      </View>
-    );
-  }
 
   if (loading && products.length === 0) {
     return (
-      <View style={[styles.safe, { backgroundColor: theme.background }]}>
+      <View style={[styles.safe, styles.skeleton, { backgroundColor: theme.background }]}>
+        <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Po ngarkohet menyja…</Text>
+        <Skeleton style={styles.skeletonSearch} />
+        <View style={styles.skeletonChips}>
+          {[0, 1, 2, 3].map(i => (
+            <Skeleton key={i} style={styles.skeletonChip} />
+          ))}
+        </View>
         <View style={styles.skeletonGrid}>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <View key={i} style={styles.gridCell}>
+          {[0, 1, 2, 3].map(i => (
+            <View key={i} style={styles.skeletonCell}>
               <ProductCardSkeleton />
             </View>
           ))}
@@ -194,44 +238,94 @@ export default function HomeScreen() {
     );
   }
 
-  if (error && products.length === 0) {
+  if (products.length === 0 && (offline || error)) {
     return (
-      <View style={[styles.safe, { backgroundColor: theme.background }]}>
-        <View style={styles.offlineOnly}>
-          <ErrorState message={error} onRetry={refetchProducts} />
-        </View>
-      </View>
+      <ScrollView
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={styles.fullState}
+      >
+        {offline ? (
+          <StateView
+            illustration="offline"
+            title="Nuk ka internet"
+            description="Kontrollo Wi-Fi ose të dhënat mobile, pastaj prek butonin."
+            action={{ label: 'Provo përsëri', onPress: retry }}
+            secondaryAction={
+              iKycur ? { label: 'Shiko shportën', onPress: () => router.navigate('/(tabs)/cart') } : undefined
+            }
+            footnote={iKycur ? 'Shporta jote ruhet në telefon.' : undefined}
+          />
+        ) : (
+          <StateView
+            illustration="gabim"
+            title="Menyja nuk u ngarkua"
+            description={error ?? undefined}
+            action={{ label: 'Provo përsëri', onPress: retry }}
+          />
+        )}
+      </ScrollView>
     );
   }
 
   const listHeader = (
-    <View>
-      <OfflineBanner />
-
-      {restaurantClosed ? (
-        <View style={[styles.closedBanner, { backgroundColor: theme.dangerSurface, borderColor: theme.accent }]}>
-          <Text style={[styles.closedText, { color: theme.accent }]}>Restoranti është mbyllur</Text>
-        </View>
+    <View style={styles.header}>
+      {offline ? (
+        <Banner
+          variant="warning"
+          title="Nuk ka internet"
+          message="Po shohim menynë e fundit të ngarkuar. Ajo mund të mos jetë e freskët."
+          actionLabel="Provo përsëri"
+          onAction={retry}
+        />
+      ) : error ? (
+        <Banner variant="error" message={error} actionLabel="Provo përsëri" onAction={retry} />
       ) : null}
 
-      <TextInput
-        value={search}
-        onChangeText={setSearch}
-        placeholder="Kërko sipas emrit..."
-        placeholderTextColor={theme.textMuted}
-        style={[
-          styles.search,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            color: theme.text,
-          },
-        ]}
-        autoCorrect={false}
-        clearButtonMode="while-editing"
-      />
+      {restaurantClosed ? (
+        <Banner variant="warning" title="Restoranti është mbyllur" message="Porositë nuk pranohen tani." />
+      ) : null}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+      <View style={[styles.search, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <Ionicons name="search-outline" size={20} color={theme.textSecondary} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Kërko në menu…"
+          placeholderTextColor={theme.textSecondary}
+          accessibilityLabel="Kërko në menu"
+          style={[styles.searchInput, { color: theme.text }]}
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+        {search ? (
+          <Pressable
+            onPress={() => setSearch('')}
+            style={styles.clear}
+            accessibilityRole="button"
+            accessibilityLabel="Pastro kërkimin"
+          >
+            <Ionicons name="close-circle" size={20} color={theme.textSecondary} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      {!searching ? (
+        <>
+          {offer ? <BaneriOfertes item={offer} onPress={() => openProduct(offer)} /> : null}
+          <View style={styles.rules}>
+            <Rule icon="bicycle-outline" label="Dërgesa falas" />
+            <Rule icon="bag-outline" label={`Min. ${formatEuro(MINIMUM_ORDER_CENTS)}`} />
+            <Rule icon="cash-outline" label="Para në dorë" />
+          </View>
+        </>
+      ) : null}
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.chipsRow}
+      >
         {categories.map(category => {
           const active = selectedCategory === category;
           return (
@@ -240,19 +334,16 @@ export default function HomeScreen() {
               onPress={() => setSelectedCategory(category)}
               accessibilityRole="button"
               accessibilityLabel={`Kategoria ${category}`}
+              accessibilityState={{ selected: active }}
               style={[
                 styles.chip,
                 {
-                  backgroundColor: active ? theme.primary : theme.chip,
+                  backgroundColor: active ? theme.text : theme.surface,
+                  borderColor: active ? theme.text : theme.border,
                 },
               ]}
             >
-              <Text
-                style={[
-                  styles.chipText,
-                  { color: active ? theme.onPrimary : theme.chipText },
-                ]}
-              >
+              <Text style={[styles.chipText, { color: active ? theme.background : theme.text }]}>
                 {category}
               </Text>
             </Pressable>
@@ -265,40 +356,70 @@ export default function HomeScreen() {
   return (
     <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <EkraniListaMeTastiere style={styles.flex}>
-      <FlatList
-        data={visibleProducts}
-        keyExtractor={keyExtractor}
-        numColumns={NUM_COLUMNS}
-        columnWrapperStyle={styles.row}
-        contentContainerStyle={[
-          styles.listContent,
-          { paddingBottom: tabBarHeight + spacing.md },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-        initialNumToRender={6}
-        maxToRenderPerBatch={6}
-        windowSize={7}
-        removeClippedSubviews={Platform.OS === 'android'}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={theme.primary}
-            colors={[theme.primary]}
-          />
-        }
-        ListHeaderComponent={listHeader}
-        ListEmptyComponent={
-          <EmptyState
-            icon="restaurant-outline"
-            title="Nuk ka produkte në këtë kategori"
-            description="Provo një kategori tjetër ose ndrysho kërkimin."
-          />
-        }
-        renderItem={renderProductItem}
-      />
+        <FlatList
+          data={visibleProducts}
+          keyExtractor={keyExtractor}
+          numColumns={NUM_COLUMNS}
+          columnWrapperStyle={styles.row}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: showCartBar ? CART_BAR_SPACE : spacing.md },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          initialNumToRender={6}
+          maxToRenderPerBatch={6}
+          windowSize={7}
+          removeClippedSubviews={Platform.OS === 'android'}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={theme.primary}
+              colors={[theme.primary]}
+            />
+          }
+          ListHeaderComponent={listHeader}
+          ListEmptyComponent={
+            products.length === 0 ? (
+              <StateView
+                icon="restaurant-outline"
+                title="Menyja është bosh"
+                description="Ende nuk ka produkte. Provo përsëri më vonë."
+                action={{ label: 'Provo përsëri', onPress: retry }}
+              />
+            ) : (
+              <StateView
+                illustration="kerkim"
+                title={searching ? `Nuk gjetëm “${search.trim()}”` : 'Nuk ka produkte në këtë kategori'}
+                description="Provo një emër tjetër ose shiko krejt menynë."
+                action={{ label: 'Shfaq krejt menynë', onPress: showAll }}
+              />
+            )
+          }
+          renderItem={renderProductItem}
+        />
+
+        {showCartBar ? (
+          <Pressable
+            onPress={() => router.navigate('/(tabs)/cart')}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.cartBar,
+              { backgroundColor: theme.primaryStrong, opacity: pressed ? 0.88 : 1 },
+            ]}
+          >
+            <Text style={[styles.cartCount, { color: theme.onPrimaryStrong, borderColor: theme.onPrimaryStrong }]}>
+              {itemCount}
+            </Text>
+            <Text style={[styles.cartText, { color: theme.onPrimaryStrong }]}>
+              Shiko shportën · {formatEuro(subtotalCents)}
+            </Text>
+          </Pressable>
+        ) : null}
       </EkraniListaMeTastiere>
+
+      <FletaKerkohetHyrja visible={fletaEHapur} redirect="/(tabs)/home" onClose={mbyllFleten} />
     </View>
   );
 }
@@ -309,53 +430,63 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: spacing.screen,
   },
+  header: { gap: spacing.md, paddingBottom: spacing.md },
   search: {
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    fontSize: 15,
-    marginBottom: spacing.md,
-  },
-  chipsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
-    paddingBottom: spacing.lg,
+    minHeight: 52,
+    borderRadius: radius.medium,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
   },
+  searchInput: { flex: 1, fontSize: typography.size.body, paddingVertical: spacing.sm },
+  clear: { minWidth: 32, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  rules: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm },
+  rule: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  ruleText: { fontSize: typography.size.caption },
+  chipsRow: { gap: spacing.sm },
   chip: {
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.lg,
+    borderRadius: radius.round,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     minHeight: 44,
     justifyContent: 'center',
   },
-  offlineOnly: { flex: 1, padding: spacing.md, gap: spacing.md, justifyContent: 'center' },
-  chipText: {
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  row: {
-    gap: spacing.md,
-  },
-  gridCell: {
-    flex: 1,
-    maxWidth: '50%',
-  },
-  skeletonGrid: {
+  chipText: { fontSize: typography.size.small, fontWeight: typography.weight.bold },
+  row: { gap: spacing.md },
+  gridCell: { flex: 1, maxWidth: '50%' },
+  cartBar: {
+    position: 'absolute',
+    left: spacing.screen,
+    right: spacing.screen,
+    bottom: spacing.sm,
+    minHeight: 56,
+    borderRadius: radius.medium,
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    paddingHorizontal: spacing.screen,
-    gap: spacing.md,
-  },
-  closedBanner: {
-    borderRadius: radius.md,
-    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.sm,
   },
-  closedText: {
-    fontWeight: '800',
+  cartCount: {
+    minWidth: 28,
     textAlign: 'center',
-    fontSize: 14,
+    borderWidth: 1,
+    borderRadius: radius.small,
+    paddingVertical: spacing.xxs,
+    fontSize: typography.size.small,
+    fontWeight: typography.weight.bold,
   },
+  cartText: { flexShrink: 1, fontSize: typography.size.body, fontWeight: typography.weight.bold },
+  fullState: { flexGrow: 1, justifyContent: 'center', padding: spacing.md },
+  skeleton: { paddingHorizontal: spacing.screen, gap: spacing.md, overflow: 'hidden' },
+  loadingText: { textAlign: 'center', fontSize: typography.size.small, fontWeight: typography.weight.semibold },
+  skeletonSearch: { height: 52, borderRadius: radius.medium },
+  skeletonChips: { flexDirection: 'row', gap: spacing.sm },
+  skeletonChip: { width: 76, height: 44, borderRadius: radius.round },
+  skeletonGrid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md },
+  skeletonCell: { width: '47%', flexGrow: 1 },
 });

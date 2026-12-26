@@ -6,6 +6,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { SesioniProvider, useSesioni } from '@/auth/sesioni';
 import NjoftimToastMount from '@/components/njoftimet/NjoftimToastMount';
 import PushNjoftimetMount from '@/components/PushNjoftimetMount';
+import ShportaToastMount from '@/components/ShportaToast';
 import { OrderStatusToastProvider } from '@/components/OrderStatusToastProvider';
 import { ErrorState } from '@/components/ui';
 import { NjoftimetProvider } from '@/context/njoftimet-context';
@@ -120,6 +121,7 @@ export default function RootLayout() {
                   <OrderStatusToastProvider>
                     <NjoftimToastMount />
                     <RootStack />
+                    <ShportaToastMount />
                   </OrderStatusToastProvider>
                 </CartProvider>
               </RestaurantSettingsProvider>

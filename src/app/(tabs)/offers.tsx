@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { memo, useCallback, useEffect, useState } from 'react';
 import {
@@ -12,38 +13,37 @@ import {
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import {
   Badge,
-  Button,
+  Banner,
   Card,
-  EmptyState,
-  ErrorState,
-  OfflineBanner,
   OFFLINE_ACTION_HINT,
+  Skeleton,
+  StateView,
 } from '@/components/ui';
+import FletaKerkohetHyrja from '@/components/FletaKerkohetHyrja';
 import FotoProdukti from '@/components/FotoProdukti';
 import { SINGLE_RESTAURANT_ID } from '@/config/restaurant';
 import { useCart } from '@/context/cart-context';
+import { useKerkohetHyrja } from '@/hooks/useKerkohetHyrja';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { formatEuro } from '@/lib';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
 import { supabase } from '@/lib/supabase';
+import { MESAZH_PA_INTERNET } from '@/lib/supabase-errors';
 import { radius, spacing, typography, useTheme } from '@/theme';
 import type { Product } from '@/types';
 import { productListSelect, productRowToMenuItem, type ProductRow } from '@/types/product';
 
-function offerDiscountPercent(priceCents: number, offerPriceCents: number | null): number | null {
-  if (offerPriceCents === null || priceCents <= 0 || offerPriceCents >= priceCents) {
-    return null;
-  }
-  return Math.round(((priceCents - offerPriceCents) / priceCents) * 100);
-}
-
 function OfferCardSkeleton() {
-  const theme = useTheme();
   return (
     <Card style={styles.offerCard}>
-      <View style={[styles.skeletonImage, { backgroundColor: theme.surfaceMuted }]} />
-      <View style={[styles.skeletonLine, { backgroundColor: theme.surfaceMuted, width: '70%' }]} />
-      <View style={[styles.skeletonLine, { backgroundColor: theme.primarySurface, width: '45%' }]} />
+      <Skeleton style={styles.skeletonImage} />
+      <View style={styles.body}>
+        <View style={styles.bodyText}>
+          <Skeleton style={styles.skeletonName} />
+          <Skeleton style={styles.skeletonPrice} />
+        </View>
+        <Skeleton style={styles.addButton} />
+      </View>
     </Card>
   );
 }
@@ -57,49 +57,60 @@ type OfferCardProps = {
 
 const OfferCard = memo(function OfferCard({ item, onOpen, onAdd, actionsDisabled }: OfferCardProps) {
   const theme = useTheme();
-  const offerCents = item.offerPriceCents;
-  const discount =
-    offerCents !== null ? offerDiscountPercent(item.priceCents, offerCents) : null;
+  const offerCents = item.offerPriceCents ?? item.priceCents;
 
   return (
     <Pressable onPress={onOpen} style={({ pressed }) => (pressed ? styles.cardPressed : null)}>
       <Card style={styles.offerCard}>
-        <View style={styles.imageWrap}>
+        <View>
           <FotoProdukti
             variant="karte"
-            madhesiaFoto="thumb"
+            madhesiaFoto="full"
             recyclingKey={item.id}
             emriProduktit={item.name}
             imageUrl={item.imageUrl}
             iconSize={42}
+            style={styles.image}
           />
-          {discount !== null && discount > 0 ? (
-            <Badge label={`-${discount}%`} tone="danger" style={styles.discountBadge} />
-          ) : null}
+          <Badge
+            label={`Kurse ${formatEuro(item.priceCents - offerCents)}`}
+            tone="danger"
+            style={styles.savingBadge}
+          />
         </View>
 
-        <Text style={[styles.offerName, { color: theme.text }]} numberOfLines={2}>
-          {item.name}
-        </Text>
-
-        <View style={styles.priceRow}>
-          {offerCents !== null ? (
-            <Text style={[styles.oldPrice, { color: theme.textSecondary }]}>
-              {formatEuro(item.priceCents)}
+        <View style={styles.body}>
+          <View style={styles.bodyText}>
+            <Text style={[styles.offerName, { color: theme.text }]} numberOfLines={2}>
+              {item.name}
             </Text>
-          ) : null}
-          <Text style={[styles.newPrice, { color: theme.primary }]}>
-            {formatEuro(offerCents ?? item.priceCents)}
-          </Text>
+            {item.description ? (
+              <Text style={[styles.description, { color: theme.textSecondary }]} numberOfLines={1}>
+                {item.description}
+              </Text>
+            ) : null}
+            <View style={styles.priceRow}>
+              <Text style={[styles.newPrice, { color: theme.primaryStrong }]}>{formatEuro(offerCents)}</Text>
+              <Text style={[styles.oldPrice, { color: theme.textSecondary }]}>
+                {formatEuro(item.priceCents)}
+              </Text>
+            </View>
+          </View>
+          <Pressable
+            onPress={onAdd}
+            disabled={actionsDisabled}
+            style={[
+              styles.addButton,
+              { backgroundColor: theme.primaryStrong, opacity: actionsDisabled ? 0.45 : 1 },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={`Shto ${item.name} në shportë`}
+            accessibilityHint={actionsDisabled ? OFFLINE_ACTION_HINT : undefined}
+            accessibilityState={{ disabled: actionsDisabled }}
+          >
+            <Ionicons name="add" size={26} color={theme.onPrimaryStrong} />
+          </Pressable>
         </View>
-
-        <Button
-          title="Shto në shportë"
-          onPress={onAdd}
-          disabled={actionsDisabled}
-          accessibilityHint={actionsDisabled ? OFFLINE_ACTION_HINT : undefined}
-          style={styles.addButton}
-        />
       </Card>
     </Pressable>
   );
@@ -109,6 +120,7 @@ export default function OffersScreen() {
   const theme = useTheme();
   const { isConnected, refresh: refreshNetwork } = useNetworkState();
   const { addItem } = useCart();
+  const { lejohet, fletaEHapur, mbyllFleten } = useKerkohetHyrja();
 
   const [offers, setOffers] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -116,9 +128,10 @@ export default function OffersScreen() {
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
 
-  const refetch = useCallback(() => {
+  const retry = useCallback(() => {
+    void refreshNetwork();
     setReloadTick(v => v + 1);
-  }, []);
+  }, [refreshNetwork]);
 
   useEffect(() => {
     let aktiv = true;
@@ -136,9 +149,9 @@ export default function OffersScreen() {
 
       if (!aktiv) return;
 
+      // Kur rifreskimi dështon, ofertat e ngarkuara mbeten në ekran.
       if (dbError) {
         setError(shpjegoGabiminSupabase(dbError.message));
-        setOffers([]);
       } else {
         const items = (data as ProductRow[])
           .map(productRowToMenuItem)
@@ -170,10 +183,9 @@ export default function OffersScreen() {
   }, [reloadTick]);
 
   const onRefresh = useCallback(() => {
-    refreshNetwork();
     setRefreshing(true);
-    setReloadTick(v => v + 1);
-  }, [refreshNetwork]);
+    retry();
+  }, [retry]);
 
   const openProduct = useCallback((item: Product) => {
     router.push({ pathname: '/artikull/[id]', params: { id: item.id } });
@@ -182,9 +194,10 @@ export default function OffersScreen() {
   const handleAddOffer = useCallback(
     (item: Product) => {
       if (!isConnected) return;
+      if (!lejohet()) return;
       addItem(item, SINGLE_RESTAURANT_ID);
     },
-    [addItem, isConnected]
+    [addItem, isConnected, lejohet]
   );
 
   const keyExtractor = useCallback((item: Product) => item.id, []);
@@ -201,50 +214,63 @@ export default function OffersScreen() {
     [handleAddOffer, isConnected, openProduct]
   );
 
-  if (!isConnected && !loading && offers.length === 0) {
-    return (
-      <View style={[styles.safe, { backgroundColor: theme.background }]}>
-        <View style={styles.header}>
-          <Text style={[styles.headerTitle, { color: theme.text }]}>Ofertat e ditës</Text>
-        </View>
-        <View style={styles.offlineOnly}>
-          <OfflineBanner forceShow />
-          <ErrorState
-            title="Nuk ka lidhje me internetin"
-            message="Kontrollo rrjetin dhe provo përsëri."
-            onRetry={() => {
-              refreshNetwork();
-              refetch();
-            }}
-          />
-        </View>
-      </View>
-    );
-  }
+  const offline = !isConnected || error === MESAZH_PA_INTERNET;
 
   const listHeader = (
     <View style={styles.header}>
-      <Text style={[styles.headerTitle, { color: theme.text }]}>Ofertat e ditës</Text>
-      <OfflineBanner />
+      <Text accessibilityRole="header" style={[styles.headerTitle, { color: theme.text }]}>
+        Ofertat e ditës
+      </Text>
+      {offers.length > 0 && offline ? (
+        <Banner
+          variant="warning"
+          title="Nuk ka internet"
+          message="Po shohim ofertat e fundit të ngarkuara. Ato mund të mos jenë të freskëta."
+          actionLabel="Provo përsëri"
+          onAction={retry}
+        />
+      ) : offers.length > 0 && error ? (
+        <Banner variant="error" message={error} actionLabel="Provo përsëri" onAction={retry} />
+      ) : null}
     </View>
   );
 
   const listEmpty = () => {
-    if (loading && offers.length === 0) {
+    if (loading) {
       return (
-        <View style={styles.skeletonList}>
+        <View>
+          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>Po ngarkohen ofertat…</Text>
           <OfferCardSkeleton />
           <OfferCardSkeleton />
         </View>
       );
     }
-    if (error && offers.length === 0) {
-      return <ErrorState message={error} onRetry={refetch} />;
+    if (offline) {
+      return (
+        <StateView
+          illustration="offline"
+          title="Nuk ka internet"
+          description="Kontrollo Wi-Fi ose të dhënat mobile, pastaj prek butonin."
+          action={{ label: 'Provo përsëri', onPress: retry }}
+        />
+      );
+    }
+    if (error) {
+      return (
+        <StateView
+          illustration="gabim"
+          title="Ofertat nuk u ngarkuan"
+          description={error}
+          action={{ label: 'Provo përsëri', onPress: retry }}
+        />
+      );
     }
     return (
-      <EmptyState
-        icon="pricetag-outline"
-        title="Nuk ka oferta tani, kthehu më vonë"
+      <StateView
+        illustration="pa-oferta"
+        title="Sot s'ka oferta"
+        description="Kthehu më vonë ose zgjidh diçka nga menyja."
+        action={{ label: 'Shko te menyja', onPress: () => router.navigate('/(tabs)/home') }}
       />
     );
   };
@@ -257,8 +283,8 @@ export default function OffersScreen() {
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={listEmpty}
-        initialNumToRender={6}
-        maxToRenderPerBatch={6}
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
         windowSize={7}
         removeClippedSubviews={Platform.OS === 'android'}
         refreshControl={
@@ -271,6 +297,7 @@ export default function OffersScreen() {
         }
         renderItem={renderOfferItem}
       />
+      <FletaKerkohetHyrja visible={fletaEHapur} redirect="/(tabs)/offers" onClose={mbyllFleten} />
     </View>
   );
 }
@@ -279,34 +306,41 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   listContent: {
     paddingHorizontal: spacing.md,
-    paddingBottom: 120,
+    paddingBottom: spacing.md,
     flexGrow: 1,
   },
   header: {
     paddingTop: spacing.xs,
-    paddingBottom: spacing.sm,
-    gap: spacing.xs,
+    paddingBottom: spacing.md,
+    gap: spacing.sm,
   },
   headerTitle: {
     fontSize: typography.size.title,
-    fontWeight: typography.weight.bold,
+    fontWeight: typography.weight.extraBold,
   },
-  offlineOnly: { flex: 1, padding: spacing.md, gap: spacing.md, justifyContent: 'center' },
   offerCard: {
     marginBottom: spacing.md,
-    gap: spacing.md,
+    padding: 0,
   },
-  cardPressed: { opacity: 0.96 },
-  imageWrap: { position: 'relative' },
-  discountBadge: {
+  cardPressed: { transform: [{ scale: 0.98 }] },
+  image: {
+    aspectRatio: 2,
+    borderRadius: 0,
+    borderTopLeftRadius: radius.large,
+    borderTopRightRadius: radius.large,
+  },
+  savingBadge: {
     position: 'absolute',
     top: spacing.sm,
     left: spacing.sm,
   },
+  body: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md },
+  bodyText: { flex: 1, gap: spacing.xs },
   offerName: {
-    fontSize: typography.size.subtitle,
-    fontWeight: typography.weight.bold,
+    fontSize: typography.size.body,
+    fontWeight: typography.weight.extraBold,
   },
+  description: { fontSize: typography.size.small },
   priceRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -314,23 +348,32 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   oldPrice: {
-    fontSize: typography.size.body,
+    fontSize: typography.size.small,
     textDecorationLine: 'line-through',
-    fontWeight: typography.weight.medium,
   },
   newPrice: {
-    fontSize: typography.size.title,
-    fontWeight: typography.weight.bold,
+    fontSize: typography.size.subtitle,
+    fontWeight: typography.weight.extraBold,
   },
-  addButton: { marginTop: spacing.xs },
-  skeletonList: { gap: spacing.md, paddingTop: spacing.sm },
+  addButton: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.medium,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loadingText: {
+    textAlign: 'center',
+    fontSize: typography.size.small,
+    fontWeight: typography.weight.semibold,
+    marginBottom: spacing.sm,
+  },
   skeletonImage: {
     width: '100%',
-    aspectRatio: 4 / 3,
-    borderRadius: radius.medium,
+    aspectRatio: 2,
+    borderTopLeftRadius: radius.large,
+    borderTopRightRadius: radius.large,
   },
-  skeletonLine: {
-    height: 14,
-    borderRadius: radius.small,
-  },
+  skeletonName: { height: 16, width: '70%' },
+  skeletonPrice: { height: 16, width: '40%' },
 });

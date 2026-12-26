@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect, Tabs } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
+import { useAuth } from '@/context/auth-context';
 import { useCart } from '@/context/cart-context';
 import { useProfile } from '@/hooks/use-profile';
 import { TAB_BAR_ICON_SIZE, useCompactChrome } from '@/navigation/useCompactChrome';
@@ -9,6 +10,7 @@ import { TAB_BAR_ICON_SIZE, useCompactChrome } from '@/navigation/useCompactChro
 export default function TabsLayout() {
   const { tabScreenOptions, theme } = useCompactChrome();
   const { itemCount } = useCart();
+  const { isAuthenticated } = useAuth();
   const { isCourier, loading: profileLoading } = useProfile();
 
   if (profileLoading) {
@@ -55,8 +57,8 @@ export default function TabsLayout() {
           ),
           title: 'Shporta',
           tabBarLabel: 'Shporta',
-          tabBarBadge: itemCount > 0 ? itemCount : undefined,
-          tabBarBadgeStyle: { backgroundColor: theme.primary, color: theme.onPrimary },
+          tabBarBadge: isAuthenticated && itemCount > 0 ? itemCount : undefined,
+          tabBarBadgeStyle: { backgroundColor: theme.accent, color: theme.onPrimary },
           tabBarAccessibilityLabel: 'Shporta',
         }}
       />

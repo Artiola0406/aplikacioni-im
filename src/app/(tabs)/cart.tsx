@@ -13,6 +13,7 @@ import {
   LoadingState,
   OfflineBanner,
   OFFLINE_ACTION_HINT,
+  StateView,
 } from '@/components/ui';
 import FotoProdukti from '@/components/FotoProdukti';
 import { MINIMUM_ORDER_CENTS } from '@/config/restaurant';
@@ -27,7 +28,7 @@ const MAX_NOTE_LENGTH = 200;
 export default function CartScreen() {
   const theme = useTheme();
   const { isConnected } = useNetworkState();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading: sessionLoading } = useAuth();
   const {
     items,
     updateQuantity,
@@ -45,7 +46,7 @@ export default function CartScreen() {
   const meetsMinimum = subtotalCents >= MINIMUM_ORDER_CENTS;
   const remainingCents = Math.max(0, MINIMUM_ORDER_CENTS - subtotalCents);
 
-  if (!isHydrated) {
+  if (!isHydrated || sessionLoading) {
     return (
       <View style={[styles.safe, { backgroundColor: theme.background }]}>
         <LoadingState label="Po ngarkohet shporta..." />
@@ -53,16 +54,32 @@ export default function CartScreen() {
     );
   }
 
+  // Artikujt që vizitori i ka nga më parë nuk fshihen; shfaqen pasi të kyçet.
+  if (!isAuthenticated) {
+    const redirect = '/(tabs)/cart';
+    return (
+      <View style={[styles.safe, { backgroundColor: theme.background }]}>
+        <Text style={[styles.title, { color: theme.text }]}>Shporta</Text>
+        <ScrollView contentContainerStyle={styles.content}>
+          <Card>
+            <StateView
+              icon="cart-outline"
+              title="Hyr për të porositur"
+              description="Shporta hapet pasi të kyçesh ose të krijosh llogari."
+              action={{ label: 'Hyr', onPress: () => router.push({ pathname: '/login', params: { redirect } }) }}
+              secondaryAction={{
+                label: 'Krijo llogari',
+                onPress: () => router.push({ pathname: '/register', params: { redirect } }),
+              }}
+            />
+          </Card>
+        </ScrollView>
+      </View>
+    );
+  }
+
   const continueToCheckout = () => {
     if (!meetsMinimum) return;
-    if (!isAuthenticated) {
-      Alert.alert('Kërkohet hyrja', 'Hyr ose regjistrohu për të përfunduar porosinë.', [
-        { text: 'Anulo', style: 'cancel' },
-        { text: 'Hyr', onPress: () => router.push('/login') },
-        { text: 'Regjistrohu', onPress: () => router.push('/register') },
-      ]);
-      return;
-    }
     router.push('/checkout');
   };
 

@@ -18,6 +18,7 @@ describe.each(['light', 'dark'] as const)('kontrasti i temës %s', mode => {
 
   it.each([
     ['butoni kryesor', t.onPrimaryStrong, t.primaryStrong],
+    ['baneri i ofertës', t.onPromoSurface, t.promoSurface],
     ['butoni i rrezikshëm', t.onPrimary, t.accent],
     ['butoni dytësor', t.primaryStrong, t.primarySurface],
     ['teksti portokalli mbi sfond', t.primaryStrong, t.background],
