@@ -625,7 +625,7 @@
       <header class="hero">
         <h1>Porosia</h1>
         <p class="subtitle">Politika e privatësisë për aplikacionin mobil të porosive të ushqimit.</p>
-        <p class="updated">Përditësuar më: <time datetime="2026-12-22">22 dhjetor 2026</time></p>
+        <p class="updated">Përditësuar më: <time datetime="2026-12-26">26 dhjetor 2026</time></p>
       </header>
 
       <div class="toolbar">
@@ -714,7 +714,8 @@
             <ul>
               <li>Kur zgjedh një pikë në hartë ose përdor GPS në përparëplan, koordinatat dhe adresa e përkthyer ruhen te porosia ose te profili yt, sipas ekranit.</li>
               <li>Për kërkim adrese dhe hartë përdoret shërbimi <strong>Geoapify</strong> (autocomplete dhe përkthim koordinatash në adresë). Kërkesat drejtohen nga pajisja jote; çelësi API është vetëm publik për klientin.</li>
-              <li>Harta shfaqet brenda aplikacionit me WebView (MapLibre GL JS, të dhëna harte përmes Geoapify/OpenStreetMap).</li>
+              <li>Harta shfaqet brenda aplikacionit me WebView (MapLibre GL JS). Biblioteka MapLibre ngarkohet nga <strong>jsDelivr</strong> (<code>cdn.jsdelivr.net</code>); shtresat e hartës vijnë nga Geoapify / OpenStreetMap.</li>
+              <li>Te detaji i porosisë (administratori dhe korrieri) mund të zgjedhësh <strong>«Hap në Google Maps»</strong>: vetëm atëherë hapet aplikacioni i jashtëm Google Maps me koordinatat e dërgesës — asnjë ndarje automatike me Google pa veprim tënd.</li>
               <li><strong>Kush e sheh:</strong> administratori i restorantit dhe korrieri i caktuar shohin adresën dhe koordinatat e dërgesës për porosinë tënde; klienti sheh pozicionin e korrierit vetëm kur porosia e vet është «Në rrugë».</li>
               <li>Kur porosia përfundon, anulohet ose del nga «Në rrugë», të dhënat e pozicionit të korrierit për atë porosi fshihen nga serveri.</li>
             </ul>
@@ -751,6 +752,11 @@
               Në pajisjen tënde ruhen sesioni i hyrjes dhe përmbajtja e shportës (ruajtje lokale). Këto hiqen kur
               çkyçesh ose çinstalon aplikacionin.
             </p>
+            <p>
+              <strong>Qasja e korrierit te porosia:</strong> korrieri i caktuar mund të lexojë porosinë dhe artikujt
+              vetëm kur statusi është «Gati» për dërgesë ose «Në rrugë», dhe deri në <strong>24 orë</strong> pas
+              dorëzimit ose anulimit (kufizim në databazë me politika RLS).
+            </p>
           </div>
         </details>
       </section>
@@ -769,11 +775,13 @@
               <li><a href="https://expo.dev/privacy" rel="noopener noreferrer">Expo / EAS</a> — SDK, build, shpërndarje dhe (kur aplikohet) shërbimi i njoftimeve push.</li>
               <li><a href="https://www.geoapify.com/privacy-policy/" rel="noopener noreferrer">Geoapify</a> — kërkim adrese dhe shtresa harte.</li>
               <li><a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy" rel="noopener noreferrer">OpenStreetMap</a> — të dhëna harte (atribuim në hartë).</li>
+              <li><a href="https://www.jsdelivr.com/terms/privacy-policy" rel="noopener noreferrer">jsDelivr</a> — shpërndarje CDN për bibliotekën MapLibre GL JS në WebView-in e hartës.</li>
+              <li><strong>Google Maps</strong> (opsional) — vetëm kur hap lokalisht aplikacionin e jashtëm nga butoni «Hap në Google Maps» në ekranin e porosisë (admin/korrier); koordinatat e dërgesës.</li>
               <li>Google Firebase (vetëm build Android) — dorëzimi i njoftimeve push përmes FCM; konfigurim klienti në aplikacion, pa çelësa sekretë shërbimi në kod.</li>
             </ul>
             <p>
               Staffi i restorantit dhe korrierët e autorizuar mund të shohin emrin, telefonin, adresën, koordinatat e dërgesës dhe artikujt
-              e porosisë vetëm për të përmbushur porosinë.
+              e porosisë vetëm për të përmbushur porosinë, në kuadër të kufizimeve të rolit (p.sh. afati 24-orësh i korrierit pas përfundimit).
             </p>
           </div>
         </details>
@@ -798,14 +806,28 @@
         <details>
           <summary>10. Si fshihet llogaria dhe të dhënat</summary>
           <div class="section-body">
-            <p><strong>Brenda aplikacionit:</strong></p>
-            <ol>
-              <li>Hap <strong>Profilin</strong> (tab i poshtëm).</li>
-              <li>Zgjidh <strong>«Fshi llogarinë»</strong> dhe konfirmo.</li>
-              <li>Aplikacioni thërret funksionin <code>delete_my_account</code> në Supabase, i cili fshin përdoruesin nga autentifikimi dhe, me kaskadë, profilin, porositë, artikujt e porosive, token-et push dhe njoftimet e lidhura me atë llogari.</li>
-            </ol>
+            <p><strong>Brenda aplikacionit</strong> — te <strong>Zona e rrezikut</strong>, zgjidh <strong>«Fshi llogarinë»</strong> dhe konfirmo:</p>
+            <ul>
+              <li><strong>Klienti:</strong> tab <strong>Profili</strong> (poshtë).</li>
+              <li><strong>Administratori i restorantit:</strong> paneli i adminit → tab <strong>Profili</strong>.</li>
+              <li><strong>Korrieri:</strong> paneli i korrierit → tab <strong>Profili</strong>.</li>
+            </ul>
             <p>
-              Të dhënat e restorantit (menu, cilësime të përgjithshme) dhe regjistrat e porosive të përdoruesve të tjerë nuk ndikohen.
+              Aplikacioni thërret funksionin <code>delete_my_account</code> në Supabase. Pas suksesit, del nga
+              llogaria.
+            </p>
+            <p><strong>Çfarë fshihet nga serveri:</strong> përdoruesi nga autentifikimi; me kaskadë, profili, token-et
+              push, njoftimet e lidhura dhe <strong>porositë ku ti je klient</strong> (dhe artikujt e tyre). Menuja e
+              restorantit dhe porositë e <strong>klientëve të tjerë</strong> mbeten; në porositë ku ke qenë korrier,
+              lidhja me llogarinë tënde (<code>courier_id</code>) hiqet, jo regjistrat e klientëve.</p>
+            <p><strong>Kur fshirja refuzohet</strong> (mesazh në aplikacion):</p>
+            <ul>
+              <li><strong>Klienti:</strong> ke porosi në status përgatitje, gati për dërgesë ose në rrugë (si klient).</li>
+              <li><strong>Administratori:</strong> je administratori i fundit i restorantit.</li>
+              <li><strong>Korrieri:</strong> ke porosi të caktuar në status gati për dërgesë ose në rrugë (ose fshirja e profilit të korrierit bllokohet nga databaza në të njëjtën situatë).</li>
+            </ul>
+            <p>
+              Të dhënat e përgjithshme të restorantit (menu, cilësime publike) nuk fshihen me llogarinë tënde.
             </p>
             <p>
               <strong>Me email:</strong> nëse nuk mund ta bësh nga aplikacioni, dërgo nga adresa e emailit të
@@ -882,7 +904,7 @@
       <header class="hero">
         <h1>Porosia</h1>
         <p class="subtitle">Privacy policy for the mobile food ordering application.</p>
-        <p class="updated">Last updated: <time datetime="2026-12-22">22 December 2026</time></p>
+        <p class="updated">Last updated: <time datetime="2026-12-26">26 December 2026</time></p>
       </header>
 
       <nav class="toc-inline" aria-label="Table of contents">
@@ -989,7 +1011,8 @@
             <ul>
               <li>When you pick a point on the map or use GPS in the foreground, coordinates and the resolved address are stored on the order or your profile, depending on the screen.</li>
               <li>Address search and maps use <strong>Geoapify</strong> (autocomplete and reverse geocoding). Requests are sent from your device; only a public client API key is used in the app.</li>
-              <li>Maps are shown in a WebView (MapLibre GL JS, map tiles via Geoapify/OpenStreetMap).</li>
+              <li>Maps are shown in a WebView (MapLibre GL JS). The MapLibre library is loaded from <strong>jsDelivr</strong> (<code>cdn.jsdelivr.net</code>); map tiles come from Geoapify / OpenStreetMap.</li>
+              <li>On the order detail screen (administrator and courier), you may tap <strong>«Hap në Google Maps»</strong> (Open in Google Maps): only then does the external Google Maps app open with delivery coordinates — nothing is sent to Google without your action.</li>
               <li><strong>Who can see it:</strong> the restaurant administrator and assigned courier see delivery address and coordinates for your order; you see the courier position only when your own order is «On the way».</li>
               <li>When the order is completed, cancelled, or leaves «On the way», courier position data for that order is removed from the server.</li>
             </ul>
@@ -1026,6 +1049,11 @@
               On your device we store your sign-in session and cart contents (local storage). These are removed when
               you sign out or uninstall the app.
             </p>
+            <p>
+              <strong>Courier access to an order:</strong> the assigned courier may read the order and line items only
+              while it is ready for delivery or on the way, and for up to <strong>24 hours</strong> after delivery or
+              cancellation (database RLS policies).
+            </p>
           </div>
         </details>
       </section>
@@ -1044,11 +1072,13 @@
               <li><a href="https://expo.dev/privacy" rel="noopener noreferrer">Expo / EAS</a> — SDK, builds, distribution, and (where applicable) push notification infrastructure.</li>
               <li><a href="https://www.geoapify.com/privacy-policy/" rel="noopener noreferrer">Geoapify</a> — address search and map tiles.</li>
               <li><a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy" rel="noopener noreferrer">OpenStreetMap</a> — map data (attribution on the map).</li>
+              <li><a href="https://www.jsdelivr.com/terms/privacy-policy" rel="noopener noreferrer">jsDelivr</a> — CDN delivery of the MapLibre GL JS library in the map WebView.</li>
+              <li><strong>Google Maps</strong> (optional) — only when you open the external app via «Open in Google Maps» on the order screen (admin/courier); delivery coordinates.</li>
               <li>Google Firebase (Android builds only) — FCM for push delivery; client configuration in the app, no service-account secrets in app code.</li>
             </ul>
             <p>
               Authorized restaurant staff and couriers may see your name, phone, address, delivery coordinates, and order items
-              only to fulfill the order.
+              only to fulfill the order, subject to role limits (e.g. the courier 24-hour window after completion).
             </p>
           </div>
         </details>
@@ -1073,14 +1103,27 @@
         <details>
           <summary>10. How to delete your account and data</summary>
           <div class="section-body">
-            <p><strong>Inside the app:</strong></p>
-            <ol>
-              <li>Open <strong>Profile</strong> (bottom tab).</li>
-              <li>Choose <strong>«Fshi llogarinë»</strong> (Delete account) and confirm.</li>
-              <li>The app calls the <code>delete_my_account</code> function in Supabase, which removes the user from authentication and, by cascade, the profile, orders, order items, push tokens, and notifications linked to that account.</li>
-            </ol>
+            <p><strong>Inside the app</strong> — under <strong>Danger zone</strong> (Zona e rrezikut), choose <strong>«Fshi llogarinë»</strong> (Delete account) and confirm:</p>
+            <ul>
+              <li><strong>Customer:</strong> <strong>Profile</strong> tab (bottom).</li>
+              <li><strong>Restaurant administrator:</strong> admin panel → <strong>Profile</strong> tab.</li>
+              <li><strong>Courier:</strong> courier panel → <strong>Profile</strong> tab.</li>
+            </ul>
             <p>
-              Restaurant data (menu, general settings) and other users’ order records are not affected.
+              The app calls <code>delete_my_account</code> in Supabase. After success, you are signed out.
+            </p>
+            <p><strong>What is deleted on the server:</strong> the auth user; by cascade, the profile, push tokens,
+              linked notifications, and <strong>orders where you are the customer</strong> (and their line items). The
+              restaurant menu and <strong>other customers’</strong> orders remain; on orders where you were the courier,
+              the link to your account (<code>courier_id</code>) is removed, not the customers’ records.</p>
+            <p><strong>When deletion is refused</strong> (in-app message):</p>
+            <ul>
+              <li><strong>Customer:</strong> you have an order in preparing, ready for delivery, or on the way (as customer).</li>
+              <li><strong>Administrator:</strong> you are the last restaurant administrator.</li>
+              <li><strong>Courier:</strong> you have an assigned order ready for delivery or on the way (or profile deletion is blocked by the database in the same situation).</li>
+            </ul>
+            <p>
+              General restaurant data (menu, public settings) is not deleted with your account.
             </p>
             <p>
               <strong>By email:</strong> if you cannot do this from the app, send a message from your account email to
