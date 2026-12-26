@@ -14,7 +14,7 @@ Gjetjet nga testimet e mëparshme janë te [testuesit.md](testuesit.md).
 
 ## 2. Instalimi
 
-1. Në telefon, hapni këtë link dhe shkarkoni skedarin: [Porosia v1.0.0-beta.1 (APK)](https://github.com/Artiola0406/aplikacioni-im/releases/download/v1.0.0-beta.1/porosia-v1.0.0-beta.1.apk).
+1. Në telefon, hapni këtë link dhe shkarkoni skedarin: [Porosia v1.0.0-beta.2 (APK)](https://github.com/Artiola0406/aplikacioni-im/releases/download/v1.0.0-beta.2/porosia-v1.0.0-beta.2.apk).
 2. Hapni skedarin e shkarkuar.
 3. Nëse telefoni e kërkon, lejoni **«Instalo aplikacione të panjohura»** për shfletuesin ose për menaxherin e skedarëve që po përdorni.
 4. Nëse **Play Protect** shfaq paralajmërim, kjo ndodh sepse aplikacioni nuk është nga Play Store. Lexojeni dhe, nëse pajtoheni, zgjidhni të vazhdoni me instalimin (zakonisht te «Më shumë detaje»).
