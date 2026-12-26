@@ -3,16 +3,21 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import FotoProdukti from '@/components/FotoProdukti';
+import { QuantityStepper, Skeleton } from '@/components/ui';
+import { MAX_ITEM_QUANTITY } from '@/context/cart-context';
 import { effectivePriceCents, formatEuro } from '@/lib';
-import { radius, shadows, spacing, useTheme } from '@/theme';
+import { radius, shadows, spacing, typography, useTheme } from '@/theme';
 import type { Product } from '@/types';
 
 type Item = Product & { image?: string };
 
 type Props = {
   item: Item;
+  /** Sa copë janë në shportë; mbi 0 butoni `+` bëhet stepper. */
+  quantity: number;
   onPress: () => void;
   onAdd: (item: Item) => void;
+  onRemove: (item: Item) => void;
   /** Kur true, shtimi në shportë është i çaktivizuar (p.sh. pa internet). */
   addDisabled?: boolean;
 };
@@ -21,19 +26,23 @@ export function ProductCardSkeleton() {
   const theme = useTheme();
   return (
     <View style={[styles.card, shadows.small, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <View style={[styles.skeletonImage, { backgroundColor: theme.surfaceMuted }]} />
-      <View style={[styles.skeletonLine, styles.skeletonLineWide, { backgroundColor: theme.surfaceMuted }]} />
-      <View style={[styles.skeletonLine, { backgroundColor: theme.primarySurface }]} />
-      <View style={[styles.skeletonLine, styles.skeletonLineShort, { backgroundColor: theme.surfaceMuted }]} />
+      <Skeleton style={styles.skeletonImage} />
+      <Skeleton style={[styles.skeletonLine, styles.skeletonLineWide]} />
+      <Skeleton style={[styles.skeletonLine, styles.skeletonLineShort]} />
+      <Skeleton style={styles.skeletonButton} />
     </View>
   );
 }
 
-function ProductCard({ item, onPress, onAdd, addDisabled = false }: Props) {
+function ProductCard({ item, quantity, onPress, onAdd, onRemove, addDisabled = false }: Props) {
   const theme = useTheme();
   const unavailable = !item.isAvailable;
   const isOffer = item.isOffer && item.offerPriceCents !== null;
   const effective = effectivePriceCents(item);
+  const discount =
+    isOffer && effective < item.priceCents
+      ? Math.round(((item.priceCents - effective) / item.priceCents) * 100)
+      : 0;
 
   return (
     <Pressable
@@ -56,15 +65,16 @@ function ProductCard({ item, onPress, onAdd, addDisabled = false }: Props) {
           recyclingKey={item.id}
           emriProduktit={item.name}
           imageUrl={item.imageUrl || item.image}
+          style={styles.image}
         />
-        {isOffer ? (
-          <View style={[styles.offerBadge, { backgroundColor: theme.primary }]}>
-            <Text style={[styles.offerBadgeText, { color: theme.onPrimary }]}>Ofertë</Text>
+        {discount > 0 ? (
+          <View style={[styles.badge, styles.badgeLeft, { backgroundColor: theme.accent }]}>
+            <Text style={[styles.badgeText, { color: theme.onPrimary }]}>-{discount}%</Text>
           </View>
         ) : null}
         {unavailable ? (
-          <View style={[styles.unavailableBadge, { backgroundColor: theme.textSecondary }]}>
-            <Text style={[styles.unavailableText, { color: theme.onPrimary }]}>Nuk ka</Text>
+          <View style={[styles.badge, styles.badgeRight, { backgroundColor: theme.surface }]}>
+            <Text style={[styles.badgeText, { color: theme.text }]}>Nuk ka</Text>
           </View>
         ) : null}
       </View>
@@ -72,36 +82,40 @@ function ProductCard({ item, onPress, onAdd, addDisabled = false }: Props) {
       <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
         {item.name}
       </Text>
-      <Text style={[styles.description, { color: theme.textSecondary }]} numberOfLines={2}>
-        {item.description}
-      </Text>
 
       <View style={styles.footer}>
-        <View style={styles.priceCol}>
+        <View>
           {isOffer ? (
             <Text style={[styles.oldPrice, { color: theme.textSecondary }]}>
               {formatEuro(item.priceCents)}
             </Text>
           ) : null}
-          <Text style={[styles.price, { color: isOffer ? theme.primary : theme.text }]}>
+          <Text style={[styles.price, { color: isOffer ? theme.primaryStrong : theme.text }]}>
             {formatEuro(effective)}
           </Text>
         </View>
-        {!unavailable ? (
+        {unavailable ? null : quantity > 0 ? (
+          <QuantityStepper
+            size="sm"
+            value={quantity}
+            onDecrease={() => onRemove(item)}
+            onIncrease={() => onAdd(item)}
+            increaseDisabled={addDisabled || quantity >= MAX_ITEM_QUANTITY}
+          />
+        ) : (
           <Pressable
             onPress={() => onAdd(item)}
             disabled={addDisabled}
             style={[
               styles.addBtn,
-              { backgroundColor: theme.primary, opacity: addDisabled ? 0.45 : 1 },
+              { backgroundColor: theme.primaryStrong, opacity: addDisabled ? 0.45 : 1 },
             ]}
-            accessibilityLabel="Shto në shportë"
+            accessibilityRole="button"
+            accessibilityLabel={`Shto ${item.name} në shportë`}
             accessibilityState={{ disabled: addDisabled }}
           >
-            <Ionicons name="add" size={22} color={theme.onPrimary} />
+            <Ionicons name="add" size={24} color={theme.onPrimaryStrong} />
           </Pressable>
-        ) : (
-          <View style={styles.addPlaceholder} />
         )}
       </View>
     </Pressable>
@@ -117,72 +131,56 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   pressed: { transform: [{ scale: 0.98 }] },
+  image: { aspectRatio: 1 },
   name: {
     marginTop: spacing.sm,
-    fontSize: 14,
-    fontWeight: '700',
-    minHeight: 36,
-  },
-  description: {
-    fontSize: 12,
-    lineHeight: 16,
-    minHeight: 32,
-    marginTop: 2,
+    fontSize: typography.size.small,
+    fontWeight: typography.weight.bold,
+    minHeight: 38,
   },
   footer: {
+    flexGrow: 1,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
+    gap: spacing.xs,
     marginTop: spacing.sm,
   },
-  priceCol: { flex: 1, paddingRight: spacing.xs },
   oldPrice: {
-    fontSize: 11,
+    fontSize: typography.size.caption,
     textDecorationLine: 'line-through',
-    fontWeight: '600',
   },
   price: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: typography.size.body,
+    fontWeight: typography.weight.extraBold,
   },
   addBtn: {
     width: 44,
     height: 44,
-    borderRadius: radius.round,
+    borderRadius: radius.medium,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addPlaceholder: { width: 44, height: 44 },
-  offerBadge: {
+  badge: {
     position: 'absolute',
-    top: spacing.xs,
-    left: spacing.xs,
+    top: spacing.sm,
     borderRadius: radius.round,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
+    paddingVertical: spacing.xs,
   },
-  offerBadgeText: { fontSize: 10, fontWeight: '800' },
-  unavailableBadge: {
-    position: 'absolute',
-    top: spacing.xs,
-    right: spacing.xs,
-    borderRadius: radius.round,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-  },
-  unavailableText: { fontSize: 10, fontWeight: '700' },
+  badgeLeft: { left: spacing.sm },
+  badgeRight: { right: spacing.sm },
+  badgeText: { fontSize: typography.size.caption, fontWeight: typography.weight.bold },
   skeletonImage: {
     width: '100%',
-    aspectRatio: 4 / 3,
+    aspectRatio: 1,
     borderRadius: radius.medium,
   },
-  skeletonLine: {
-    height: 10,
-    borderRadius: radius.small,
-    marginTop: spacing.sm,
-  },
+  skeletonLine: { height: 12, marginTop: spacing.sm },
   skeletonLineWide: { width: '85%' },
-  skeletonLineShort: { width: '45%', marginBottom: spacing.sm },
+  skeletonLineShort: { width: '45%' },
+  skeletonButton: { height: 44, marginTop: spacing.sm, borderRadius: radius.medium },
 });
 
 export default memo(ProductCard);

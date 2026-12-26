@@ -31,12 +31,12 @@ export function useCompactChrome() {
       header: renderHeader,
       headerShadowVisible: false,
       tabBarStyle,
-      tabBarActiveTintColor: theme.primary,
+      tabBarActiveTintColor: theme.primaryStrong,
       tabBarInactiveTintColor: theme.textSecondary,
       tabBarLabelStyle: { fontSize: TAB_BAR_LABEL_SIZE, marginBottom: 0 },
       tabBarShowLabel: true,
     }),
-    [renderHeader, tabBarStyle, theme.primary, theme.textSecondary]
+    [renderHeader, tabBarStyle, theme.primaryStrong, theme.textSecondary]
   );
 
   const stackBrandHeaderOptions = useMemo(

@@ -1,4 +1,4 @@
-import { Link, Stack } from 'expo-router';
+import { Link, Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -22,6 +22,7 @@ import { radius, spacing, typography, useTheme } from '@/theme';
 
 export default function RegisterScreen() {
   const { session } = useSesioni();
+  const { redirect } = useLocalSearchParams<{ redirect?: string | string[] }>();
   const theme = useTheme();
   const stackScreenOptions = useStackScreenOptions();
   const headerHeight = useHeaderHeight();
@@ -73,7 +74,7 @@ export default function RegisterScreen() {
   };
 
   if (session) {
-    return <PostLoginRedirect />;
+    return <PostLoginRedirect redirect={redirect} />;
   }
 
   return (
