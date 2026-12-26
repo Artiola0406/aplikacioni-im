@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Linking,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,10 +13,17 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
-import GjendjaGabim from '@/components/GjendjaGabim';
 import KartaLokacionitKlientit from '@/components/lokacioni/KartaLokacionitKlientit';
 import OrderStatusStepper from '@/components/OrderStatusStepper';
-import { Banner, Button, Card, LoadingState, OfflineBanner } from '@/components/ui';
+import {
+  Banner,
+  Button,
+  Card,
+  ListRow,
+  LoadingState,
+  OfflineBanner,
+  StateView,
+} from '@/components/ui';
 import { useSesioni } from '@/auth/sesioni';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { formatEuro } from '@/lib';
@@ -27,9 +35,9 @@ import {
 import { openLocationSettings } from '@/lib/lokacioni/gps';
 import { courierShouldShowLocationCard } from '@/lib/lokacioni/porosi-lokacioni';
 import { useCourierTracking } from '@/hooks/useCourierTracking';
-import { formatOrderCode, getStatusLabel } from '@/lib/order-status';
+import { formatOrderCode } from '@/lib/order-status';
 import { supabase } from '@/lib/supabase';
-import { spacing, typography, useTheme } from '@/theme';
+import { radius, shadows, spacing, typography, useTheme } from '@/theme';
 import type { OrderItemRow, OrderRow, OrderStatus } from '@/types';
 
 function normalizeId(raw: string | string[] | undefined): string | undefined {
@@ -199,10 +207,16 @@ export default function CourierOrderDetailScreen() {
     Alert.alert('Sukses', 'Porosia u shënua si e dorëzuar.');
   };
 
+  const backToList = () => router.navigate('/(courier)/(panel)' as Href);
+
   if (!id) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-        <GjendjaGabim message="Porosia nuk u gjet." />
+      <SafeAreaView style={[styles.safe, styles.centered, { backgroundColor: theme.background }]}>
+        <StateView
+          illustration="nuk-u-gjet"
+          title="Porosia nuk u gjet"
+          action={{ label: 'Te porositë', onPress: backToList }}
+        />
       </SafeAreaView>
     );
   }
@@ -217,11 +231,13 @@ export default function CourierOrderDetailScreen() {
 
   if (!order) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-        <OfflineBanner />
-        <GjendjaGabim
-          message={error ?? 'Porosia nuk u gjet.'}
-          onRetry={() => void loadOrder(true)}
+      <SafeAreaView style={[styles.safe, styles.centered, { backgroundColor: theme.background }]}>
+        <StateView
+          illustration={isConnected ? 'nuk-u-gjet' : 'offline'}
+          title={isConnected ? 'Porosia nuk u ngarkua' : 'Nuk ka internet'}
+          description={error ?? 'Porosia nuk u gjet.'}
+          action={{ label: 'Provo përsëri', onPress: () => void loadOrder(true) }}
+          secondaryAction={{ label: 'Te porositë', onPress: backToList }}
         />
       </SafeAreaView>
     );
@@ -235,81 +251,74 @@ export default function CourierOrderDetailScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+      <Stack.Screen options={{ title: `Porosia ${formatOrderCode(order.id)}` }} />
       <ScrollView contentContainerStyle={styles.content}>
         <OfflineBanner />
-        {error && isConnected ? <Banner variant="error" message={error} /> : null}
-        <Text style={[styles.code, { color: theme.text }]}>{formatOrderCode(order.id)}</Text>
-        <Text style={[styles.statusTitle, { color: theme.text }]}>
-          {getStatusLabel(status, 'delivery')}
-        </Text>
+        {error && isConnected ? (
+          <Banner
+            variant="error"
+            message={error}
+            actionLabel="Provo përsëri"
+            onAction={() => void loadOrder(false)}
+          />
+        ) : null}
+
+        {isMine && status === 'on_the_way' && courierTracking.trackingActive ? (
+          <View style={[styles.sharing, { backgroundColor: theme.successSurface }]}>
+            <Ionicons name="navigate-circle" size={28} color={theme.success} />
+            <View style={styles.flex}>
+              <Text style={[styles.sharingTitle, { color: theme.success }]}>
+                Po ndan lokacionin me klientin
+              </Text>
+              <Text style={[styles.line, { color: theme.textSecondary }]}>
+                Mbaje aplikacionin të hapur gjatë dërgesës.
+              </Text>
+            </View>
+          </View>
+        ) : null}
+        {isMine && status === 'on_the_way' && courierTracking.permissionBlocked ? (
+          <Banner
+            variant="warning"
+            title="Klienti nuk po të sheh në hartë"
+            message={courierTracking.permissionMessage ?? 'Dorëzimi vazhdon normalisht.'}
+            actionLabel={courierTracking.canOpenSettings ? 'Hap Cilësimet' : undefined}
+            onAction={courierTracking.canOpenSettings ? () => openLocationSettings() : undefined}
+          />
+        ) : null}
+        {isMine && status === 'ready_for_delivery' ? (
+          <Banner message="Gjurmimi nis kur porosia kalon në rrugë." />
+        ) : null}
+        {__DEV__ && isMine && status === 'on_the_way' ? (
+          <Button
+            title="Simulo lëvizjen"
+            variant="ghost"
+            size="sm"
+            onPress={() => courierTracking.filloSimulimin?.()}
+          />
+        ) : null}
 
         <OrderStatusStepper status={status} fulfillmentType="delivery" />
 
-        {isMine && (status === 'ready_for_delivery' || status === 'on_the_way') ? (
-          <Card style={styles.sectionCard}>
-            <Text style={[styles.section, { color: theme.text }]}>Gjurmimi për klientin</Text>
-            {status === 'ready_for_delivery' ? (
-              <Text style={[styles.line, { color: theme.textSecondary }]}>
-                Gjurmimi nis kur porosia kalon në rrugë
-              </Text>
-            ) : null}
-            {status === 'on_the_way' && courierTracking.trackingActive ? (
-              <>
-                <View style={styles.trackingRow}>
-                  <Ionicons name="navigate-circle" size={22} color={theme.primary} />
-                  <Text style={[styles.trackingActive, { color: theme.primary }]}>
-                    Po ndan lokacionin me klientin
-                  </Text>
-                </View>
-                <Text style={[styles.line, { color: theme.textSecondary }]}>
-                  Mbaje aplikacionin të hapur gjatë dërgesës
-                </Text>
-              </>
-            ) : null}
-            {status === 'on_the_way' && courierTracking.permissionBlocked ? (
-              <>
-                <Text style={[styles.line, { color: theme.textSecondary }]}>
-                  {courierTracking.permissionMessage}
-                </Text>
-                {courierTracking.canOpenSettings ? (
-                  <Button
-                    title="Hap Cilësimet"
-                    variant="secondary"
-                    onPress={() => openLocationSettings()}
-                    style={styles.settingsBtn}
-                  />
-                ) : null}
-              </>
-            ) : null}
-            {__DEV__ && status === 'on_the_way' ? (
-              <Button
-                title="Simulo lëvizjen"
-                variant="secondary"
-                onPress={() => courierTracking.filloSimulimin?.()}
-                style={styles.settingsBtn}
-              />
-            ) : null}
-          </Card>
-        ) : null}
-
         <Card style={styles.sectionCard}>
-          <Text style={[styles.section, { color: theme.text }]}>Klienti</Text>
-          <Text style={[styles.line, { color: theme.text }]}>{order.customer_name}</Text>
-          <View style={styles.phoneRow}>
-            <Text style={[styles.line, styles.phoneText, { color: theme.text }]}>
-              {order.customer_phone}
-            </Text>
-            <Button
-              title="Telefono"
-              variant="secondary"
+          <View style={styles.client}>
+            <View style={[styles.avatar, { backgroundColor: theme.primarySurface }]}>
+              <Ionicons name="person" size={24} color={theme.primaryStrong} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={[styles.section, { color: theme.text }]}>{order.customer_name}</Text>
+              <Text style={[styles.line, { color: theme.textSecondary }]}>{order.customer_phone}</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Telefono klientin"
               onPress={() => void onCall(order.customer_phone)}
-              style={styles.phoneBtn}
-            />
+              style={[styles.callBtn, { backgroundColor: theme.success }]}
+            >
+              <Ionicons name="call" size={24} color={theme.surface} />
+            </Pressable>
           </View>
           {!showLocationCard && order.delivery_address ? (
-            <Text style={[styles.line, { color: theme.textSecondary }]}>
-              {order.delivery_address}
-            </Text>
+            <ListRow divider icon="location-outline" title={order.delivery_address} />
           ) : null}
           {order.delivery_instructions ? (
             <Text style={[styles.instructions, { color: theme.textSecondary }]}>
@@ -330,85 +339,99 @@ export default function CourierOrderDetailScreen() {
           <Text style={[styles.section, { color: theme.text }]}>Produktet</Text>
           {items.map(item => (
             <View key={item.id} style={styles.itemRow}>
-              <View style={styles.itemMain}>
+              <View style={styles.flex}>
                 <Text style={[styles.itemName, { color: theme.text }]}>
-                  {item.product_name} × {item.quantity}
+                  {item.quantity} × {item.product_name}
                 </Text>
                 {item.note ? (
-                  <Text style={[styles.itemNote, { color: theme.primary }]}>
+                  <Text style={[styles.itemNote, { color: theme.primaryStrong }]}>
                     Shënim: {item.note}
                   </Text>
                 ) : null}
               </View>
-              <Text style={[styles.itemPrice, { color: theme.text }]}>
+              <Text style={[styles.itemName, { color: theme.text }]}>
                 {formatEuro(item.line_total_cents)}
               </Text>
             </View>
           ))}
           <View style={[styles.totalRow, { borderTopColor: theme.border }]}>
-            <Text style={[styles.totalLabel, { color: theme.text }]}>Totali i arkëtuar</Text>
-            <Text style={[styles.totalLabel, { color: theme.text }]}>
-              {formatEuro(order.total_cents)}
-            </Text>
+            <View>
+              <Text style={[styles.section, { color: theme.text }]}>Arkëto</Text>
+              <Text style={[styles.line, { color: theme.textSecondary }]}>Para në dorë</Text>
+            </View>
+            <Text style={[styles.total, { color: theme.text }]}>{formatEuro(order.total_cents)}</Text>
           </View>
-          <Text style={[styles.cashHint, { color: theme.textSecondary }]}>Para në dorë</Text>
         </Card>
-
-        {canStart ? (
-          <Button
-            title="Nis dërgesën"
-            loading={busy}
-            onPress={() => void handleStartDelivery()}
-            style={styles.actionBtn}
-          />
-        ) : null}
-
-        {canDeliver ? (
-          <Button
-            title="Shëno si të dorëzuar"
-            loading={busy}
-            onPress={() => void handleMarkDelivered()}
-            style={styles.actionBtn}
-          />
-        ) : null}
 
         {status === 'delivered' ? (
           <Text style={[styles.done, { color: theme.success }]}>Kjo porosi është përfunduar.</Text>
         ) : null}
       </ScrollView>
+
+      {canStart || canDeliver ? (
+        <View style={[styles.bottomBar, shadows.medium, { backgroundColor: theme.surface }]}>
+          {canStart ? (
+            <Button
+              title="Nis dërgesën"
+              icon="bicycle"
+              loading={busy}
+              onPress={() => void handleStartDelivery()}
+            />
+          ) : (
+            <Button
+              title="Shëno si të dorëzuar"
+              icon="checkmark-circle"
+              loading={busy}
+              onPress={() => void handleMarkDelivered()}
+            />
+          )}
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { padding: spacing.md, paddingBottom: spacing.xl },
-  code: { fontWeight: typography.weight.bold, fontSize: typography.size.body, marginBottom: spacing.xxs },
-  statusTitle: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold, marginBottom: spacing.sm },
-  sectionCard: { marginBottom: spacing.md, gap: spacing.xs },
-  section: { fontWeight: typography.weight.bold, fontSize: typography.size.body, marginBottom: spacing.xxs },
-  line: { fontSize: typography.size.small, lineHeight: 20 },
-  instructions: { fontSize: typography.size.small, lineHeight: 20, fontStyle: 'italic', marginTop: spacing.xs },
-  phoneRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
-  phoneText: { flex: 1 },
-  phoneBtn: { paddingHorizontal: spacing.md },
-  itemRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.sm },
-  itemMain: { flex: 1 },
-  itemName: { fontSize: typography.size.small },
+  centered: { justifyContent: 'center' },
+  flex: { flex: 1 },
+  content: { padding: spacing.md, gap: spacing.md },
+  sharing: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.large, padding: spacing.md },
+  sharingTitle: { fontSize: typography.size.body, fontWeight: typography.weight.extraBold },
+  sectionCard: { gap: spacing.sm },
+  section: { fontSize: typography.size.body, fontWeight: typography.weight.extraBold },
+  line: { fontSize: typography.size.small },
+  client: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.round,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  callBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.round,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  instructions: { fontSize: typography.size.small, fontStyle: 'italic' },
+  itemRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
+  itemName: { fontSize: typography.size.body },
   itemNote: { fontSize: typography.size.small, fontWeight: typography.weight.bold, marginTop: spacing.xxs },
-  itemPrice: { fontSize: typography.size.small, fontWeight: typography.weight.semibold },
   totalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: spacing.sm,
+    alignItems: 'center',
     paddingTop: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
   },
-  totalLabel: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
-  cashHint: { fontSize: typography.size.caption, marginTop: spacing.xxs },
-  actionBtn: { marginBottom: spacing.sm },
-  trackingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  trackingActive: { fontSize: typography.size.small, fontWeight: typography.weight.semibold },
-  settingsBtn: { marginTop: spacing.sm },
-  done: { textAlign: 'center', fontWeight: typography.weight.bold, marginTop: spacing.md },
+  total: { fontSize: typography.size.title, fontWeight: typography.weight.extraBold },
+  done: { textAlign: 'center', fontWeight: typography.weight.bold },
+  bottomBar: {
+    padding: spacing.md,
+    borderTopLeftRadius: radius.large,
+    borderTopRightRadius: radius.large,
+  },
 });

@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { useSesioni } from '@/auth/sesioni';
@@ -16,15 +17,19 @@ import {
   Banner,
   Button,
   Card,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  OfflineBanner,
+  SegmentedControl,
+  Skeleton,
+  StateView,
 } from '@/components/ui';
 import { useProfile } from '@/hooks/use-profile';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { formatEuro } from '@/lib';
-import { formatOrderCode, formatOrderDate, getStatusLabel } from '@/lib/order-status';
+import {
+  formatOrderCode,
+  formatOrderDate,
+  getStatusBadgeTone,
+  getStatusLabel,
+} from '@/lib/order-status';
 import {
   claimOrder,
   listAvailableDeliveryOrders,
@@ -38,10 +43,10 @@ import { radius, spacing, typography, useTheme } from '@/theme';
 
 type CourierTab = 'available' | 'mine';
 
-const TAB_LABELS: Record<CourierTab, string> = {
-  available: 'Të disponueshme',
-  mine: 'Të miat',
-};
+const TABS = [
+  { value: 'available', label: 'Të disponueshme' },
+  { value: 'mine', label: 'Të miat' },
+] as const;
 
 export default function CourierPanelScreen() {
   const theme = useTheme();
@@ -59,7 +64,7 @@ export default function CourierPanelScreen() {
   const requestIdRef = useRef(0);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const ishteOfflineRef = useRef(false);
-  const { isConnected } = useNetworkState();
+  const { isConnected, refresh: refreshNetwork } = useNetworkState();
 
   const displayName = profile?.full_name?.trim() || user?.email?.split('@')[0] || 'Korrier';
 
@@ -168,62 +173,67 @@ export default function CourierPanelScreen() {
     router.push(`/(courier)/order/${orderId}` as Href);
   };
 
-  const heroCard = (
-    <Card style={[styles.heroCard, { backgroundColor: theme.primarySurface, borderWidth: 0 }]}>
-      <Text style={[styles.heroEyebrow, { color: theme.primary }]}>Paneli i korrierit</Text>
-      <Text style={[styles.heroTitle, { color: theme.text }]}>Përshëndetje, {displayName}</Text>
-      <Text style={[styles.heroSubtitle, { color: theme.textSecondary }]}>
-        Merr porosi të reja ose vazhdo dërgesën aktive. Adresa dhe telefoni shfaqen vetëm për porositë
-        e marra.
-      </Text>
-    </Card>
-  );
+  const retry = () => {
+    void refreshNetwork();
+    void loadData(available.length === 0 && mine.length === 0);
+  };
 
-  const tabRow = (
-    <View style={[styles.tabRow, { backgroundColor: theme.surfaceMuted }]}>
-      {(Object.keys(TAB_LABELS) as CourierTab[]).map(key => {
-        const selected = tab === key;
-        return (
-          <Pressable
-            key={key}
-            onPress={() => setTab(key)}
-            style={[styles.tab, selected && { backgroundColor: theme.primary }]}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                { color: selected ? theme.onPrimary : theme.textSecondary },
-              ]}
-            >
-              {TAB_LABELS[key]}
-            </Text>
-          </Pressable>
-        );
-      })}
+  const header = (
+    <View style={styles.headerBlock}>
+      <Text accessibilityRole="header" style={[styles.greeting, { color: theme.text }]}>
+        Përshëndetje, {displayName}
+      </Text>
+      <SegmentedControl options={TABS} value={tab} onChange={setTab} />
     </View>
   );
 
   const listHeader = (
     <View style={styles.headerBlock}>
-      <OfflineBanner />
-      {error && isConnected ? <Banner variant="error" message={error} /> : null}
-      {heroCard}
-      {tabRow}
+      {header}
+      {!isConnected ? (
+        <Banner
+          variant="warning"
+          title="Nuk ka internet"
+          message="Po shfaqen porositë e ngarkuara më parë."
+          actionLabel="Provo përsëri"
+          onAction={retry}
+        />
+      ) : error ? (
+        <Banner variant="error" message={error} actionLabel="Provo përsëri" onAction={retry} />
+      ) : null}
       {tab === 'available' ? (
-        <Text style={[styles.hint, { color: theme.textSecondary }]}>
-          Vetëm totali dhe koha — pa të dhëna personale derisa të shtypësh «Merre porosinë».
-        </Text>
+        <View style={styles.hintRow}>
+          <Ionicons name="lock-closed-outline" size={18} color={theme.textSecondary} />
+          <Text style={[styles.hint, { color: theme.textSecondary }]}>
+            Adresa dhe telefoni shfaqen pasi ta marrësh porosinë.
+          </Text>
+        </View>
       ) : null}
     </View>
+  );
+
+  const emptyState = error ? undefined : (
+    <StateView
+      icon="bicycle-outline"
+      title="S'ka porosi për momentin"
+      description={
+        tab === 'available'
+          ? 'Porositë gati për dërgesë do të shfaqen këtu.'
+          : 'Porositë që merr shfaqen këtu derisa të dorëzohen.'
+      }
+      action={{ label: 'Rifresko', onPress: () => void loadData(false) }}
+    />
   );
 
   if (loading && available.length === 0 && mine.length === 0) {
     return (
       <View style={[styles.safe, { backgroundColor: theme.background }]}>
-        <View style={styles.container}>
-          {heroCard}
-          {tabRow}
-          <LoadingState label="Po ngarkohen porositë…" />
+        <View style={styles.list}>
+          {header}
+          <View style={styles.skeletons} accessibilityLabel="Po ngarkohen porositë…">
+            <Skeleton style={styles.skeleton} />
+            <Skeleton style={styles.skeleton} />
+          </View>
         </View>
       </View>
     );
@@ -232,15 +242,33 @@ export default function CourierPanelScreen() {
   if (error && available.length === 0 && mine.length === 0) {
     return (
       <View style={[styles.safe, { backgroundColor: theme.background }]}>
-        <View style={styles.container}>
-          <OfflineBanner />
-          {heroCard}
-          {tabRow}
-          <ErrorState message={error} onRetry={() => void loadData(true)} />
+        <View style={[styles.list, styles.fill]}>
+          {header}
+          <View style={styles.center}>
+            <StateView
+              illustration={isConnected ? 'gabim' : 'offline'}
+              title={isConnected ? 'Porositë nuk u ngarkuan' : 'Nuk ka internet'}
+              description={error}
+              action={{ label: 'Provo përsëri', onPress: retry }}
+            />
+          </View>
         </View>
       </View>
     );
   }
+
+  const amount = (totalCents: number, createdAt: string) => (
+    <View style={styles.amountRow}>
+      <View style={styles.amount}>
+        <Text style={[styles.caption, { color: theme.textSecondary }]}>Për arkëtim</Text>
+        <Text style={[styles.total, { color: theme.text }]}>{formatEuro(totalCents)}</Text>
+      </View>
+      <View style={styles.time}>
+        <Ionicons name="time-outline" size={16} color={theme.textSecondary} />
+        <Text style={[styles.caption, { color: theme.textSecondary }]}>{formatOrderDate(createdAt)}</Text>
+      </View>
+    </View>
+  );
 
   if (tab === 'available') {
     return (
@@ -252,30 +280,21 @@ export default function CourierPanelScreen() {
           contentContainerStyle={styles.list}
           refreshing={refreshing}
           onRefresh={() => void loadData(false)}
-          ListEmptyComponent={
-            <EmptyState
-              icon="bicycle-outline"
-              title="Nuk ka porosi të disponueshme"
-              description="Porositë gati për dërgesë do të shfaqen këtu."
-            />
-          }
+          ListEmptyComponent={emptyState}
           renderItem={({ item }) => (
             <Card style={styles.orderCard}>
-              <Text style={[styles.orderCode, { color: theme.text }]}>
-                {formatOrderCode(item.id)}
-              </Text>
-              <Text style={[styles.total, { color: theme.primary }]}>
-                {formatEuro(item.total_cents)}
-              </Text>
-              <Text style={[styles.date, { color: theme.textSecondary }]}>
-                {formatOrderDate(item.created_at)}
-              </Text>
+              <View style={styles.row}>
+                <Text style={[styles.orderCode, { color: theme.text }]}>
+                  Porosia {formatOrderCode(item.id)}
+                </Text>
+                <Badge label={getStatusLabel('ready_for_delivery', 'delivery')} tone="success" />
+              </View>
+              {amount(item.total_cents, item.created_at)}
               <Button
                 title={claimingId === item.id ? 'Duke marrë…' : 'Merre porosinë'}
                 loading={claimingId === item.id}
                 disabled={claimingId !== null && claimingId !== item.id}
                 onPress={() => void handleClaim(item.id)}
-                style={styles.claimBtn}
               />
             </Card>
           )}
@@ -293,33 +312,28 @@ export default function CourierPanelScreen() {
         contentContainerStyle={styles.list}
         refreshing={refreshing}
         onRefresh={() => void loadData(false)}
-        ListEmptyComponent={
-          <EmptyState
-            icon="document-text-outline"
-            title="Nuk ke porosi aktive"
-            description="Porositë që merr shfaqen këtu derisa të dorëzohen."
-          />
-        }
+        ListEmptyComponent={emptyState}
         renderItem={({ item }) => (
-          <Pressable onPress={() => router.push(`/(courier)/order/${item.id}` as Href)}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push(`/(courier)/order/${item.id}` as Href)}
+          >
             <Card style={styles.orderCard}>
               <View style={styles.row}>
                 <Text style={[styles.orderCode, { color: theme.text }]}>
-                  {formatOrderCode(item.id)}
+                  Porosia {formatOrderCode(item.id)}
                 </Text>
-                <Badge label={getStatusLabel(item.status, 'delivery')} tone="neutral" />
+                <Badge
+                  label={getStatusLabel(item.status, 'delivery')}
+                  tone={getStatusBadgeTone(item.status)}
+                />
               </View>
               {item.delivery_address ? (
                 <Text style={[styles.address, { color: theme.textSecondary }]} numberOfLines={2}>
                   {item.delivery_address}
                 </Text>
               ) : null}
-              <Text style={[styles.date, { color: theme.textSecondary }]}>
-                {formatOrderDate(item.created_at)}
-              </Text>
-              <Text style={[styles.total, { color: theme.text }]}>
-                {formatEuro(item.total_cents)}
-              </Text>
+              {amount(item.total_cents, item.created_at)}
             </Card>
           </Pressable>
         )}
@@ -330,45 +344,22 @@ export default function CourierPanelScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  container: { flex: 1, padding: spacing.md },
-  list: { paddingHorizontal: spacing.md, paddingBottom: spacing.xl },
-  headerBlock: { paddingTop: spacing.xs, marginBottom: spacing.sm },
-  heroCard: {
-    borderRadius: radius.large,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    gap: spacing.xs,
-  },
-  heroEyebrow: {
-    fontSize: typography.size.caption,
-    fontWeight: typography.weight.bold,
-    textTransform: 'uppercase',
-  },
-  heroTitle: {
-    fontSize: typography.size.title,
-    fontWeight: typography.weight.bold,
-  },
-  heroSubtitle: { fontSize: typography.size.small, lineHeight: 20 },
-  tabRow: {
-    flexDirection: 'row',
-    borderRadius: radius.medium,
-    padding: spacing.xxs,
-    marginBottom: spacing.sm,
-    gap: spacing.xxs,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.small,
-    alignItems: 'center',
-  },
-  tabText: { fontSize: typography.size.small, fontWeight: typography.weight.bold },
-  hint: { fontSize: typography.size.small, marginBottom: spacing.sm, lineHeight: 18 },
-  orderCard: { marginBottom: spacing.sm, gap: spacing.xxs },
+  fill: { flex: 1 },
+  center: { flex: 1, justifyContent: 'center' },
+  list: { paddingHorizontal: spacing.md, paddingBottom: spacing.xl, gap: spacing.sm },
+  headerBlock: { paddingTop: spacing.sm, gap: spacing.sm },
+  greeting: { fontSize: typography.size.subtitle, fontWeight: typography.weight.extraBold },
+  hintRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  hint: { flex: 1, fontSize: typography.size.small },
+  skeletons: { gap: spacing.sm },
+  skeleton: { height: 180, borderRadius: radius.large },
+  orderCard: { gap: spacing.sm },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
-  orderCode: { fontWeight: typography.weight.bold, fontSize: typography.size.body },
-  address: { fontSize: typography.size.small, lineHeight: 18 },
-  total: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
-  date: { fontSize: typography.size.caption },
-  claimBtn: { marginTop: spacing.sm },
+  orderCode: { flex: 1, fontWeight: typography.weight.extraBold, fontSize: typography.size.body },
+  address: { fontSize: typography.size.small },
+  amountRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  amount: { gap: spacing.xxs },
+  total: { fontSize: typography.size.title, fontWeight: typography.weight.extraBold },
+  caption: { fontSize: typography.size.small },
+  time: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
 });
