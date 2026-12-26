@@ -1,5 +1,7 @@
 # Harta e produktit
 
+> **Shënim:** Ky dokument është **historik** (vizion i hershëm i produktit). Për gjendjen aktuale të aplikacionit dhe rregullat e zhvillimit vlejnë **kodi** në repozitory dhe **AGENTS.md**.
+
 ## Puna e vetme
 Klienti bën një porosi ushqimi nga menyja deri në dorëzim dhe e sheh statusin pa telefonuar restorantin.
 
