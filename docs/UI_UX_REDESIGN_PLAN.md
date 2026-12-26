@@ -492,4 +492,4 @@ Seksionet 0–13 e përshkruajnë planin siç u shkrua para zbatimit.
 - [ ] Matrica 10.1: dy temat, tri madhësi ekrani, teksti i zmadhuar
 - [ ] VoiceOver / TalkBack nëpër rrjedhat kryesore
 - [ ] Android me APK në telefon real
-- [ ] `scripts/test-porosi-integration.mjs` (vetëm me leje)
+- [x] `scripts/test-porosi-integration.mjs`: 17/17 kaluan (26 dhjetor 2026)
