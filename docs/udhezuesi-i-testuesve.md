@@ -50,6 +50,8 @@ Telefoni është opsional gjatë regjistrimit, por është **i detyrueshëm për
 
 **Çfarë duhet të ndodhë:** hapet llogaria juaj.
 
+> **Problem i njohur (G4):** në disa telefona Android tastiera mund ta mbulojë fushën e fjalëkalimit te «Hyrja». Ende nuk është rregulluar në APK. Nëse ju ndodh, shënoni modelin e telefonit.
+
 ### Nëse e harroni fjalëkalimin
 
 1. Te ekrani i hyrjes shtypni «Harrova fjalëkalimin».

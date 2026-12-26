@@ -10,13 +10,13 @@ Të shihet nëse njerëz që nuk kanë punuar në aplikacion mund ta instalojnë
 
 | Fusha | Vlera |
 |---|---|
-| Periudha e testimit | 16–23 dhjetor 2026 |
-| Versioni i APK-së | Versioni i parë, i papublikuar në GitHub (numri i versionit: nuk është shënuar) |
-| Shpërndarja | APK-ja iu dërgua 5 personave të njohur |
+| Periudha e testimit | User 1–5: 16–23 dhjetor 2026; User 6: 26 dhjetor 2026 |
+| Versioni i APK-së | User 1–5: versioni i parë, i papublikuar në GitHub (numri: nuk është shënuar); User 6: nuk është shënuar |
+| Shpërndarja | User 1–5: APK-ja iu dërgua 5 personave të njohur; User 6: nuk është shënuar |
 | Pajisjet | Telefona Samsung (Android) |
-| Modeli i telefonave | nuk është shënuar |
+| Modeli i telefonave | User 6: Samsung A53; User 1–5: nuk është shënuar |
 | Versioni i Android-it | nuk është shënuar |
-| Llogaritë | Secili testues krijoi llogari me email personal |
+| Llogaritë | User 1–5 krijuan llogari me email personal; User 6 u regjistrua (lloji i email-it nuk është shënuar) |
 
 ## Testuesit
 
@@ -27,14 +27,15 @@ Të shihet nëse njerëz që nuk kanë punuar në aplikacion mund ta instalojnë
 | User 3 | Samsung Android | Klient |
 | User 4 | Samsung Android | Klient |
 | User 5 | Samsung Android | Korrier |
+| User 6 | Samsung A53 (Android) | Klient |
 
-**Përmbledhje:** 5 testues, prej tyre 4 klientë dhe 1 korrier.
+**Përmbledhje:** 6 testues, prej tyre 5 klientë dhe 1 korrier.
 
 ## Funksionalitetet e testuara
 
 Listat tregojnë **çfarë u testua**. Rezultati i secilës pikë për secilin testues veç e veç nuk është shënuar.
 
-### Si klient
+### Si klient (User 1–4)
 
 - Regjistrimi me email
 - Hyrja në llogari
@@ -50,13 +51,29 @@ Listat tregojnë **çfarë u testua**. Rezultati i secilës pikë për secilin t
 - Njoftimi i dorëzimit
 - Historiku i porosive
 
-### Si korrier
+### Si korrier (User 5)
 
 - Lista e porosive të disponueshme
 - Marrja e një porosie
 - Lokacioni dhe adresa e klientit
 - Hapja e lokacionit në Google Maps
 - Shënimi i porosisë si e dorëzuar
+
+### User 6 (klient, 26 dhjetor 2026)
+
+Këto rezultate vlejnë vetëm për User 6. Sipas raportit, funksionuan:
+
+- Instalimi
+- Regjistrimi dhe hyrja (hyrja funksionoi, por me problemin e tastierës, G4)
+- Menyja dhe ofertat
+- Shtimi i produkteve në shportë
+- Porosia me dërgesë
+- Porosia me marrje në lokal
+- Anulimi i një porosie «Në pritje»
+- Njoftimet për statusin
+- Gjurmimi i korrierit në hartë
+- Historiku i porosive
+- Ndryshimi i të dhënave të profilit
 
 ## Gjetjet
 
@@ -65,6 +82,7 @@ Listat tregojnë **çfarë u testua**. Rezultati i secilës pikë për secilin t
 | G1 | Disa butona kishin ngjyra që dukeshin si të çaktivizuar, edhe pse funksiononin | Rregulluar | nuk është shënuar |
 | G2 | Pasi shkruhej numri i telefonit në profil, nuk mund të ndryshohej më | Rregulluar | nuk është shënuar |
 | G3 | Adresa u plotësua dhe u shtyp konfirmo, por nuk u ruajt në profil | **E hapur** | — |
+| G4 | Te «Hyrja» tastiera e mbulon fushën e fjalëkalimit (User 6) | **E hapur** | — |
 
 Për rolin Korrier nuk u raportuan gabime.
 
@@ -110,20 +128,47 @@ Për rolin Korrier nuk u raportuan gabime.
 3. Butoni «Ruaj ndryshimet» te «Profili» është i çaktivizuar kur emri ose numri i telefonit nuk janë të vlefshëm, edhe nëse ndryshohet vetëm adresa.
 4. Më 25 dhjetor, pas këtij testimi, u gjet dhe u rregullua në databazë një gabim që e bllokonte ruajtjen e profilit (migrimi 31). Nuk dihet nëse ky gabim ishte i pranishëm gjatë testimit.
 
+### G4: Tastiera e mbulon fushën e fjalëkalimit
+
+| Fusha | Vlera |
+|---|---|
+| Testuesi | User 6 (klient) |
+| Data | 26 dhjetor 2026 |
+| Telefoni | Samsung A53 |
+| Ekrani | Hyrja |
+| Rëndësia | e mesme |
+| Pamje ekrani | nuk është shënuar |
+| Sugjerime | nuk është shënuar |
+| Issue | [#72](https://github.com/Artiola0406/aplikacioni-im/issues/72) |
+
+**Hapat:**
+
+1. Hapa ekranin e hyrjes.
+2. Preka fushën e fjalëkalimit.
+3. Fillova të shkruaj.
+
+**Çfarë pritej:** fusha e fjalëkalimit të mbetet e dukshme mbi tastierë.
+
+**Çfarë ndodhi:** tastiera e mbulon fushën e fjalëkalimit dhe nuk shihet çfarë po shkruhet.
+
+**Shkaku i mundshëm (nga leximi i kodit):** ekrani ka header, por lartësia e tij nuk llogaritej kur hapej tastiera (`keyboardVerticalOffset` ishte 0 në Android).
+
+**Rregullimi i propozuar (ende pa u publikuar):** te `src/app/login.tsx` lartësia e header-it t'i jepet `EkraniMeTastiere`. Pas publikimit duhet testuar me APK të re.
+
 ## Përfundimi
 
-- **Gjithsej:** 3 gjetje.
+- **Gjithsej:** 4 gjetje.
 - **Të rregulluara:** 2 (G1, G2).
-- **Të hapura:** 1 (G3).
+- **Të hapura:** 2 (G3, G4).
 
 Rregullimet e G1 dhe G2 **nuk janë ritestuar nga përdoruesit**.
 
 ## Çfarë nuk u testua ose nuk u shënua
 
 - Testimi i rolit Administrator nga këta persona nuk është raportuar.
-- Rezultati i çdo funksionaliteti për secilin testues veç e veç.
-- Data e testimit për secilin testues.
+- Rezultati i çdo funksionaliteti për secilin nga User 1–5 veç e veç.
+- Data e testimit për secilin nga User 1–5.
 - Numri i versionit dhe commit-i i APK-së.
-- Modeli i telefonave dhe versioni i Android-it.
+- Modeli i telefonave të User 1–5 dhe versioni i Android-it për të gjithë.
 - Komentet dhe vlerësimet e testuesve.
 - Testimi në iPhone nga persona jashtë ekipit.
