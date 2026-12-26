@@ -11,5 +11,6 @@ export { default as LoadingState } from './LoadingState';
 export { default as OfflineBanner, OFFLINE_ACTION_HINT } from './OfflineBanner';
 export { default as ProductImage } from './ProductImage';
 export { default as QuantityStepper } from './QuantityStepper';
+export { default as SegmentedControl } from './SegmentedControl';
 export { default as Skeleton } from './Skeleton';
 export { default as StateView } from './StateView';

@@ -7,12 +7,10 @@ import {
   Banner,
   Button,
   Card,
-  EmptyState,
-  ErrorState,
   Input,
   LoadingState,
-  OfflineBanner,
   OFFLINE_ACTION_HINT,
+  QuantityStepper,
   StateView,
 } from '@/components/ui';
 import FotoProdukti from '@/components/FotoProdukti';
@@ -27,7 +25,7 @@ const MAX_NOTE_LENGTH = 200;
 
 export default function CartScreen() {
   const theme = useTheme();
-  const { isConnected } = useNetworkState();
+  const { isConnected, refresh: refreshNetwork } = useNetworkState();
   const { isAuthenticated, loading: sessionLoading } = useAuth();
   const {
     items,
@@ -43,6 +41,7 @@ export default function CartScreen() {
   const [noteEditor, setNoteEditor] = useState<{ id: string; text: string } | null>(null);
 
   const totalCents = subtotalCents;
+  const productCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const meetsMinimum = subtotalCents >= MINIMUM_ORDER_CENTS;
   const remainingCents = Math.max(0, MINIMUM_ORDER_CENTS - subtotalCents);
 
@@ -96,87 +95,130 @@ export default function CartScreen() {
     setNoteEditor(null);
   };
 
+  const progress = Math.min(1, subtotalCents / MINIMUM_ORDER_CENTS);
+  const progressColor = meetsMinimum ? theme.success : theme.warning;
+
   return (
     <View style={[styles.safe, { backgroundColor: theme.background }]}>
-      <Text style={[styles.title, { color: theme.text }]}>Shporta</Text>
+      <View style={styles.header}>
+        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>Shporta</Text>
+        {items.length > 0 ? (
+          <Text style={[styles.count, { color: theme.textSecondary }]}>
+            {productCount === 1 ? '1 produkt' : `${productCount} produkte`}
+          </Text>
+        ) : null}
+      </View>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <OfflineBanner />
+        {!isConnected ? (
+          <Banner
+            variant="warning"
+            title="Nuk ka internet"
+            message="Artikujt mbeten në shportë."
+            actionLabel="Provo përsëri"
+            onAction={() => void refreshNetwork()}
+          />
+        ) : null}
         {persistenceError ? (
-          <ErrorState message={persistenceError} onRetry={() => void retryPersistence()} />
+          <Banner
+            variant="error"
+            message={persistenceError}
+            actionLabel="Provo përsëri"
+            onAction={() => void retryPersistence()}
+          />
         ) : null}
 
         {items.length === 0 ? (
-          <EmptyState
-            icon="cart-outline"
-            title="Shporta është bosh"
-            description="Shto produkte nga menuja dhe kthehu këtu për të vazhduar porosinë."
-            buttonText="Shiko menynë"
-            onPress={() => router.push('/(tabs)/home')}
-          />
+          <View style={styles.empty}>
+            <StateView
+              illustration="pa-oferta"
+              title="Shporta është bosh"
+              description="Zgjidh diçka nga menyja dhe do ta gjesh këtu."
+              action={{ label: 'Shko te menyja', onPress: () => router.navigate('/(tabs)/home') }}
+            />
+          </View>
         ) : (
           <>
-            {items.map(item => {
-              const lineCents = effectivePriceCents(item) * item.quantity;
-              return (
-                <Card key={item.id} style={styles.itemCard}>
-                  <View style={styles.itemRow}>
-                    <FotoProdukti
-                      variant="miniature"
-                      madhesiaFoto="thumb"
-                      recyclingKey={item.id}
-                      emriProduktit={item.name}
-                      imageUrl={item.imageUrl ?? item.image}
-                      iconSize={28}
-                    />
-                    <View style={styles.itemBody}>
-                      <Text style={[styles.itemName, { color: theme.text }]}>{item.name}</Text>
-                      <Pressable
-                        onPress={() => setNoteEditor({ id: item.id, text: item.note ?? '' })}
-                        style={[styles.noteTap, { backgroundColor: theme.surfaceMuted }]}
-                      >
-                        <Text style={[styles.noteLabel, { color: theme.textSecondary }]}>Shënim</Text>
-                        <Text style={[styles.noteText, { color: theme.text }]} numberOfLines={2}>
-                          {item.note?.trim() ? item.note : 'Prek për të shtuar shënim'}
-                        </Text>
-                      </Pressable>
-                      <Text style={[styles.linePrice, { color: theme.primary }]}>{formatEuro(lineCents)}</Text>
-                    </View>
-                    <Pressable
-                      onPress={() => confirmRemove(item.id, item.name)}
-                      style={styles.deleteBtn}
-                      accessibilityLabel="Hiq nga shporta"
-                    >
-                      <Ionicons name="trash-outline" size={22} color={theme.error} />
-                    </Pressable>
-                  </View>
+            <View
+              style={[
+                styles.minimum,
+                { backgroundColor: meetsMinimum ? theme.successSurface : theme.warningSurface },
+              ]}
+            >
+              <View style={styles.minimumRow}>
+                <Ionicons
+                  name={meetsMinimum ? 'checkmark-circle' : 'information-circle'}
+                  size={22}
+                  color={progressColor}
+                />
+                <Text style={[styles.minimumText, { color: progressColor }]}>
+                  {meetsMinimum
+                    ? 'E ke arritur porosinë minimale'
+                    : `Shto edhe ${formatEuro(remainingCents)} për porosinë minimale`}
+                </Text>
+              </View>
+              <View style={[styles.track, { backgroundColor: theme.surface }]}>
+                <View style={[styles.fill, { backgroundColor: progressColor, width: `${progress * 100}%` }]} />
+              </View>
+            </View>
 
-                  <View style={styles.qtyRow}>
-                    <Text style={[styles.qtyCaption, { color: theme.textSecondary }]}>Sasia</Text>
-                    <View style={[styles.stepper, { backgroundColor: theme.surfaceMuted }]}>
+            <Card style={styles.items}>
+              {items.map((item, index) => (
+                <View
+                  key={item.id}
+                  style={[
+                    styles.itemRow,
+                    index > 0 ? [styles.itemDivider, { borderTopColor: theme.border }] : null,
+                  ]}
+                >
+                  <FotoProdukti
+                    variant="miniature"
+                    madhesiaFoto="thumb"
+                    recyclingKey={item.id}
+                    emriProduktit={item.name}
+                    imageUrl={item.imageUrl ?? item.image}
+                    iconSize={28}
+                  />
+                  <View style={styles.itemBody}>
+                    <View style={styles.itemTop}>
+                      <View style={styles.itemText}>
+                        <Text style={[styles.itemName, { color: theme.text }]}>{item.name}</Text>
+                        <Pressable
+                          onPress={() => setNoteEditor({ id: item.id, text: item.note ?? '' })}
+                          style={styles.noteTap}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Shënimi për ${item.name}: ${item.note?.trim() || 'asnjë'}`}
+                        >
+                          <Ionicons name="create-outline" size={16} color={theme.textSecondary} />
+                          <Text style={[styles.noteText, { color: theme.textSecondary }]} numberOfLines={2}>
+                            {item.note?.trim() ? item.note : 'Shto shënim'}
+                          </Text>
+                        </Pressable>
+                      </View>
                       <Pressable
-                        onPress={() => updateQuantity(item.id, -1)}
-                        style={styles.stepBtn}
-                        accessibilityLabel="Zvogëlo"
+                        onPress={() => confirmRemove(item.id, item.name)}
+                        style={styles.deleteBtn}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Hiq ${item.name} nga shporta`}
                       >
-                        <Text style={[styles.stepBtnText, { color: theme.text }]}>−</Text>
-                      </Pressable>
-                      <Text style={[styles.stepValue, { color: theme.text }]}>{item.quantity}</Text>
-                      <Pressable
-                        onPress={() => {
-                          if (item.quantity < MAX_ITEM_QUANTITY) updateQuantity(item.id, 1);
-                        }}
-                        disabled={item.quantity >= MAX_ITEM_QUANTITY}
-                        style={[styles.stepBtn, item.quantity >= MAX_ITEM_QUANTITY ? styles.stepBtnDisabled : null]}
-                        accessibilityLabel="Rrit"
-                      >
-                        <Text style={[styles.stepBtnText, { color: theme.text }]}>+</Text>
+                        <Ionicons name="trash-outline" size={22} color={theme.textSecondary} />
                       </Pressable>
                     </View>
+                    <View style={styles.itemBottom}>
+                      <Text style={[styles.linePrice, { color: theme.text }]}>
+                        {formatEuro(effectivePriceCents(item) * item.quantity)}
+                      </Text>
+                      <QuantityStepper
+                        value={item.quantity}
+                        onDecrease={() => updateQuantity(item.id, -1)}
+                        onIncrease={() => updateQuantity(item.id, 1)}
+                        increaseDisabled={item.quantity >= MAX_ITEM_QUANTITY}
+                      />
+                    </View>
                   </View>
-                </Card>
-              );
-            })}
+                </View>
+              ))}
+            </Card>
 
             <Card style={styles.summary}>
               <View style={styles.summaryRow}>
@@ -185,45 +227,24 @@ export default function CartScreen() {
               </View>
               <View style={styles.summaryRow}>
                 <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Dërgesa</Text>
-                <Text style={[styles.summaryValue, { color: theme.text }]}>Falas</Text>
+                <Text style={[styles.summaryValue, { color: theme.success }]}>Falas</Text>
               </View>
               <View style={[styles.summaryRow, styles.totalRow, { borderTopColor: theme.border }]}>
                 <Text style={[styles.totalLabel, { color: theme.text }]}>Totali</Text>
                 <Text style={[styles.totalValue, { color: theme.text }]}>{formatEuro(totalCents)}</Text>
               </View>
             </Card>
-
-            {!meetsMinimum ? (
-              <Banner
-                variant="warning"
-                message={`Shto edhe ${formatEuro(remainingCents)} për të arritur porosinë minimale`}
-              />
-            ) : null}
           </>
         )}
       </ScrollView>
 
       {items.length > 0 ? (
-        <View
-          style={[
-            styles.bottomBar,
-            { backgroundColor: theme.surface, borderTopColor: theme.border },
-          ]}
-        >
-          <View style={styles.bottomInfo}>
-            <Text style={[styles.bottomTotal, { color: theme.text }]}>{formatEuro(totalCents)}</Text>
-            {!meetsMinimum ? (
-              <Text style={[styles.minimumHint, { color: theme.warning }]}>
-                Shto edhe {formatEuro(remainingCents)} për minimumin 5 €
-              </Text>
-            ) : null}
-          </View>
+        <View style={styles.bottomBar}>
           <Button
-            title={!isConnected ? 'Pa internet' : 'Vazhdo'}
+            title={!isConnected ? 'Pa internet' : `Vazhdo te porosia · ${formatEuro(totalCents)}`}
             onPress={continueToCheckout}
             disabled={!meetsMinimum || !isConnected}
             accessibilityHint={!isConnected ? OFFLINE_ACTION_HINT : undefined}
-            style={styles.checkoutBtn}
           />
         </View>
       ) : null}
@@ -262,53 +283,45 @@ export default function CartScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  title: {
-    fontSize: typography.size.title,
-    fontWeight: typography.weight.bold,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.xs,
-  },
-  content: { padding: spacing.md, paddingBottom: 140, gap: spacing.md },
-  itemCard: { gap: spacing.sm },
-  itemRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
-  itemBody: { flex: 1, gap: spacing.xs },
-  itemName: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
-  noteTap: { borderRadius: radius.small, padding: spacing.sm },
-  noteLabel: { fontSize: typography.size.caption, fontWeight: typography.weight.medium },
-  noteText: { fontSize: typography.size.small, marginTop: 2 },
-  linePrice: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold, marginTop: spacing.xs },
-  deleteBtn: {
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  qtyRow: {
+  header: {
     flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    gap: spacing.sm,
+  },
+  title: { fontSize: typography.size.title, fontWeight: typography.weight.extraBold },
+  count: { fontSize: typography.size.small },
+  content: { flexGrow: 1, padding: spacing.md, gap: spacing.md },
+  empty: { flex: 1, justifyContent: 'center' },
+  minimum: { borderRadius: radius.large, padding: spacing.md, gap: spacing.sm },
+  minimumRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  minimumText: { flex: 1, fontSize: typography.size.small, fontWeight: typography.weight.bold },
+  track: { height: 8, borderRadius: radius.round, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: radius.round },
+  items: { paddingVertical: 0 },
+  itemRow: { flexDirection: 'row', gap: spacing.sm, paddingVertical: spacing.md },
+  itemDivider: { borderTopWidth: 1 },
+  itemBody: { flex: 1, gap: spacing.xs },
+  itemTop: { flexDirection: 'row', gap: spacing.xs },
+  itemText: { flex: 1 },
+  itemName: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
+  noteTap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 44 },
+  noteText: { flexShrink: 1, fontSize: typography.size.small },
+  linePrice: { fontSize: typography.size.body, fontWeight: typography.weight.extraBold },
+  itemBottom: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
   },
-  qtyCaption: { fontSize: typography.size.small, fontWeight: typography.weight.medium },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: radius.round,
-    paddingHorizontal: spacing.xs,
-  },
-  stepBtn: {
+  deleteBtn: {
     width: 44,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  stepBtnDisabled: { opacity: 0.35 },
-  stepBtnText: { fontSize: 20, fontWeight: typography.weight.bold },
-  stepValue: {
-    minWidth: 32,
-    textAlign: 'center',
-    fontSize: typography.size.body,
-    fontWeight: typography.weight.bold,
   },
   summary: { gap: spacing.sm },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
@@ -317,24 +330,7 @@ const styles = StyleSheet.create({
   totalRow: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.sm, marginTop: spacing.xs },
   totalLabel: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
   totalValue: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
-  bottomBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    paddingBottom: spacing.md,
-    gap: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  bottomInfo: { flex: 1, gap: 2 },
-  bottomTotal: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
-  minimumHint: { fontSize: typography.size.caption, fontWeight: typography.weight.medium },
-  checkoutBtn: { flexShrink: 0, minWidth: 120 },
+  bottomBar: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   modalScroll: { flexGrow: 1, justifyContent: 'flex-end', paddingBottom: spacing.xl },
   modalKeyboard: { flex: 1, justifyContent: 'flex-end' },
   modalBackdrop: {
