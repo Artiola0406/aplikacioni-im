@@ -46,31 +46,33 @@ export default function Input({
 
   return (
     <View style={[styles.container, containerStyle]}>
-      <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
       <View
         style={[
           styles.inputContainer,
           {
             backgroundColor: theme.surface,
-            borderColor: error ? theme.error : focused ? theme.primary : theme.border,
+            borderColor: error ? theme.error : focused ? theme.primaryStrong : theme.border,
           },
         ]}
       >
         {icon ? <Ionicons name={icon} size={20} color={theme.textSecondary} /> : null}
-        <TextInput
-          accessibilityLabel={label}
-          placeholderTextColor={theme.textSecondary}
-          onFocus={event => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={event => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
-          {...inputProps}
-          style={[styles.input, { color: theme.text }, inputStyle]}
-        />
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: error ? theme.error : theme.textSecondary }]}>{label}</Text>
+          <TextInput
+            accessibilityLabel={label}
+            placeholderTextColor={theme.textSecondary}
+            onFocus={event => {
+              setFocused(true);
+              onFocus?.(event);
+            }}
+            onBlur={event => {
+              setFocused(false);
+              onBlur?.(event);
+            }}
+            {...inputProps}
+            style={[styles.input, { color: theme.text }, inputStyle]}
+          />
+        </View>
         {trailingIcon ? (
           <Pressable
             accessibilityRole="button"
@@ -89,9 +91,11 @@ export default function Input({
 
 const styles = StyleSheet.create({
   container: { gap: spacing.xs },
-  label: { fontSize: typography.size.small, fontWeight: typography.weight.semibold },
+  field: { flex: 1 },
+  label: { fontSize: typography.size.caption, fontWeight: typography.weight.semibold },
   inputContainer: {
-    minHeight: 50,
+    minHeight: 56,
+    paddingVertical: spacing.xs,
     borderWidth: 1,
     borderRadius: radius.medium,
     paddingHorizontal: spacing.md,
@@ -99,6 +103,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
-  input: { flex: 1, minHeight: 48, paddingVertical: spacing.sm, fontSize: typography.size.body },
+  input: { minHeight: 28, paddingVertical: spacing.xxs, paddingHorizontal: 0, fontSize: typography.size.body },
   error: { fontSize: typography.size.caption },
 });

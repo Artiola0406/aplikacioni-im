@@ -21,7 +21,7 @@ import Banner from '@/components/ui/Banner';
 import { MINIMUM_ORDER_CENTS, RESTAURANT } from '@/config/restaurant';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { useRestorantin } from '@/hooks/use-restorantin';
-import { formatEuro } from '@/lib';
+import { formatDeliveryFee, formatEuro } from '@/lib';
 import { krahasoShporten } from '@/lib/krahasimi-shportes';
 import { isInKosovo } from '@/lib/lokacioni/kosova';
 import {
@@ -727,7 +727,7 @@ export default function CheckoutScreen() {
                 </View>
                 <View style={styles.totalLine}>
                   <Text style={[styles.label, { color: theme.textSecondary }]}>Dërgesa</Text>
-                  <Text style={{ color: theme.text }}>{formatEuro(deliveryFeeCents)}</Text>
+                  <Text style={{ color: theme.text }}>{formatDeliveryFee(deliveryFeeCents)}</Text>
                 </View>
                 <View style={[styles.totalLine, styles.totalLineStrong, { borderColor: theme.border }]}>
                   <Text style={[styles.labelStrong, { color: theme.text }]}>Totali</Text>

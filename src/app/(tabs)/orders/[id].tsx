@@ -8,7 +8,7 @@ import GjendjaGabim from '@/components/GjendjaGabim';
 import OrderStatusStepper from '@/components/OrderStatusStepper';
 import { Banner, Button, Card, LoadingState, OfflineBanner } from '@/components/ui';
 import { useNetworkState } from '@/hooks/use-network-state';
-import { formatEuro } from '@/lib';
+import { formatDeliveryFee, formatEuro } from '@/lib';
 import {
   formatOrderCode,
   formatOrderDate,
@@ -242,7 +242,7 @@ export default function CustomerOrderDetailScreen() {
           </View>
           <View style={styles.totalRow}>
             <Text style={{ color: theme.textSecondary }}>Dërgesa</Text>
-            <Text style={{ color: theme.text }}>{formatEuro(order.delivery_fee_cents)}</Text>
+            <Text style={{ color: theme.text }}>{formatDeliveryFee(order.delivery_fee_cents)}</Text>
           </View>
           <View style={[styles.totalRow, styles.totalStrong, { borderTopColor: theme.border }]}>
             <Text style={[styles.totalLabel, { color: theme.text }]}>Totali</Text>

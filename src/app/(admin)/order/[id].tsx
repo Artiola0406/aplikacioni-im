@@ -15,7 +15,7 @@ import GjendjaGabim from '@/components/GjendjaGabim';
 import KartaLokacionitKlientit from '@/components/lokacioni/KartaLokacionitKlientit';
 import OrderStatusStepper from '@/components/OrderStatusStepper';
 import { Badge, Banner, Button, Card, LoadingState, OfflineBanner } from '@/components/ui';
-import { formatEuro } from '@/lib';
+import { formatDeliveryFee, formatEuro } from '@/lib';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
 import {
   canReleaseFromCourier,
@@ -339,7 +339,7 @@ export default function AdminOrderDetailScreen() {
           </View>
           <View style={styles.totalRow}>
             <Text style={{ color: theme.textSecondary }}>Dërgesa</Text>
-            <Text style={{ color: theme.text }}>{formatEuro(order.delivery_fee_cents)}</Text>
+            <Text style={{ color: theme.text }}>{formatDeliveryFee(order.delivery_fee_cents)}</Text>
           </View>
           <View style={[styles.totalRow, styles.totalStrong, { borderTopColor: theme.border }]}>
             <Text style={[styles.totalLabel, { color: theme.text }]}>Totali</Text>

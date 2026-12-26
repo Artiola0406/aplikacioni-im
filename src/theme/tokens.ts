@@ -20,7 +20,7 @@ export const spacing = {
 
 export const radius = {
   small: 8,
-  medium: 14,
+  medium: 16,
   large: 20,
   extraLarge: 28,
   round: 999,

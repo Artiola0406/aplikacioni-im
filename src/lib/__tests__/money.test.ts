@@ -1,4 +1,4 @@
-import { formatEuro } from '@/lib/money';
+import { formatDeliveryFee, formatEuro } from '@/lib/money';
 
 describe('formatEuro', () => {
   test.each([
@@ -8,5 +8,14 @@ describe('formatEuro', () => {
     [Number.NaN, '0.00 €'],
   ])('centët %p shfaqen si %p', (centet, pritet) => {
     expect(formatEuro(centet)).toBe(pritet);
+  });
+});
+
+describe('formatDeliveryFee', () => {
+  test.each([
+    [0, 'Falas'],
+    [150, '1.50 €'],
+  ])('centët %p shfaqen si %p', (centet, pritet) => {
+    expect(formatDeliveryFee(centet)).toBe(pritet);
   });
 });

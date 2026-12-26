@@ -14,7 +14,7 @@ export default function Badge({ label, tone = 'neutral', style, ...props }: Prop
     success: { background: theme.successSurface, text: theme.success },
     warning: { background: theme.warningSurface, text: theme.warning },
     danger: { background: theme.errorSurface, text: theme.error },
-    primary: { background: theme.primarySurface, text: theme.primary },
+    primary: { background: theme.primarySurface, text: theme.primaryStrong },
   };
   const selected = toneColors[tone];
 

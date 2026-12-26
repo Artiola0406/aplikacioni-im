@@ -1,11 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { StyleSheet, Text } from 'react-native';
 
-import { spacing, typography, useTheme } from '@/theme';
-
-import Button from './Button';
-import Card from './Card';
+import StateView from './StateView';
 
 type Props = {
   title: string;
@@ -22,21 +18,12 @@ export default function EmptyState({
   buttonText,
   onPress,
 }: Props) {
-  const theme = useTheme();
-
   return (
-    <Card style={styles.card}>
-      <Ionicons name={icon} size={48} color={theme.textSecondary} />
-      <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
-      {description ? <Text style={[styles.description, { color: theme.textSecondary }]}>{description}</Text> : null}
-      {buttonText && onPress ? <Button title={buttonText} onPress={onPress} style={styles.button} /> : null}
-    </Card>
+    <StateView
+      title={title}
+      description={description}
+      icon={icon}
+      action={buttonText && onPress ? { label: buttonText, onPress } : undefined}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  card: { alignItems: 'center', padding: spacing.lg, gap: spacing.sm },
-  title: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold, textAlign: 'center' },
-  description: { fontSize: typography.size.body, textAlign: 'center' },
-  button: { marginTop: spacing.sm },
-});
