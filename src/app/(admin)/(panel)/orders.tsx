@@ -1,13 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import GjendjaGabim from '@/components/GjendjaGabim';
-import { Badge, Card, EmptyState, LoadingState } from '@/components/ui';
-import { formatMoney } from '@/config/restaurant';
+import { Badge, Banner, Card, EmptyState, LoadingState, OfflineBanner } from '@/components/ui';
+import { useNetworkState } from '@/hooks/use-network-state';
+import { formatEuro } from '@/lib';
 import {
   formatOrderCode,
   formatOrderDate,
@@ -55,7 +55,6 @@ function matchesTab(order: OrderRow, tab: OrdersTab): boolean {
 
 export default function AdminOrdersScreen() {
   const theme = useTheme();
-  const tabBarHeight = useBottomTabBarHeight();
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [tab, setTab] = useState<OrdersTab>('pending');
   const [loading, setLoading] = useState(true);
@@ -63,8 +62,9 @@ export default function AdminOrdersScreen() {
   const [error, setError] = useState<string | null>(null);
   const focusedRef = useRef(false);
   const requestIdRef = useRef(0);
-  const realtimeSubscribedRef = useRef(false);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const ishteOfflineRef = useRef(false);
+  const { isConnected } = useNetworkState();
 
   const stopPolling = useCallback(() => {
     if (pollTimerRef.current) {
@@ -108,16 +108,13 @@ export default function AdminOrdersScreen() {
   }, []);
 
   const startPollingIfNeeded = useCallback(() => {
-    stopPolling();
-    if (!focusedRef.current || realtimeSubscribedRef.current) return;
+    if (pollTimerRef.current) return;
+    if (!focusedRef.current) return;
     pollTimerRef.current = setInterval(() => {
-      if (realtimeSubscribedRef.current) {
-        stopPolling();
-        return;
-      }
+      if (!focusedRef.current) return;
       void loadOrders(false);
     }, POLL_MS);
-  }, [loadOrders, stopPolling]);
+  }, [loadOrders]);
 
   const filteredOrders = useMemo(
     () => orders.filter(order => matchesTab(order, tab)),
@@ -127,19 +124,18 @@ export default function AdminOrdersScreen() {
   useFocusEffect(
     useCallback(() => {
       focusedRef.current = true;
-      realtimeSubscribedRef.current = false;
       void loadOrders(true);
 
       const channel: RealtimeChannel = supabase
-        .channel(`admin-orders-list-${Date.now()}`)
+        .channel(`admin-orders-list-${Date.now()}`, {
+          config: { postgres_changes_options: { wait: true } },
+        })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
           void loadOrders(false);
         })
         .subscribe(status => {
           if (!focusedRef.current) return;
-          realtimeSubscribedRef.current = status === 'SUBSCRIBED';
           if (status === 'SUBSCRIBED') {
-            stopPolling();
             void loadOrders(false);
           } else if (
             status === 'CHANNEL_ERROR' ||
@@ -155,12 +151,21 @@ export default function AdminOrdersScreen() {
       return () => {
         focusedRef.current = false;
         requestIdRef.current += 1;
-        realtimeSubscribedRef.current = false;
         stopPolling();
         void supabase.removeChannel(channel);
       };
     }, [loadOrders, startPollingIfNeeded, stopPolling])
   );
+
+  useEffect(() => {
+    if (!isConnected) {
+      ishteOfflineRef.current = true;
+      return;
+    }
+    if (!ishteOfflineRef.current) return;
+    ishteOfflineRef.current = false;
+    void loadOrders(false);
+  }, [isConnected, loadOrders]);
 
   return (
     <View style={[styles.safe, { backgroundColor: theme.background }]}>
@@ -190,58 +195,65 @@ export default function AdminOrdersScreen() {
           })}
         </View>
 
-        {loading ? (
+        {loading && orders.length === 0 ? (
           <LoadingState label="Po ngarkohen porositë..." />
-        ) : error ? (
-          <GjendjaGabim message={error} onRetry={() => void loadOrders(true)} />
+        ) : error && orders.length === 0 ? (
+          <>
+            <OfflineBanner />
+            <GjendjaGabim message={error} onRetry={() => void loadOrders(true)} />
+          </>
         ) : (
-          <FlatList
-            data={filteredOrders}
-            keyExtractor={item => item.id}
-            contentContainerStyle={[styles.list, { paddingBottom: tabBarHeight + spacing.lg }]}
-            refreshing={refreshing}
-            onRefresh={() => void loadOrders(false)}
-            ListEmptyComponent={
-              <EmptyState
-                icon="receipt-outline"
-                title={EMPTY_BY_TAB[tab].title}
-                description={EMPTY_BY_TAB[tab].description}
-              />
-            }
-            renderItem={({ item }) => {
-              const fulfillmentType = item.fulfillment_type ?? 'delivery';
-              return (
-                <Pressable
-                  onPress={() =>
-                    router.push({ pathname: '/(admin)/order/[id]', params: { id: item.id } })
-                  }
-                >
-                  <Card style={styles.orderCard}>
-                    <View style={styles.row}>
-                      <Text style={[styles.orderCode, { color: theme.text }]}>
-                        {formatOrderCode(item.id)}
+          <>
+            <OfflineBanner />
+            {error && isConnected ? <Banner variant="error" message={error} /> : null}
+            <FlatList
+              data={filteredOrders}
+              keyExtractor={item => item.id}
+              contentContainerStyle={styles.list}
+              refreshing={refreshing}
+              onRefresh={() => void loadOrders(false)}
+              ListEmptyComponent={
+                <EmptyState
+                  icon="receipt-outline"
+                  title={EMPTY_BY_TAB[tab].title}
+                  description={EMPTY_BY_TAB[tab].description}
+                />
+              }
+              renderItem={({ item }) => {
+                const fulfillmentType = item.fulfillment_type ?? 'delivery';
+                return (
+                  <Pressable
+                    onPress={() =>
+                      router.push({ pathname: '/(admin)/order/[id]', params: { id: item.id } })
+                    }
+                  >
+                    <Card style={styles.orderCard}>
+                      <View style={styles.row}>
+                        <Text style={[styles.orderCode, { color: theme.text }]}>
+                          {formatOrderCode(item.id)}
+                        </Text>
+                        {tab !== 'pending' ? (
+                          <Badge
+                            label={getStatusLabel(item.status, fulfillmentType)}
+                            tone={getStatusBadgeTone(item.status)}
+                          />
+                        ) : null}
+                      </View>
+                      <Text style={[styles.meta, { color: theme.textSecondary }]}>
+                        {getFulfillmentLabel(fulfillmentType)} · {item.customer_name}
                       </Text>
-                      {tab !== 'pending' ? (
-                        <Badge
-                          label={getStatusLabel(item.status, fulfillmentType)}
-                          tone={getStatusBadgeTone(item.status)}
-                        />
-                      ) : null}
-                    </View>
-                    <Text style={[styles.meta, { color: theme.textSecondary }]}>
-                      {getFulfillmentLabel(fulfillmentType)} · {item.customer_name}
-                    </Text>
-                    <Text style={[styles.meta, { color: theme.textSecondary }]}>
-                      {formatOrderDate(item.created_at)}
-                    </Text>
-                    <Text style={[styles.total, { color: theme.text }]}>
-                      {formatMoney(item.total_cents)}
-                    </Text>
-                  </Card>
-                </Pressable>
-              );
-            }}
-          />
+                      <Text style={[styles.meta, { color: theme.textSecondary }]}>
+                        {formatOrderDate(item.created_at)}
+                      </Text>
+                      <Text style={[styles.total, { color: theme.text }]}>
+                        {formatEuro(item.total_cents)}
+                      </Text>
+                    </Card>
+                  </Pressable>
+                );
+              }}
+            />
+          </>
         )}
       </View>
     </View>
