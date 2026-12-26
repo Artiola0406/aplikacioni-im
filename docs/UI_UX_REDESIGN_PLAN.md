@@ -475,3 +475,21 @@ Pamja: ilustrim, titull 24 px, shpjegim 17 px, deri në dy butona 54 px (kryesor
 ### 13.6 Si testohet
 
 Për çdo rresht të 13.3: modaliteti i aeroplanit (para hapjes dhe pasi janë ngarkuar të dhënat), leja e lokacionit e refuzuar, llogari pa porosi, shportë bosh, rrjet i ngadaltë, temë e errët, tekst i zmadhuar.
+
+## 14. Gjendja e zbatimit (26 dhjetor 2026)
+
+Seksionet 0–13 e përshkruajnë planin siç u shkrua para zbatimit.
+
+| Faza | Gjendja |
+|---|---|
+| 1–7 | të bashkuara në `master` |
+| 8 | gjendjet e hapjes (G7, G8), «Zvogëlo lëvizjen», shkallëzimi i butonit, rolet për lexuesin e ekranit, prekjet 44 px, kontrasti i ziles |
+
+**Ndryshimet e seksionit 6:** F1–F5 dhe F8 u zbatuan. F6 dhe F7 nuk u zbatuan, sepse nuk u pranuan.
+
+**Ende e paverifikuar** (kriteret 1, 2 dhe 5 të seksionit 11):
+
+- [ ] Matrica 10.1: dy temat, tri madhësi ekrani, teksti i zmadhuar
+- [ ] VoiceOver / TalkBack nëpër rrjedhat kryesore
+- [ ] Android me APK në telefon real
+- [ ] `scripts/test-porosi-integration.mjs` (vetëm me leje)

@@ -1,7 +1,7 @@
 import { Redirect, Stack } from 'expo-router';
-import { ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { LoadingState } from '@/components/ui';
 import { useAuth } from '@/context/auth-context';
 import { useProfile } from '@/hooks/use-profile';
 import { useStackScreenOptions } from '@/navigation/useStackScreenOptions';
@@ -15,8 +15,8 @@ export default function AdminLayout() {
 
   if (authLoading || profileLoading) {
     return (
-      <SafeAreaView style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color={theme.primary} />
+      <SafeAreaView style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.background }}>
+        <LoadingState label="Po ngarkohet…" />
       </SafeAreaView>
     );
   }

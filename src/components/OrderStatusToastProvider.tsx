@@ -31,6 +31,7 @@ import { mundTeGjurmojePorosine } from '@/lib/lokacioni/porosi-lokacioni';
 import { getMyOrders } from '@/lib/orders';
 import { lejoToastPorosiStatus } from '@/lib/njoftimet/toast-dedupe';
 import { supabase } from '@/lib/supabase';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { radius, spacing, typography, useTheme } from '@/theme';
 import type { FulfillmentType, OrderRow, OrderStatus } from '@/types';
 
@@ -62,6 +63,7 @@ export function OrderStatusToastProvider({ children }: { children: ReactNode }) 
   const toastQueueRef = useRef<ToastItem[]>([]);
 
   const [activeToast, setActiveToast] = useState<ToastItem | null>(null);
+  const reduceMotion = useReduceMotion();
   const opacity = useMemo(() => new Animated.Value(0), []);
   const translateY = useMemo(() => new Animated.Value(-12), []);
 
@@ -75,21 +77,21 @@ export function OrderStatusToastProvider({ children }: { children: ReactNode }) 
   const animateOut = useCallback(
     (onDone: () => void) => {
       Animated.parallel([
-        Animated.timing(opacity, { toValue: 0, duration: 180, useNativeDriver: true }),
-        Animated.timing(translateY, { toValue: -12, duration: 180, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0, duration: reduceMotion ? 0 : 180, useNativeDriver: true }),
+        Animated.timing(translateY, { toValue: reduceMotion ? 0 : -12, duration: reduceMotion ? 0 : 180, useNativeDriver: true }),
       ]).start(() => onDone());
     },
-    [opacity, translateY]
+    [opacity, translateY, reduceMotion]
   );
 
   const animateIn = useCallback(() => {
     opacity.setValue(0);
-    translateY.setValue(-12);
+    translateY.setValue(reduceMotion ? 0 : -12);
     Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 220, useNativeDriver: true }),
-      Animated.timing(translateY, { toValue: 0, duration: 220, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: reduceMotion ? 0 : 220, useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: 0, duration: reduceMotion ? 0 : 220, useNativeDriver: true }),
     ]).start();
-  }, [opacity, translateY]);
+  }, [opacity, translateY, reduceMotion]);
 
   const showNextToast = useCallback(() => {
     const next = toastQueueRef.current.shift() ?? null;

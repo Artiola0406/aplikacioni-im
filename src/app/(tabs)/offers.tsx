@@ -60,7 +60,7 @@ const OfferCard = memo(function OfferCard({ item, onOpen, onAdd, actionsDisabled
   const offerCents = item.offerPriceCents ?? item.priceCents;
 
   return (
-    <Pressable onPress={onOpen} style={({ pressed }) => (pressed ? styles.cardPressed : null)}>
+    <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => (pressed ? styles.cardPressed : null)}>
       <Card style={styles.offerCard}>
         <View>
           <FotoProdukti

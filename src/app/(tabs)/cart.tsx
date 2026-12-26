@@ -20,11 +20,13 @@ import { MAX_ITEM_QUANTITY, useCart } from '@/context/cart-context';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { effectivePriceCents, formatEuro } from '@/lib';
 import { radius, spacing, typography, useTheme } from '@/theme';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 const MAX_NOTE_LENGTH = 200;
 
 export default function CartScreen() {
   const theme = useTheme();
+  const reduceMotion = useReduceMotion();
   const { isConnected, refresh: refreshNetwork } = useNetworkState();
   const { isAuthenticated, loading: sessionLoading } = useAuth();
   const {
@@ -249,9 +251,10 @@ export default function CartScreen() {
         </View>
       ) : null}
 
-      <Modal visible={noteEditor !== null} transparent animationType="slide" onRequestClose={() => setNoteEditor(null)}>
+      <Modal visible={noteEditor !== null} transparent animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={() => setNoteEditor(null)}>
         <View style={styles.modalKeyboard}>
           <Pressable
+            accessibilityRole="button"
             style={[StyleSheet.absoluteFill, styles.modalScrim, { backgroundColor: theme.text }]}
             onPress={() => setNoteEditor(null)}
             accessibilityLabel="Mbyll"

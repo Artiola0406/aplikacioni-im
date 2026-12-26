@@ -2,6 +2,7 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { radius, spacing, typography, useTheme } from '@/theme';
 
 const AUTO_DISMISS_MS = 5_000;
@@ -24,6 +25,7 @@ export function TopToast({
   visible,
 }: TopToastProps) {
   const theme = useTheme();
+  const reduceMotion = useReduceMotion();
   const insets = useSafeAreaInsets();
   const opacity = useMemo(() => new Animated.Value(0), []);
   const translateY = useMemo(() => new Animated.Value(-12), []);
@@ -32,21 +34,21 @@ export function TopToast({
     if (!visible) return;
 
     opacity.setValue(0);
-    translateY.setValue(-12);
+    translateY.setValue(reduceMotion ? 0 : -12);
     Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 220, useNativeDriver: true }),
-      Animated.timing(translateY, { toValue: 0, duration: 220, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: reduceMotion ? 0 : 220, useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: 0, duration: reduceMotion ? 0 : 220, useNativeDriver: true }),
     ]).start();
 
     const timer = setTimeout(() => {
       Animated.parallel([
-        Animated.timing(opacity, { toValue: 0, duration: 180, useNativeDriver: true }),
-        Animated.timing(translateY, { toValue: -12, duration: 180, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0, duration: reduceMotion ? 0 : 180, useNativeDriver: true }),
+        Animated.timing(translateY, { toValue: reduceMotion ? 0 : -12, duration: reduceMotion ? 0 : 180, useNativeDriver: true }),
       ]).start(() => onDismiss());
     }, AUTO_DISMISS_MS);
 
     return () => clearTimeout(timer);
-  }, [visible, message, title, opacity, translateY, onDismiss]);
+  }, [visible, message, title, opacity, translateY, onDismiss, reduceMotion]);
 
   if (!visible) return null;
 

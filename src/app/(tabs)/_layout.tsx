@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, Tabs } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
+import { LoadingState } from '@/components/ui';
 import { useAuth } from '@/context/auth-context';
 import { useCart } from '@/context/cart-context';
 import { useProfile } from '@/hooks/use-profile';
@@ -16,7 +17,7 @@ export default function TabsLayout() {
   if (profileLoading) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.background }}>
-        <ActivityIndicator size="large" color={theme.primary} />
+        <LoadingState label="Po ngarkohet…" />
       </View>
     );
   }
