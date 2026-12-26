@@ -212,6 +212,18 @@ Aplikacioni nuk u rrëzua. U vërejt:
 - **Butonat «+» dhe të porosive:** janë të çaktivizuar.
 - **Veprimet e tjera:** del një mesazh gabimi për internetin me butonin «Provo përsëri».
 
+### 26 dhjetor 2026 — APK `v1.0.0-beta.2`, Samsung A54 (Android)
+
+- APK: `v1.0.0-beta.2` (commit `309c572`)
+- Provoi: ekipi
+
+| # | Prova | Hapat | Rezultati |
+|---|---|---|---|
+| 1 | Porosia e plotë | Bëhet porosia, admini e pranon dhe e shënon gati, korrieri e merr dhe e dorëzon | Kaloi |
+| 2 | Lokacioni | Gjatë porosisë së mësipërme | Kaloi |
+
+Sipas ekipit, gjithçka që u provua me këtë APK punoi. Provat e tjera nuk janë shënuar një nga një.
+
 ### Për t'u rregulluar më vonë
 
 - [ ] Sjellja pa internet: të rishikohet përvoja e përshkruar më sipër (mesazhet dhe butonat e çaktivizuar).
