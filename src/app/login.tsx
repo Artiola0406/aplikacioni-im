@@ -1,4 +1,5 @@
 import { Link, Stack, useLocalSearchParams } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -15,6 +16,7 @@ export default function LoginScreen() {
   const { redirect } = useLocalSearchParams<{ redirect?: string | string[] }>();
   const theme = useTheme();
   const stackScreenOptions = useStackScreenOptions();
+  const headerHeight = useHeaderHeight();
 
   if (session) {
     return <PostLoginRedirect redirect={redirect} />;
@@ -29,7 +31,10 @@ export default function LoginScreen() {
           title: 'Hyrja',
         }}
       />
-      <EkraniMeTastiere contentContainerStyle={styles.scrollContent}>
+      <EkraniMeTastiere
+        contentContainerStyle={styles.scrollContent}
+        keyboardVerticalOffset={headerHeight}
+      >
           <View style={styles.hero}>
             <AppLogo size={88} />
             <Text style={[styles.title, { color: theme.text }]}>Mirë se erdhe</Text>

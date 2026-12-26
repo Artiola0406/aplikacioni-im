@@ -1,4 +1,5 @@
 import { Link, Stack } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,6 +29,7 @@ export default function ForgotPasswordScreen() {
   const { session } = useSesioni();
   const theme = useTheme();
   const stackScreenOptions = useStackScreenOptions();
+  const headerHeight = useHeaderHeight();
   const [step, setStep] = useState<Step>(1);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -123,7 +125,10 @@ export default function ForgotPasswordScreen() {
           title: step === 1 ? 'Rikuperimi' : title,
         }}
       />
-      <EkraniMeTastiere contentContainerStyle={styles.scrollContent}>
+      <EkraniMeTastiere
+        contentContainerStyle={styles.scrollContent}
+        keyboardVerticalOffset={headerHeight}
+      >
           <View style={styles.hero}>
             <AppLogo size={76} />
             <Text style={[styles.title, { color: theme.text }]}>{title}</Text>

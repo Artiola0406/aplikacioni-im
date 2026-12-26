@@ -1,4 +1,5 @@
 import { Link, Stack } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,6 +24,7 @@ export default function RegisterScreen() {
   const { session } = useSesioni();
   const theme = useTheme();
   const stackScreenOptions = useStackScreenOptions();
+  const headerHeight = useHeaderHeight();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -83,7 +85,10 @@ export default function RegisterScreen() {
           title: 'Regjistrimi',
         }}
       />
-      <EkraniMeTastiere contentContainerStyle={styles.scrollContent}>
+      <EkraniMeTastiere
+        contentContainerStyle={styles.scrollContent}
+        keyboardVerticalOffset={headerHeight}
+      >
           <View style={styles.hero}>
             <AppLogo size={80} />
             <Text style={[styles.title, { color: theme.text }]}>Krijo llogari</Text>
