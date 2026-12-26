@@ -1,18 +1,23 @@
 import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, Linking, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, AppState, Linking, StyleSheet, Switch, View } from 'react-native';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import Button from '@/components/ui/Button';
-import Card from '@/components/ui/Card';
+import ListRow from '@/components/ui/ListRow';
 import { useProfileContext } from '@/context/profile-context';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
 import { dergoNjoftimProveLokal } from '@/lib/njoftimet/lokal-foreground';
 import { eshteExpoGo, pushILargetMbeshtetet } from '@/lib/njoftimet/mjedisi';
 import { supabase } from '@/lib/supabase';
-import { spacing, typography, useTheme } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
-export default function CilesimetNjoftimePush() {
+type Props = {
+  divider?: boolean;
+};
+
+/** Vendoset brenda një kartele me rreshta. */
+export default function CilesimetNjoftimePush({ divider = false }: Props) {
   const theme = useTheme();
   const { profile, patchProfile } = useProfileContext();
   const [leje, setLeje] = useState<Notifications.PermissionStatus | null>(null);
@@ -83,80 +88,51 @@ export default function CilesimetNjoftimePush() {
     }
   }, []);
 
-  const statusiLejes = (() => {
-    if (leje === null) return 'Po kontrollohet…';
-    if (leje === Notifications.PermissionStatus.GRANTED) return 'E lejuar nga sistemi';
-    if (leje === Notifications.PermissionStatus.DENIED) return 'E palejuar nga sistemi';
-    return 'Nuk është kërkuar ende';
+  const pershkrimi = (() => {
+    if (leje === Notifications.PermissionStatus.DENIED) return 'E palejuar nga cilësimet e telefonit';
+    if (eshteExpoGo()) return 'Punojnë vetëm në aplikacionin e instaluar';
+    if (!pushAktivNePajisje) return 'Vetëm në aplikacionin e instaluar në telefon';
+    return 'Për statusin e porosisë';
   })();
 
   return (
-    <Card style={styles.card}>
-      <Text style={[styles.heading, { color: theme.text }]}>Njoftime push</Text>
-
-      <View style={styles.rresht}>
-        <Text style={[styles.etikete, { color: theme.text }]}>Njoftime push</Text>
-        <Switch
-          value={notificationsEnabled}
-          onValueChange={v => void ndryshoAktivizimin(v)}
-          disabled={dukeNdryshuar || !profile}
-          trackColor={{ false: theme.border, true: theme.primary }}
-          thumbColor={theme.onPrimary}
-          accessibilityLabel="Njoftime push"
-        />
-      </View>
-
-      <Text style={[styles.hint, { color: theme.textSecondary }]}>
-        Statusi i lejes së sistemit: {statusiLejes}
-      </Text>
+    <View>
+      <ListRow
+        icon="notifications-outline"
+        title="Njoftimet push"
+        subtitle={pershkrimi}
+        divider={divider}
+        trailing={
+          <Switch
+            value={notificationsEnabled}
+            onValueChange={v => void ndryshoAktivizimin(v)}
+            disabled={dukeNdryshuar || !profile}
+            trackColor={{ false: theme.border, true: theme.success }}
+            thumbColor={theme.onPrimary}
+            accessibilityLabel="Njoftimet push"
+          />
+        }
+      />
 
       {leje === Notifications.PermissionStatus.DENIED ? (
-        <Button
-          title="Hap Cilësimet"
-          variant="secondary"
-          onPress={() => void handleHapCilesimet()}
-          style={{ backgroundColor: theme.surface }}
-          textStyle={{ color: theme.primary }}
-        />
-      ) : null}
-
-      {eshteExpoGo() ? (
-        <Text style={[styles.expoShënim, { color: theme.textSecondary }]}>
-          Në Expo Go njoftimet push nuk mbështeten; punojnë në aplikacionin e instaluar (APK).
-        </Text>
-      ) : null}
-
-      {!pushAktivNePajisje && !eshteExpoGo() ? (
-        <Text style={[styles.hint, { color: theme.textSecondary }]}>
-          Për njoftime të largëta përdor aplikacionin e instaluar në telefon fizik.
-        </Text>
+        <Button title="Hap Cilësimet" variant="secondary" size="sm" onPress={() => void handleHapCilesimet()} />
       ) : null}
 
       {__DEV__ ? (
         <Button
           title="Dërgo njoftim provë"
-          variant="secondary"
+          variant="ghost"
+          size="sm"
           onPress={() => void handleProve()}
           loading={proveDukeDerguar}
           disabled={proveDukeDerguar}
-          style={{ backgroundColor: theme.surface, marginTop: spacing.xs }}
-          textStyle={{ color: theme.text }}
+          style={styles.prove}
         />
       ) : null}
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.md, marginBottom: spacing.md },
-  heading: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
-  rresht: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  etikete: { fontSize: typography.size.body, fontWeight: typography.weight.semibold, flex: 1 },
-  hint: { fontSize: typography.size.small, lineHeight: 20 },
-  expoShënim: { fontSize: typography.size.small, lineHeight: 20 },
+  prove: { marginBottom: spacing.sm },
 });

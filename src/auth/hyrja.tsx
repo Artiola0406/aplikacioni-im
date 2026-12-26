@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -5,11 +6,12 @@ import { kyçu } from './hyrja';
 import Banner from '@/components/ui/Banner';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
-import { spacing } from '@/theme';
+import { spacing, typography, useTheme } from '@/theme';
 
 const emailValide = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function HyrjaForm() {
+  const theme = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -46,6 +48,7 @@ export default function HyrjaForm() {
 
   return (
     <View style={styles.form}>
+      {error ? <Banner title="Nuk mundëm të hyjmë" message={error} variant="error" /> : null}
       <Input
         label="Email"
         icon="mail-outline"
@@ -85,7 +88,9 @@ export default function HyrjaForm() {
         onSubmitEditing={handleLogin}
         returnKeyType="done"
       />
-      {error ? <Banner message={error} variant="error" /> : null}
+      <Link href="/harrova-fjalekalimin" style={[styles.link, { color: theme.primaryStrong }]}>
+        Harrova fjalëkalimin
+      </Link>
       <Button title="Hyr" onPress={handleLogin} loading={submitting} />
     </View>
   );
@@ -93,4 +98,10 @@ export default function HyrjaForm() {
 
 const styles = StyleSheet.create({
   form: { gap: spacing.sm },
+  link: {
+    alignSelf: 'flex-end',
+    paddingVertical: spacing.sm,
+    fontSize: typography.size.small,
+    fontWeight: typography.weight.bold,
+  },
 });

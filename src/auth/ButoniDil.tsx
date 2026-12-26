@@ -44,9 +44,10 @@ export default function ButoniDil({
 
   return (
     <Button
-      title={submitting ? 'Duke dalë...' : 'Dil'}
+      title={submitting ? 'Duke dalë…' : 'Dil nga llogaria'}
       onPress={handlePress}
-      variant="danger"
+      variant="ghost"
+      icon="log-out-outline"
       loading={submitting}
       style={style}
     />

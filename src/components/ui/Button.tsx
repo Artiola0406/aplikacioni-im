@@ -1,10 +1,12 @@
-import { useRef } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { useRef, type ComponentProps } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, type GestureResponderEvent, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { radius, spacing, typography, useTheme } from '@/theme';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   title: string;
+  icon?: ComponentProps<typeof Ionicons>['name'];
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'outlineDanger';
   size?: 'md' | 'sm';
   loading?: boolean;
@@ -17,6 +19,7 @@ const PREKJA_E_DYFISHTE_MS = 500;
 
 export default function Button({
   title,
+  icon,
   variant = 'primary',
   size = 'md',
   loading = false,
@@ -90,6 +93,7 @@ export default function Button({
       onPress={handlePress}
     >
       {loading ? <ActivityIndicator color={color} /> : null}
+      {icon && !loading ? <Ionicons name={icon} size={20} color={color} /> : null}
       <Text style={[styles.label, { color }, loading ? styles.labelWithSpinner : null, textStyle]}>
         {title}
       </Text>

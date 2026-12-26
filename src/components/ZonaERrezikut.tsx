@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 
 import { fshiLlogarine } from '@/auth/hyrja';
 import Button from '@/components/ui/Button';
-import { spacing, typography, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 type Props = {
   disabled?: boolean;
@@ -53,44 +53,19 @@ export default function ZonaERrezikut({
   }
 
   return (
-    <View
-      style={[styles.dangerZone, { borderTopColor: theme.border }]}
-      accessibilityRole="summary"
-    >
-      <Text style={[styles.dangerTitle, { color: theme.textSecondary }]}>Zona e rrezikut</Text>
-      <Button
-        title={deleting ? 'Duke fshirë…' : 'Fshi llogarinë'}
-        variant="outlineDanger"
-        onPress={handlePress}
-        loading={deleting}
-        disabled={disabled || deleting}
-        accessibilityLabel="Fshi llogarinë"
-        style={[
-          styles.deleteAccountButton,
-          { backgroundColor: theme.errorSurface, borderColor: theme.error },
-        ]}
-        textStyle={{ color: theme.error }}
-      />
-      <Text style={[styles.dangerHint, { color: theme.textSecondary }]}>
-        Llogaria, profili dhe porositë fshihen përgjithmonë. Ky veprim nuk kthehet mbrapsht.
-      </Text>
-    </View>
+    <Button
+      title={deleting ? 'Duke fshirë…' : 'Fshi llogarinë'}
+      variant="ghost"
+      size="sm"
+      onPress={handlePress}
+      loading={deleting}
+      disabled={disabled || deleting}
+      style={styles.delete}
+      textStyle={{ color: theme.error }}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  dangerZone: {
-    marginTop: spacing.xl,
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: spacing.sm,
-  },
-  dangerTitle: {
-    fontSize: typography.size.small,
-    fontWeight: typography.weight.semibold,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
-  deleteAccountButton: { minHeight: 48 },
-  dangerHint: { fontSize: typography.size.caption, lineHeight: 18 },
+  delete: { alignSelf: 'center', borderWidth: 0 },
 });

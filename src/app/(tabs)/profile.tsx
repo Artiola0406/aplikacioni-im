@@ -1,24 +1,24 @@
-import { Link, router, type Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { dil } from '@/auth/hyrja';
 import { hapPolitikenEPrivatesise } from '@/lib/legal/hapPolitiken';
 import EkraniMeTastiere from '@/components/EkraniMeTastiere';
-import GjendjaBosh from '@/components/GjendjaBosh';
-import Banner from '@/components/ui/Banner';
-import Button from '@/components/ui/Button';
-import Card from '@/components/ui/Card';
-import ErrorState from '@/components/ui/ErrorState';
-import Input from '@/components/ui/Input';
+import KartaLlogarise from '@/components/KartaLlogarise';
+import {
+  Banner,
+  Button,
+  Card,
+  ErrorState,
+  Input,
+  ListRow,
+  LoadingState,
+  OfflineBanner,
+  Skeleton,
+  StateView,
+} from '@/components/ui';
 import PhoneInput from '@/components/ui/PhoneInput';
 import ZonaERrezikut from '@/components/ZonaERrezikut';
 import { useAuth } from '@/context/auth-context';
@@ -69,18 +69,6 @@ function profileFormKey(profile: UserProfile): string {
   return `${profile.id}:${profile.full_name ?? ''}:${profile.phone ?? ''}:${profile.default_address ?? ''}`;
 }
 
-function avatarLetter(fullName: string, email: string | null): string {
-  const fromName = fullName.trim();
-  if (fromName.length > 0) {
-    return fromName.charAt(0).toLocaleUpperCase('sq');
-  }
-  const fromEmail = email?.trim() ?? '';
-  if (fromEmail.length > 0) {
-    return fromEmail.charAt(0).toLocaleUpperCase('sq');
-  }
-  return 'P';
-}
-
 export default function ProfileScreen() {
   const theme = useTheme();
   const tabBarHeight = useBottomTabBarHeight();
@@ -101,6 +89,8 @@ export default function ProfileScreen() {
   const [restaurantSuccessMessage, setRestaurantSuccessMessage] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [restaurantOpen, setRestaurantOpen] = useState(false);
 
   const handleSignOut = useCallback(async () => {
     setSigningOut(true);
@@ -128,34 +118,31 @@ export default function ProfileScreen() {
   if (authLoading) {
     return (
       <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
-        <View style={styles.loadingWrap}>
-          <ActivityIndicator size="large" color={theme.primary} />
-        </View>
+        <LoadingState label="Po ngarkohet profili…" />
       </View>
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
-        <View style={styles.container}>
-          <Text style={[styles.title, { color: theme.text }]}>Profili</Text>
-          <GjendjaBosh
-            icon="person-outline"
-            title="Nuk je i kyçur"
-            description="Hyr për të parë llogarinë dhe porositë e tua."
-            buttonText="Hyr"
-            onPress={() => router.push('/login')}
-          />
-          <Link href="/register" style={[styles.registerLink, { color: theme.primary }]}>
-            Nuk ke llogari? Regjistrohu
-          </Link>
-        </View>
+      <View style={[styles.safeArea, styles.centered, { backgroundColor: theme.background }]}>
+        <StateView
+          icon="person-outline"
+          title="Nuk je i kyçur"
+          description="Hyr për të parë llogarinë dhe porositë e tua."
+          action={{ label: 'Hyr', onPress: () => router.push('/login') }}
+          secondaryAction={{ label: 'Regjistrohu', onPress: () => router.push('/register') }}
+        />
       </View>
     );
   }
 
   const restaurantPlaceholder = 'Nuk është shtuar';
+  const savedAddress = profile?.saved_address?.trim() || profile?.default_address?.trim();
+  const openEditor = () => {
+    setSuccessMessage(null);
+    setEditingProfile(true);
+  };
 
   return (
     <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
@@ -164,78 +151,118 @@ export default function ProfileScreen() {
         extraBottomInset={tabBarHeight + spacing.lg}
         contentContainerStyle={styles.scrollContent}
       >
-          <Text style={[styles.title, { color: theme.text }]}>Profili</Text>
+          <OfflineBanner />
+          {successMessage ? <Banner message={successMessage} /> : null}
 
           {profileLoading ? (
-            <View style={styles.sectionLoading}>
-              <ActivityIndicator size="small" color={theme.primary} />
-              <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-                Duke ngarkuar profilin…
-              </Text>
+            <View style={styles.skeleton} accessibilityLabel="Duke ngarkuar profilin…">
+              <Skeleton style={styles.skeletonCard} />
+              <Skeleton style={styles.skeletonRows} />
             </View>
           ) : profileError ? (
             <ErrorState message={profileError} onRetry={refresh} />
           ) : profile ? (
-            <>
-              {successMessage ? <Banner message={successMessage} /> : null}
-              <ProfileEditCard
-                key={profileFormKey(profile)}
-                profile={profile}
-                userEmail={userEmail}
-                isAdmin={isAdmin}
-                isCourier={isCourier}
-                saving={saving}
-                saveProfile={saveProfile}
-                onClearSuccess={() => setSuccessMessage(null)}
-                onSaveSuccess={() => setSuccessMessage('Ndryshimet u ruajtën.')}
-              />
-            </>
+            <KartaLlogarise
+              name={profile.full_name ?? ''}
+              email={userEmail}
+              roleLabel={isAdmin ? 'Administrator' : isCourier ? 'Korrier' : undefined}
+              actionLabel={editingProfile ? 'Mbyll' : 'Ndrysho'}
+              onAction={editingProfile ? () => setEditingProfile(false) : openEditor}
+            />
           ) : null}
 
-          {!profileLoading && isAdmin ? (
+          {!profileLoading && !profileError && profile && editingProfile ? (
+            <ProfileEditCard
+              key={profileFormKey(profile)}
+              profile={profile}
+              saving={saving}
+              saveProfile={saveProfile}
+              onClearSuccess={() => setSuccessMessage(null)}
+              onSaveSuccess={() => {
+                setEditingProfile(false);
+                setSuccessMessage('Ndryshimet u ruajtën.');
+              }}
+            />
+          ) : null}
+
+          <Card style={styles.rows}>
+            <ListRow icon="receipt-outline" title="Porositë e mia" onPress={() => router.push('/(tabs)/orders')} />
+            {!profileLoading && profile ? (
+              <>
+                <ListRow
+                  divider
+                  icon="call-outline"
+                  title="Telefoni"
+                  subtitle={profile.phone?.trim() || restaurantPlaceholder}
+                  onPress={openEditor}
+                />
+                <ListRow
+                  divider
+                  icon="location-outline"
+                  title="Adresa e ruajtur"
+                  subtitle={savedAddress || restaurantPlaceholder}
+                  onPress={openEditor}
+                />
+                <CilesimetNjoftimePush divider />
+              </>
+            ) : null}
+          </Card>
+
+          <Card style={styles.rows}>
+            <ListRow
+              icon="storefront-outline"
+              title={isAdmin ? 'Të dhënat e restorantit' : 'Restoranti'}
+              subtitle="Telefoni, adresa dhe orari"
+              expanded={restaurantOpen}
+              onPress={() => setRestaurantOpen(current => !current)}
+            />
+            {!profileLoading && isAdmin ? (
+              <ListRow
+                divider
+                icon="grid-outline"
+                title="Paneli i administratorit"
+                onPress={() => router.push('/(admin)/(panel)')}
+              />
+            ) : null}
+            {!profileLoading && isCourier ? (
+              <ListRow
+                divider
+                icon="bicycle-outline"
+                title="Paneli i korrierit"
+                onPress={() => router.push('/(courier)/(panel)' as Href)}
+              />
+            ) : null}
+            <ListRow
+              divider
+              icon="shield-checkmark-outline"
+              title="Politika e privatësisë"
+              onPress={handlePrivacyPress}
+            />
+          </Card>
+
+          {restaurantOpen ? (
             <>
-              <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                Të dhënat e restorantit
-              </Text>
               {restaurantSuccessMessage ? <Banner message={restaurantSuccessMessage} /> : null}
               {restaurant.loading ? (
-                <View style={styles.sectionLoading}>
-                  <ActivityIndicator size="small" color={theme.primary} />
-                  <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-                    Duke ngarkuar…
-                  </Text>
-                </View>
+                <Skeleton style={styles.skeletonInfo} />
               ) : restaurant.error ? (
                 <ErrorState message={restaurant.error} onRetry={restaurant.refetch} />
-              ) : restaurant.settings ? (
-                <RestaurantSettingsEditCard
-                  key={restaurantSettingsFormKey(restaurant.settings)}
-                  settings={restaurant.settings}
-                  saving={restaurant.saving}
-                  saveSettings={restaurant.saveSettings}
-                  onClearSuccess={() => setRestaurantSuccessMessage(null)}
-                  onSaveSuccess={() => setRestaurantSuccessMessage('Të dhënat e restorantit u ruajtën.')}
-                />
-              ) : null}
-            </>
-          ) : (
-            <>
-              <Text style={[styles.sectionTitle, { color: theme.text }]}>Restoranti</Text>
-              {restaurant.loading ? (
-                <View style={styles.sectionLoading}>
-                  <ActivityIndicator size="small" color={theme.primary} />
-                  <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-                    Duke ngarkuar…
-                  </Text>
-                </View>
-              ) : restaurant.error ? (
-                <ErrorState message={restaurant.error} onRetry={restaurant.refetch} />
+              ) : !profileLoading && isAdmin ? (
+                restaurant.settings ? (
+                  <RestaurantSettingsEditCard
+                    key={restaurantSettingsFormKey(restaurant.settings)}
+                    settings={restaurant.settings}
+                    saving={restaurant.saving}
+                    saveSettings={restaurant.saveSettings}
+                    onClearSuccess={() => setRestaurantSuccessMessage(null)}
+                    onSaveSuccess={() => setRestaurantSuccessMessage('Të dhënat e restorantit u ruajtën.')}
+                  />
+                ) : null
               ) : (
                 <Card style={styles.card}>
-                  <ProfileInfoRow
-                    label="Emri"
-                    value={restaurant.settings?.name ?? restaurantPlaceholder}
-                  />
+                  <Text style={[styles.restaurantName, { color: theme.text }]}>
+                    {restaurant.settings?.name ?? restaurantPlaceholder}
+                  </Text>
                   <ProfileInfoRow
                     label="Telefoni"
                     value={restaurant.settings?.phone?.trim() || restaurantPlaceholder}
@@ -251,53 +278,17 @@ export default function ProfileScreen() {
                 </Card>
               )}
             </>
-          )}
-
-          {!profileLoading && isAdmin ? (
-            <Pressable
-              style={[styles.action, { backgroundColor: theme.surface }]}
-              onPress={() => router.push('/(admin)/(panel)')}
-            >
-              <Text style={[styles.actionText, { color: theme.text }]}>Paneli i administratorit</Text>
-            </Pressable>
           ) : null}
 
-          {!profileLoading && isCourier ? (
-            <Pressable
-              style={[styles.action, { backgroundColor: theme.surface }]}
-              onPress={() => router.push('/(courier)/(panel)' as Href)}
-            >
-              <Text style={[styles.actionText, { color: theme.text }]}>Paneli i korrierit</Text>
-            </Pressable>
-          ) : null}
-
-          <Link href="/(tabs)/orders" style={[styles.link, { color: theme.primary }]}>
-            Porositë e mia
-          </Link>
-
-          {!profileLoading && profile ? <CilesimetNjoftimePush /> : null}
-
-          <Pressable onPress={() => void handlePrivacyPress()} accessibilityRole="link">
-            <Text style={[styles.link, { color: theme.primary }]}>Politika e privatësisë</Text>
-          </Pressable>
-
-          <View style={styles.accountActions}>
-            <Button
-              title={signingOut ? 'Duke dalë…' : 'Dil nga llogaria'}
-              variant="secondary"
-              onPress={handleSignOutPress}
-              loading={signingOut}
-              disabled={signingOut || deletingAccount}
-              accessibilityLabel="Dil nga llogaria"
-              style={[
-                styles.signOutButton,
-                { backgroundColor: theme.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border },
-              ]}
-              textStyle={{ color: theme.text, fontWeight: typography.weight.semibold }}
-            />
-
-            <ZonaERrezikut disabled={signingOut} onDeletingChange={setDeletingAccount} />
-          </View>
+          <Button
+            title={signingOut ? 'Duke dalë…' : 'Dil nga llogaria'}
+            icon="log-out-outline"
+            variant="ghost"
+            onPress={handleSignOutPress}
+            loading={signingOut}
+            disabled={signingOut || deletingAccount}
+          />
+          <ZonaERrezikut disabled={signingOut} onDeletingChange={setDeletingAccount} />
       </EkraniMeTastiere>
     </View>
   );
@@ -305,9 +296,6 @@ export default function ProfileScreen() {
 
 type ProfileEditCardProps = {
   profile: UserProfile;
-  userEmail: string | null;
-  isAdmin: boolean;
-  isCourier: boolean;
   saving: boolean;
   saveProfile: (input: ProfileSaveInput) => Promise<{ ok: true } | { ok: false; error: string }>;
   onSaveSuccess: () => void;
@@ -316,15 +304,11 @@ type ProfileEditCardProps = {
 
 function ProfileEditCard({
   profile,
-  userEmail,
-  isAdmin,
-  isCourier,
   saving,
   saveProfile,
   onSaveSuccess,
   onClearSuccess,
 }: ProfileEditCardProps) {
-  const theme = useTheme();
   const initialDraft = draftFromProfile(profile.full_name, profile.phone, profile.default_address);
   const [draft, setDraft] = useState<DraftFields>(initialDraft);
   const [baseline, setBaseline] = useState<DraftFields>(initialDraft);
@@ -404,33 +388,7 @@ function ProfileEditCard({
 
   return (
     <Card style={styles.card}>
-      <View style={styles.avatarRow}>
-        <View style={[styles.avatar, { backgroundColor: theme.primarySurface }]}>
-          <Text style={[styles.avatarLetter, { color: theme.primary }]}>
-            {avatarLetter(draft.fullName, userEmail)}
-          </Text>
-        </View>
-        <View style={styles.avatarMeta}>
-          <Text style={[styles.avatarTitle, { color: theme.text }]}>
-            {draft.fullName.trim() || 'Llogaria ime'}
-          </Text>
-          {isAdmin ? (
-            <Text style={[styles.roleBadge, { color: theme.primary }]}>Administrator restoranti</Text>
-          ) : null}
-          {isCourier ? (
-            <Text style={[styles.roleBadge, { color: theme.primary }]}>Korrier</Text>
-          ) : null}
-        </View>
-      </View>
-
       {saveError ? <Banner message={saveError} variant="error" /> : null}
-
-      <Input
-        label="Email"
-        value={userEmail ?? ''}
-        editable={false}
-        onChangeText={() => undefined}
-      />
 
       <Input
         label="Emri"
@@ -692,58 +650,19 @@ function RestaurantSettingsEditCard({
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
+  centered: { justifyContent: 'center' },
   flex: { flex: 1 },
-  loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  scrollContent: { flexGrow: 1, padding: spacing.md },
-  container: { flex: 1, padding: spacing.md },
-  title: { fontSize: typography.size.title, fontWeight: '800', marginBottom: spacing.md },
-  sectionTitle: {
-    fontSize: typography.size.subtitle,
-    fontWeight: typography.weight.bold,
-    marginBottom: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  registerLink: { marginTop: spacing.md, textAlign: 'center', fontWeight: '700' },
-  card: { marginBottom: spacing.md, gap: spacing.md },
-  sectionLoading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  loadingText: { fontSize: typography.size.body },
-  avatarRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.round,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarLetter: { fontSize: typography.size.title, fontWeight: typography.weight.bold },
-  avatarMeta: { flex: 1, gap: spacing.xxs },
-  avatarTitle: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
-  roleBadge: { fontWeight: '800', fontSize: typography.size.small },
-  pushInfo: {
-    fontSize: typography.size.small,
-    lineHeight: 20,
-    textAlign: 'center',
-    marginTop: spacing.xs,
-    paddingHorizontal: spacing.sm,
-  },
+  scrollContent: { flexGrow: 1, padding: spacing.md, gap: spacing.md },
+  skeleton: { gap: spacing.md },
+  skeletonCard: { height: 96, borderRadius: radius.large },
+  skeletonRows: { height: 220, borderRadius: radius.large },
+  skeletonInfo: { height: 140, borderRadius: radius.large },
+  card: { gap: spacing.md },
+  rows: { paddingVertical: 0 },
+  restaurantName: { fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
   addressInput: { minHeight: 72, textAlignVertical: 'top' },
   infoRow: { gap: spacing.xxs },
   infoLabel: { fontSize: typography.size.small, fontWeight: typography.weight.semibold },
   infoValue: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
-  infoValueMultiline: {
-    flexShrink: 1,
-    fontWeight: typography.weight.semibold,
-    lineHeight: 22,
-  },
-  action: { borderRadius: radius.large, padding: spacing.md, marginBottom: spacing.sm },
-  actionText: { fontSize: typography.size.body, fontWeight: '700' },
-  link: { fontWeight: '700', marginBottom: spacing.lg },
-  accountActions: { marginTop: spacing.sm, gap: spacing.sm },
-  signOutButton: { marginTop: spacing.xs },
+  infoValueMultiline: { flexShrink: 1, fontWeight: typography.weight.semibold },
 });
