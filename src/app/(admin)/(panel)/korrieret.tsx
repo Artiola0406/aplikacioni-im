@@ -1,10 +1,28 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { EkraniListaMeTastiere } from '@/components/EkraniMeTastiere';
-import { Button, Card, EmptyState, ErrorState, Input, LoadingState } from '@/components/ui';
+import {
+  Banner,
+  Button,
+  Card,
+  Input,
+  LoadingState,
+  OfflineBanner,
+  StateView,
+} from '@/components/ui';
 import PhoneInput from '@/components/ui/PhoneInput';
 import {
   findProfileIdByEmail,
@@ -38,11 +56,6 @@ function courierAvatarLetter(courier: CourierRow): string {
     return email.charAt(0).toLocaleUpperCase('sq');
   }
   return 'K';
-}
-
-function formatOptionalText(value: string | null): string {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : '—';
 }
 
 type AddCourierFormProps = {
@@ -182,58 +195,68 @@ function CourierCard({
   const busyElsewhere =
     adding || (removingId !== null && removingId !== item.id) || (savingId !== null && savingId !== item.id);
 
+  const blocked = busyElsewhere || isSaving || isRemoving;
+  // Emaili shfaqet vetëm kur emri ekziston, që të mos dalë dy herë.
+  const details = [item.phone?.trim(), item.full_name?.trim() ? item.email?.trim() : null].filter(
+    Boolean
+  );
+
+  const openMenu = () => {
+    Alert.alert(displayName, undefined, [
+      { text: 'Anulo', style: 'cancel' },
+      { text: editOpen ? 'Mbyll ndryshimin' : 'Ndrysho', onPress: () => setEditOpen(open => !open) },
+      { text: 'Hiqe nga korrierët', style: 'destructive', onPress: () => onRemove(item) },
+    ]);
+  };
+
   return (
     <Card style={styles.courierCard}>
       <View style={styles.courierRow}>
         <View style={[styles.avatar, { backgroundColor: theme.primarySurface }]}>
-          <Text style={[styles.avatarLetter, { color: theme.primary }]}>{courierAvatarLetter(item)}</Text>
+          <Text style={[styles.avatarLetter, { color: theme.primaryStrong }]}>
+            {courierAvatarLetter(item)}
+          </Text>
         </View>
         <View style={styles.courierMeta}>
           <Text style={[styles.courierName, { color: theme.text }]} numberOfLines={1}>
             {displayName}
           </Text>
-          <Text style={[styles.courierMetaLine, { color: theme.textSecondary }]} numberOfLines={1}>
-            {formatOptionalText(item.email)}
-          </Text>
-          <Text style={[styles.courierMetaLine, { color: theme.textSecondary }]} numberOfLines={1}>
-            {formatOptionalText(item.phone)}
-          </Text>
+          {details.map(line => (
+            <Text
+              key={line}
+              style={[styles.courierMetaLine, { color: theme.textSecondary }]}
+              numberOfLines={1}
+            >
+              {line}
+            </Text>
+          ))}
         </View>
-      </View>
-
-      {canCall && item.phone ? (
-        <Pressable
-          onPress={() => void onCall(item.phone!)}
-          disabled={busyElsewhere || isSaving || isRemoving}
-          accessibilityRole="button"
-          accessibilityLabel="Thirr korrierin"
-          style={styles.callLink}
-        >
-          <Text style={[styles.callLinkText, { color: theme.primary }]}>Thirr korrierin</Text>
-        </Pressable>
-      ) : null}
-
-      <View style={styles.cardActions}>
-        <Button
-          title={editOpen ? 'Mbyll' : 'Ndrysho'}
-          variant="secondary"
-          onPress={() => setEditOpen(open => !open)}
-          disabled={busyElsewhere || isSaving || isRemoving}
-          style={styles.cardActionBtn}
-        />
-        <Button
-          title="Hiqe nga korrierët"
-          variant="outlineDanger"
-          onPress={() => onRemove(item)}
-          loading={isRemoving}
-          disabled={adding || busyElsewhere || isSaving}
-          accessibilityLabel="Hiqe nga korrierët"
-          style={[
-            styles.cardActionBtn,
-            { backgroundColor: theme.surface, borderColor: theme.error },
-          ]}
-          textStyle={{ color: theme.error }}
-        />
+        {canCall && item.phone ? (
+          <Pressable
+            onPress={() => void onCall(item.phone!)}
+            disabled={blocked}
+            accessibilityRole="button"
+            accessibilityLabel={`Thirr ${displayName}`}
+            style={styles.iconBtn}
+          >
+            <Ionicons name="call-outline" size={22} color={theme.success} />
+          </Pressable>
+        ) : null}
+        {isRemoving ? (
+          <View style={styles.iconBtn}>
+            <ActivityIndicator color={theme.primaryStrong} />
+          </View>
+        ) : (
+          <Pressable
+            onPress={openMenu}
+            disabled={blocked}
+            accessibilityRole="button"
+            accessibilityLabel={`Veprime për ${displayName}`}
+            style={styles.iconBtn}
+          >
+            <Ionicons name="ellipsis-vertical" size={20} color={theme.textSecondary} />
+          </Pressable>
+        )}
       </View>
 
       {editOpen ? (
@@ -289,6 +312,7 @@ export default function AdminCouriersScreen() {
   const [adding, setAdding] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
 
   const loadCouriers = useCallback(async (showLoading: boolean) => {
     if (showLoading) setLoading(true);
@@ -299,7 +323,6 @@ export default function AdminCouriersScreen() {
         const result = await listCouriers();
         if (!result.ok) {
           setListError(result.message);
-          setCouriers([]);
           return;
         }
         setListError(null);
@@ -472,11 +495,7 @@ export default function AdminCouriersScreen() {
 
   const formBusy = adding || removingId !== null || savingId !== null;
 
-  const listHeader = (
-    <Text style={[styles.screenTitle, { color: theme.text }]}>Korrierët ({couriers.length})</Text>
-  );
-
-  const listFooter = (
+  const addForm = (
     <AddCourierForm
       email={email}
       onEmailChange={value => {
@@ -502,15 +521,48 @@ export default function AdminCouriersScreen() {
     />
   );
 
+  const listHeader = (
+    <View style={styles.header}>
+      <View style={styles.titleRow}>
+        <Text accessibilityRole="header" style={[styles.screenTitle, { color: theme.text }]}>
+          Korrierët ({couriers.length})
+        </Text>
+        <Button
+          title={formOpen ? 'Mbyll' : 'Shto korrier'}
+          icon={formOpen ? 'close' : 'add'}
+          size="sm"
+          variant={formOpen ? 'ghost' : 'primary'}
+          onPress={() => setFormOpen(open => !open)}
+        />
+      </View>
+      <OfflineBanner />
+      {listError && couriers.length > 0 ? (
+        <Banner
+          variant="error"
+          message={listError}
+          actionLabel="Provo përsëri"
+          onAction={() => void loadCouriers(false)}
+        />
+      ) : null}
+      {formOpen ? addForm : null}
+    </View>
+  );
+
   const listEmpty = loading && couriers.length === 0 ? (
     <LoadingState label="Po ngarkohen korrierët..." />
   ) : listError ? (
-    <ErrorState message={listError} onRetry={() => void loadCouriers(true)} />
+    <StateView
+      illustration="gabim"
+      title="Korrierët nuk u ngarkuan"
+      description={listError}
+      action={{ label: 'Provo përsëri', onPress: () => void loadCouriers(true) }}
+    />
   ) : (
-    <EmptyState
+    <StateView
       icon="bicycle-outline"
-      title="Nuk ka korrierë ende"
-      description="Lëviz poshtë dhe plotëso formën «Shto korrier të ri» për të shtuar një përdorues të regjistruar."
+      title="Ende nuk ka korrierë"
+      description="Shto një përdorues të regjistruar si korrier."
+      action={{ label: 'Shto korrier', onPress: () => setFormOpen(true) }}
     />
   );
 
@@ -525,7 +577,6 @@ export default function AdminCouriersScreen() {
           style={[styles.listFlex, { backgroundColor: theme.background }]}
           contentContainerStyle={[styles.listContent, { paddingBottom: tabBarHeight + spacing.md }]}
           ListHeaderComponent={listHeader}
-          ListFooterComponent={listFooter}
           ListEmptyComponent={listEmpty}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
@@ -553,13 +604,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   listFlex: { flex: 1 },
   listContent: { paddingHorizontal: spacing.md, gap: spacing.sm, flexGrow: 1 },
-  screenTitle: {
-    fontSize: typography.size.title,
-    fontWeight: typography.weight.bold,
-    marginBottom: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  formCard: { gap: spacing.md, marginTop: spacing.lg },
+  header: { gap: spacing.sm, paddingTop: spacing.sm },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  screenTitle: { flexShrink: 1, fontSize: typography.size.title, fontWeight: typography.weight.extraBold },
+  formCard: { gap: spacing.md },
   formTitle: {
     fontSize: typography.size.subtitle,
     fontWeight: typography.weight.bold,
@@ -578,10 +626,7 @@ const styles = StyleSheet.create({
   courierMeta: { flex: 1, gap: spacing.xxs },
   courierName: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
   courierMetaLine: { fontSize: typography.size.small },
-  callLink: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
-  callLinkText: { fontSize: typography.size.small, fontWeight: typography.weight.semibold },
-  cardActions: { flexDirection: 'row', gap: spacing.sm },
-  cardActionBtn: { flex: 1, minHeight: 44 },
+  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   editSection: { gap: spacing.sm, marginTop: spacing.xs },
   saveButton: { marginTop: spacing.xxs },
 });

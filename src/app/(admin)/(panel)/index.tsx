@@ -1,16 +1,19 @@
-import { useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
-import { Button, Card, ErrorState, LoadingState } from '@/components/ui';
+import { Card, OfflineBanner, Skeleton, StateView } from '@/components/ui';
+import { useNetworkState } from '@/hooks/use-network-state';
 import { useRestorantin } from '@/hooks/use-restorantin';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
 import { getRestaurantSettings, setRestaurantOpen } from '@/lib/restaurant';
 import { supabase } from '@/lib/supabase';
-import { spacing, typography, useTheme } from '@/theme';
+import { radius, spacing, typography, useTheme } from '@/theme';
 
 export default function AdminDashboardScreen() {
   const theme = useTheme();
+  const { isConnected } = useNetworkState();
   const { patchSettings } = useRestorantin();
   const [counts, setCounts] = useState<{ products: number; pendingOrders: number } | null>(null);
   const [isOpen, setIsOpen] = useState<boolean | null>(null);
@@ -110,41 +113,77 @@ export default function AdminDashboardScreen() {
     void applyOpenState(true);
   }, [applyOpenState, isOpen, toggling]);
 
+  const stats = [
+    {
+      icon: 'time-outline',
+      value: counts?.pendingOrders ?? 0,
+      label: 'Porosi në pritje',
+      onPress: () => router.navigate('/(admin)/(panel)/orders'),
+    },
+    {
+      icon: 'fast-food-outline',
+      value: counts?.products ?? 0,
+      label: 'Produkte',
+      onPress: () => router.navigate('/(admin)/(panel)/products'),
+    },
+  ] as const;
+
   return (
     <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.title, { color: theme.text }]}>Paneli</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>Paneli</Text>
+        <OfflineBanner />
 
         {loading ? (
-          <LoadingState label="Po ngarkohet paneli..." />
+          <View style={styles.skeletons} accessibilityLabel="Po ngarkohet paneli…">
+            <Skeleton style={styles.skeletonStatus} />
+            <Skeleton style={styles.skeletonStats} />
+          </View>
         ) : error ? (
-          <ErrorState message={error} onRetry={() => void loadSafely()} />
+          <StateView
+            illustration={isConnected ? 'gabim' : 'offline'}
+            title={isConnected ? 'Paneli nuk u ngarkua' : 'Nuk ka internet'}
+            description={error}
+            action={{ label: 'Provo përsëri', onPress: () => void loadSafely() }}
+          />
         ) : (
           <>
-            <View style={styles.grid}>
-              <Card style={styles.statCard}>
-                <Text style={[styles.cardValue, { color: theme.text }]}>
-                  {counts?.pendingOrders ?? 0}
+            <Card style={styles.status}>
+              <Ionicons name="storefront" size={28} color={isOpen ? theme.success : theme.textSecondary} />
+              <View style={styles.statusText}>
+                <Text style={[styles.statusTitle, { color: theme.text }]}>
+                  {isOpen ? 'Restoranti është i hapur' : 'Restoranti është i mbyllur'}
                 </Text>
                 <Text style={[styles.cardLabel, { color: theme.textSecondary }]}>
-                  Porosi në pritje
+                  {isOpen ? 'Klientët mund të porosisin' : 'Klientët nuk mund të porosisin'}
                 </Text>
-              </Card>
-              <Card style={styles.statCard}>
-                <Text style={[styles.cardValue, { color: theme.text }]}>
-                  {counts?.products ?? 0}
-                </Text>
-                <Text style={[styles.cardLabel, { color: theme.textSecondary }]}>Produkte</Text>
-              </Card>
-            </View>
+              </View>
+              <Switch
+                value={Boolean(isOpen)}
+                onValueChange={onToggleRestaurant}
+                disabled={toggling}
+                trackColor={{ false: theme.border, true: theme.success }}
+                thumbColor={theme.onPrimary}
+                accessibilityLabel={isOpen ? 'Mbyll restorantin' : 'Hap restorantin'}
+              />
+            </Card>
 
-            <Button
-              title={isOpen ? 'Restoranti është i hapur' : 'Restoranti është i mbyllur'}
-              variant={isOpen ? 'primary' : 'secondary'}
-              onPress={onToggleRestaurant}
-              loading={toggling}
-              style={styles.toggleBtn}
-            />
+            <View style={styles.grid}>
+              {stats.map(stat => (
+                <Pressable
+                  key={stat.label}
+                  accessibilityRole="button"
+                  onPress={stat.onPress}
+                  style={styles.statPress}
+                >
+                  <Card style={styles.statCard}>
+                    <Ionicons name={stat.icon} size={26} color={theme.primaryStrong} />
+                    <Text style={[styles.cardValue, { color: theme.text }]}>{stat.value}</Text>
+                    <Text style={[styles.cardLabel, { color: theme.textSecondary }]}>{stat.label}</Text>
+                  </Card>
+                </Pressable>
+              ))}
+            </View>
           </>
         )}
       </ScrollView>
@@ -155,10 +194,16 @@ export default function AdminDashboardScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.md, flexGrow: 1 },
-  title: { fontSize: typography.size.title, fontWeight: typography.weight.bold },
+  title: { fontSize: typography.size.title, fontWeight: typography.weight.extraBold },
+  skeletons: { gap: spacing.md },
+  skeletonStatus: { height: 76, borderRadius: radius.large },
+  skeletonStats: { height: 132, borderRadius: radius.large },
+  status: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  statusText: { flex: 1, gap: spacing.xxs },
+  statusTitle: { fontSize: typography.size.body, fontWeight: typography.weight.extraBold },
   grid: { flexDirection: 'row', gap: spacing.sm },
-  statCard: { flex: 1, alignItems: 'center', gap: spacing.xxs },
-  cardValue: { fontSize: typography.size.title, fontWeight: typography.weight.bold },
-  cardLabel: { fontSize: typography.size.small, textAlign: 'center' },
-  toggleBtn: { marginTop: spacing.sm },
+  statPress: { flex: 1 },
+  statCard: { flexGrow: 1, gap: spacing.xs },
+  cardValue: { fontSize: typography.size.title, fontWeight: typography.weight.extraBold },
+  cardLabel: { fontSize: typography.size.small },
 });

@@ -27,6 +27,7 @@ export default function AdminEditProductScreen() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let aktiv = true;
@@ -72,7 +73,7 @@ export default function AdminEditProductScreen() {
     return () => {
       aktiv = false;
     };
-  }, [id]);
+  }, [id, attempt]);
 
   const handleSubmit = useCallback(
     async (input: ProductUpsertInput) => {
@@ -101,7 +102,7 @@ export default function AdminEditProductScreen() {
     return (
       <ErrorState
         message={loadError ?? 'Produkti nuk u gjet.'}
-        onRetry={() => router.replace('/(admin)/(panel)/products')}
+        onRetry={() => setAttempt(current => current + 1)}
       />
     );
   }

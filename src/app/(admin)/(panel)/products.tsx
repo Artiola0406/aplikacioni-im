@@ -1,7 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useBottomTabBarHeight } from 'expo-router/build/layouts/Tabs';
 import { useCallback, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Platform,
@@ -16,13 +18,14 @@ import {
 } from 'react-native';
 import { EkraniListaMeTastiere } from '@/components/EkraniMeTastiere';
 import {
+  Badge,
+  Banner,
   Button,
   Card,
-  EmptyState,
-  ErrorState,
   LoadingState,
   OfflineBanner,
   OFFLINE_ACTION_HINT,
+  StateView,
 } from '@/components/ui';
 import FotoProdukti from '@/components/FotoProdukti';
 import { useNetworkState } from '@/hooks/use-network-state';
@@ -36,7 +39,7 @@ import {
   updateProduct,
 } from '@/lib/products';
 import type { Product } from '@/types';
-import { radius, shadows, spacing, typography, useAppTheme } from '@/theme';
+import { radius, spacing, typography, useAppTheme } from '@/theme';
 
 const ALL_CATEGORIES = 'Të gjitha';
 const CHIP_HEIGHT = 40;
@@ -70,7 +73,6 @@ export default function AdminProductsScreen() {
 
         if (!productsResult.ok) {
           setError(productsResult.message);
-          setProducts([]);
         } else {
           setProducts(productsResult.items);
           setError(null);
@@ -178,33 +180,36 @@ export default function AdminProductsScreen() {
 
   const filterChips = useMemo(() => [ALL_CATEGORIES, ...categories], [categories]);
 
-  const addProductFooter = (
-    <View style={styles.footerWrap}>
-      <Button
-        title="Shto produkt"
-        onPress={openAddProduct}
-        disabled={!isConnected}
-        accessibilityHint={!isConnected ? OFFLINE_ACTION_HINT : undefined}
-        style={styles.footerButton}
-      />
-    </View>
-  );
-
   const listHeader = (
     <View style={styles.headerBlock}>
+      <View style={styles.titleRow}>
+        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>Produktet</Text>
+        <Button
+          title="Shto produkt"
+          icon="add"
+          size="sm"
+          onPress={openAddProduct}
+          disabled={!isConnected}
+          accessibilityHint={!isConnected ? OFFLINE_ACTION_HINT : undefined}
+        />
+      </View>
       <OfflineBanner />
-      <TextInput
-        value={search}
-        onChangeText={setSearch}
-        placeholder="Kërko sipas emrit..."
-        placeholderTextColor={theme.textSecondary}
-        autoCorrect={false}
-        clearButtonMode="while-editing"
-        style={[
-          styles.search,
-          { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text },
-        ]}
-      />
+      {error && products.length > 0 ? (
+        <Banner variant="error" message={error} actionLabel="Provo përsëri" onAction={() => void load()} />
+      ) : null}
+      <View style={[styles.search, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <Ionicons name="search" size={20} color={theme.textSecondary} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Kërko produkt…"
+          placeholderTextColor={theme.textSecondary}
+          accessibilityLabel="Kërko produkt"
+          autoCorrect={false}
+          clearButtonMode="while-editing"
+          style={[styles.searchInput, { color: theme.text }]}
+        />
+      </View>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -222,7 +227,7 @@ export default function AdminProductsScreen() {
               style={[
                 styles.chip,
                 {
-                  backgroundColor: active ? theme.primary : theme.chip,
+                  backgroundColor: active ? theme.primaryStrong : theme.chip,
                   borderColor: theme.border,
                 },
               ]}
@@ -231,7 +236,7 @@ export default function AdminProductsScreen() {
                 numberOfLines={1}
                 style={[
                   styles.chipText,
-                  { color: active ? theme.onPrimary : theme.chipText },
+                  { color: active ? theme.onPrimaryStrong : theme.chipText },
                 ]}
               >
                 {item}
@@ -243,129 +248,123 @@ export default function AdminProductsScreen() {
     </View>
   );
 
+  const openEditProduct = useCallback((item: Product) => {
+    router.push({ pathname: '/(admin)/ndrysho-produkt/[id]', params: { id: item.id } });
+  }, []);
+
+  const openMenu = useCallback(
+    (item: Product) => {
+      Alert.alert(item.name, undefined, [
+        { text: 'Anulo', style: 'cancel' },
+        { text: 'Ndrysho', onPress: () => openEditProduct(item) },
+        { text: 'Fshi', style: 'destructive', onPress: () => confirmDelete(item) },
+      ]);
+    },
+    [confirmDelete, openEditProduct]
+  );
+
   const renderProduct = useCallback(
     ({ item }: { item: Product }) => {
-      const effective = effectivePriceCents(item);
       const showOffer = item.isOffer && item.offerPriceCents !== null;
-      const unavailable = !item.isAvailable;
 
       return (
-        <Card
-          style={[
-            styles.productCard,
-            shadows.small,
-            { backgroundColor: theme.surface, borderColor: theme.border, opacity: unavailable ? 0.72 : 1 },
-          ]}
-        >
-          <View style={styles.imageWrap}>
+        <Card style={styles.productCard}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Ndrysho ${item.name}`}
+            onPress={() => openEditProduct(item)}
+            style={styles.productMain}
+          >
             <FotoProdukti
-              variant="karte"
+              variant="miniature"
               madhesiaFoto="thumb"
               recyclingKey={item.id}
               emriProduktit={item.name}
               imageUrl={item.imageUrl}
-              style={styles.cardImage}
+              iconSize={28}
             />
-            {showOffer ? (
-              <View style={[styles.offerBadge, { backgroundColor: theme.primary }]}>
-                <Text style={[styles.offerBadgeText, { color: theme.onPrimary }]}>Ofertë</Text>
-              </View>
-            ) : null}
-            {unavailable ? (
-              <View style={[styles.unavailableBadge, { backgroundColor: theme.textSecondary }]}>
-                <Text style={[styles.unavailableBadgeText, { color: theme.onPrimary }]}>
-                  Jo i disponueshëm
-                </Text>
-              </View>
-            ) : null}
-          </View>
-
-          <Text style={[styles.name, { color: theme.text }]} numberOfLines={2} ellipsizeMode="tail">
-            {item.name}
-          </Text>
-          <Text style={[styles.meta, { color: theme.textSecondary }]} numberOfLines={1}>
-            {item.category}
-          </Text>
-
-          <View style={styles.priceRow}>
-            {showOffer ? (
-              <Text style={[styles.oldPrice, { color: theme.textSecondary }]}>
-                {formatEuro(item.priceCents)}
+            <View style={styles.productText}>
+              <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
+                {item.name}
               </Text>
-            ) : null}
-            <Text style={[styles.price, { color: showOffer ? theme.primary : theme.text }]}>
-              {formatEuro(effective)}
-            </Text>
-          </View>
-
-          <View style={styles.availabilityRow}>
-            <Text style={[styles.availabilityLabel, { color: theme.text }]}>
-              I disponueshëm
-            </Text>
-            <Switch
-              value={item.isAvailable}
-              disabled={!isConnected || togglingId === item.id}
-              onValueChange={value => void toggleAvailability(item, value)}
-              trackColor={{ false: theme.surfaceMuted, true: theme.primarySurface }}
-              thumbColor={item.isAvailable ? theme.primary : theme.textSecondary}
-            />
-          </View>
-
-          <View style={styles.actions}>
-            <Button
-              title="Ndrysho"
-              variant="secondary"
-              onPress={() =>
-                router.push({ pathname: '/(admin)/ndrysho-produkt/[id]', params: { id: item.id } })
-              }
-              style={styles.actionBtn}
-            />
-            <Button
-              title="Fshi"
-              variant="danger"
-              onPress={() => confirmDelete(item)}
-              loading={deletingId === item.id}
-              disabled={!isConnected || deletingId !== null}
-              accessibilityHint={!isConnected ? OFFLINE_ACTION_HINT : undefined}
-              style={styles.actionBtn}
-            />
-          </View>
+              <Text style={[styles.meta, { color: theme.textSecondary }]}>
+                {item.category} ·{' '}
+                {showOffer ? <Text style={styles.oldPrice}>{formatEuro(item.priceCents)} </Text> : null}
+                <Text style={[styles.price, { color: showOffer ? theme.primaryStrong : theme.text }]}>
+                  {formatEuro(effectivePriceCents(item))}
+                </Text>
+              </Text>
+              <Badge
+                label={item.isAvailable ? 'Në dispozicion' : 'Nuk ka'}
+                tone={item.isAvailable ? 'success' : 'warning'}
+              />
+            </View>
+          </Pressable>
+          <Switch
+            value={item.isAvailable}
+            disabled={!isConnected || togglingId === item.id}
+            onValueChange={value => void toggleAvailability(item, value)}
+            trackColor={{ false: theme.border, true: theme.success }}
+            thumbColor={theme.onPrimary}
+            accessibilityLabel={`Disponueshmëria e ${item.name}`}
+          />
+          {deletingId === item.id ? (
+            <View style={styles.menuBtn}>
+              <ActivityIndicator color={theme.primaryStrong} />
+            </View>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Veprime për ${item.name}`}
+              onPress={() => openMenu(item)}
+              disabled={deletingId !== null}
+              style={styles.menuBtn}
+            >
+              <Ionicons name="ellipsis-vertical" size={20} color={theme.textSecondary} />
+            </Pressable>
+          )}
         </Card>
       );
     },
-    [
-      confirmDelete,
-      deletingId,
-      isConnected,
-      theme,
-      toggleAvailability,
-      togglingId,
-    ]
+    [deletingId, isConnected, openEditProduct, openMenu, theme, toggleAvailability, togglingId]
   );
 
   const listEmptyComponent = useMemo(() => {
     if (error && products.length === 0) {
-      return <ErrorState message={error} onRetry={() => void load()} />;
+      return (
+        <StateView
+          illustration={isConnected ? 'gabim' : 'offline'}
+          title={isConnected ? 'Produktet nuk u ngarkuan' : 'Nuk ka internet'}
+          description={error}
+          action={{ label: 'Provo përsëri', onPress: () => void load() }}
+        />
+      );
     }
     if (products.length === 0) {
       return (
-        <EmptyState
+        <StateView
           icon="restaurant-outline"
           title="Nuk ka produkte ende"
           description="Shto produktin e parë që klientët ta shohin në menu."
-          buttonText="Shto produkt"
-          onPress={openAddProduct}
+          action={{ label: 'Shto produkt', onPress: openAddProduct }}
         />
       );
     }
     return (
-      <EmptyState
-        icon="search-outline"
+      <StateView
+        illustration="kerkim"
         title="Nuk u gjet asnjë produkt"
         description="Ndrysho kërkimin ose zgjidh një kategori tjetër."
+        action={{
+          label: 'Pastro kërkimin',
+          onPress: () => {
+            setSearch('');
+            setCategoryFilter(ALL_CATEGORIES);
+          },
+        }}
       />
     );
-  }, [error, load, openAddProduct, products.length]);
+  }, [error, isConnected, load, openAddProduct, products.length]);
 
   if (loading && products.length === 0 && !error) {
     return (
@@ -382,7 +381,6 @@ export default function AdminProductsScreen() {
         keyExtractor={item => item.id}
         renderItem={renderProduct}
         ListHeaderComponent={listHeader}
-        ListFooterComponent={addProductFooter}
         ListEmptyComponent={visible.length === 0 ? listEmptyComponent : undefined}
         contentContainerStyle={[
           styles.listContent,
@@ -411,20 +409,19 @@ export default function AdminProductsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  headerBlock: {
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xs,
-  },
+  headerBlock: { gap: spacing.sm, paddingTop: spacing.sm, paddingBottom: spacing.xs },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  title: { flexShrink: 1, fontSize: typography.size.title, fontWeight: typography.weight.extraBold },
   search: {
-    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderWidth: 1,
     borderRadius: radius.medium,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    fontSize: typography.size.body,
-    minHeight: 44,
+    minHeight: 48,
   },
+  searchInput: { flex: 1, fontSize: typography.size.body, paddingVertical: spacing.sm },
   chipsScroll: {
     flexGrow: 0,
     maxHeight: CHIP_HEIGHT + spacing.sm,
@@ -446,100 +443,14 @@ const styles = StyleSheet.create({
     fontSize: typography.size.small,
     fontWeight: typography.weight.bold,
   },
-  listContent: {
-    paddingHorizontal: spacing.md,
-    gap: spacing.md,
-  },
-  listContentEmpty: {
-    flexGrow: 1,
-    justifyContent: 'center',
-  },
-  productCard: {
-    gap: spacing.sm,
-    padding: spacing.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: spacing.xs,
-  },
-  imageWrap: {
-    width: '100%',
-    borderRadius: radius.medium,
-    overflow: 'hidden',
-  },
-  cardImage: { width: '100%' },
-  offerBadge: {
-    position: 'absolute',
-    top: spacing.xs,
-    left: spacing.xs,
-    borderRadius: radius.round,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-  },
-  offerBadgeText: {
-    fontSize: typography.size.caption,
-    fontWeight: typography.weight.bold,
-  },
-  unavailableBadge: {
-    position: 'absolute',
-    top: spacing.xs,
-    right: spacing.xs,
-    borderRadius: radius.round,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-    maxWidth: '70%',
-  },
-  unavailableBadgeText: {
-    fontSize: typography.size.caption,
-    fontWeight: typography.weight.semibold,
-  },
-  name: {
-    fontSize: typography.size.body,
-    fontWeight: typography.weight.bold,
-    lineHeight: 20,
-  },
-  meta: {
-    fontSize: typography.size.small,
-    fontWeight: typography.weight.semibold,
-  },
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    flexWrap: 'wrap',
-  },
-  oldPrice: {
-    textDecorationLine: 'line-through',
-    fontSize: typography.size.small,
-    fontWeight: typography.weight.semibold,
-  },
-  price: {
-    fontSize: typography.size.subtitle,
-    fontWeight: typography.weight.bold,
-  },
-  availabilityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.xs,
-  },
-  availabilityLabel: {
-    fontSize: typography.size.body,
-    fontWeight: typography.weight.semibold,
-    flex: 1,
-    paddingRight: spacing.sm,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  actionBtn: { flex: 1, minWidth: 0 },
-  footerWrap: {
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-    paddingHorizontal: spacing.xs,
-  },
-  footerButton: {
-    width: '100%',
-    alignSelf: 'stretch',
-  },
+  listContent: { paddingHorizontal: spacing.md, gap: spacing.sm },
+  listContentEmpty: { flexGrow: 1 },
+  productCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: spacing.sm },
+  productMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  productText: { flex: 1, gap: spacing.xxs },
+  name: { fontSize: typography.size.body, fontWeight: typography.weight.extraBold },
+  meta: { fontSize: typography.size.small },
+  oldPrice: { textDecorationLine: 'line-through' },
+  price: { fontWeight: typography.weight.bold },
+  menuBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

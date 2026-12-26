@@ -1,8 +1,10 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import {
   Alert,
   Linking,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,10 +13,17 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
-import GjendjaGabim from '@/components/GjendjaGabim';
 import KartaLokacionitKlientit from '@/components/lokacioni/KartaLokacionitKlientit';
 import OrderStatusStepper from '@/components/OrderStatusStepper';
-import { Badge, Banner, Button, Card, LoadingState, OfflineBanner } from '@/components/ui';
+import {
+  Badge,
+  Banner,
+  Button,
+  Card,
+  LoadingState,
+  OfflineBanner,
+  StateView,
+} from '@/components/ui';
 import { formatDeliveryFee, formatEuro } from '@/lib';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
 import {
@@ -28,7 +37,7 @@ import {
 } from '@/lib/order-status';
 import { adminReleaseOrder, adminSetOrderStatus, getOrder } from '@/lib/orders';
 import { supabase } from '@/lib/supabase';
-import { spacing, typography, useTheme } from '@/theme';
+import { radius, shadows, spacing, typography, useTheme } from '@/theme';
 import type { OrderItemRow, OrderRow, OrderStatus } from '@/types';
 
 const POLL_MS = 20_000;
@@ -238,10 +247,16 @@ export default function AdminOrderDetailScreen() {
     }
   }, []);
 
+  const backToOrders = () => router.navigate('/(admin)/(panel)/orders');
+
   if (!id) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-        <GjendjaGabim message="Porosia nuk u gjet." />
+      <SafeAreaView style={[styles.safe, styles.centered, { backgroundColor: theme.background }]}>
+        <StateView
+          illustration="nuk-u-gjet"
+          title="Porosia nuk u gjet"
+          action={{ label: 'Te porositë', onPress: backToOrders }}
+        />
       </SafeAreaView>
     );
   }
@@ -256,10 +271,13 @@ export default function AdminOrderDetailScreen() {
 
   if (!order || order.id !== id) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-        <GjendjaGabim
-          message={error ?? 'Porosia nuk u gjet.'}
-          onRetry={() => void loadOrder(true)}
+      <SafeAreaView style={[styles.safe, styles.centered, { backgroundColor: theme.background }]}>
+        <StateView
+          illustration="gabim"
+          title="Porosia nuk u ngarkua"
+          description={error ?? 'Porosia nuk u gjet.'}
+          action={{ label: 'Provo përsëri', onPress: () => void loadOrder(true) }}
+          secondaryAction={{ label: 'Te porositë', onPress: backToOrders }}
         />
       </SafeAreaView>
     );
@@ -273,33 +291,45 @@ export default function AdminOrderDetailScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
+      <Stack.Screen options={{ title: `Porosia ${formatOrderCode(order.id)}` }} />
       <ScrollView contentContainerStyle={styles.content}>
         <OfflineBanner />
-        {error ? <Banner variant="error" message={error} /> : null}
-        <Text style={[styles.code, { color: theme.text }]}>{formatOrderCode(order.id)}</Text>
-        <Badge
-          label={getStatusLabel(order.status, fulfillmentType)}
-          tone={getStatusBadgeTone(order.status)}
-          style={styles.statusBadge}
-        />
+        {error ? (
+          <Banner
+            variant="error"
+            message={error}
+            actionLabel="Provo përsëri"
+            onAction={() => void loadOrder(false)}
+          />
+        ) : null}
+        <View style={styles.head}>
+          <Text style={[styles.meta, { color: theme.textSecondary }]}>
+            {formatOrderDate(order.created_at)} · {getFulfillmentLabel(fulfillmentType)}
+          </Text>
+          <Badge
+            label={getStatusLabel(order.status, fulfillmentType)}
+            tone={getStatusBadgeTone(order.status)}
+          />
+        </View>
         <OrderStatusStepper status={order.status} fulfillmentType={fulfillmentType} />
-        <Text style={[styles.meta, { color: theme.textSecondary, marginTop: spacing.sm }]}>
-          {formatOrderDate(order.created_at)} · {getFulfillmentLabel(fulfillmentType)}
-        </Text>
 
         <Card style={styles.sectionCard}>
-          <Text style={[styles.section, { color: theme.text }]}>Klienti</Text>
-          <Text style={[styles.line, { color: theme.text }]}>{order.customer_name}</Text>
-          <View style={styles.phoneRow}>
-            <Text style={[styles.line, styles.phoneText, { color: theme.text }]}>
-              {order.customer_phone}
-            </Text>
-            <Button
-              title="Telefono"
-              variant="secondary"
+          <View style={styles.client}>
+            <View style={[styles.avatar, { backgroundColor: theme.primarySurface }]}>
+              <Ionicons name="person" size={24} color={theme.primaryStrong} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={[styles.section, { color: theme.text }]}>{order.customer_name}</Text>
+              <Text style={[styles.line, { color: theme.textSecondary }]}>{order.customer_phone}</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Telefono klientin"
               onPress={() => void onCall(order.customer_phone)}
-              style={styles.phoneBtn}
-            />
+              style={[styles.callBtn, { backgroundColor: theme.success }]}
+            >
+              <Ionicons name="call" size={24} color={theme.surface} />
+            </Pressable>
           </View>
           {isDelivery && order.delivery_instructions ? (
             <Text style={[styles.line, { color: theme.textSecondary }]}>
@@ -308,32 +338,34 @@ export default function AdminOrderDetailScreen() {
           ) : null}
         </Card>
 
-        <KartaLokacionitKlientit
-          deliveryAddress={isDelivery ? order.delivery_address : null}
-          deliveryLat={isDelivery ? order.delivery_lat : null}
-          deliveryLng={isDelivery ? order.delivery_lng : null}
-        />
+        {isDelivery ? (
+          <KartaLokacionitKlientit
+            deliveryAddress={order.delivery_address}
+            deliveryLat={order.delivery_lat}
+            deliveryLng={order.delivery_lng}
+          />
+        ) : null}
 
         <Card style={styles.sectionCard}>
           <Text style={[styles.section, { color: theme.text }]}>Produktet</Text>
           {items.map(item => (
             <View key={item.id} style={styles.itemRow}>
-              <View style={styles.itemMain}>
+              <View style={styles.flex}>
                 <Text style={[styles.itemName, { color: theme.text }]}>
-                  {item.product_name} × {item.quantity}
+                  {item.quantity} × {item.product_name}
                 </Text>
                 {item.note ? (
-                  <Text style={[styles.itemNote, { color: theme.primary }]}>
+                  <Text style={[styles.itemNote, { color: theme.primaryStrong }]}>
                     Shënim: {item.note}
                   </Text>
                 ) : null}
               </View>
-              <Text style={[styles.itemPrice, { color: theme.text }]}>
+              <Text style={[styles.itemName, { color: theme.text }]}>
                 {formatEuro(item.line_total_cents)}
               </Text>
             </View>
           ))}
-          <View style={styles.totalRow}>
+          <View style={[styles.totalRow, styles.totalStrong, { borderTopColor: theme.border }]}>
             <Text style={{ color: theme.textSecondary }}>Nëntotali</Text>
             <Text style={{ color: theme.text }}>{formatEuro(order.subtotal_cents)}</Text>
           </View>
@@ -341,87 +373,72 @@ export default function AdminOrderDetailScreen() {
             <Text style={{ color: theme.textSecondary }}>Dërgesa</Text>
             <Text style={{ color: theme.text }}>{formatDeliveryFee(order.delivery_fee_cents)}</Text>
           </View>
-          <View style={[styles.totalRow, styles.totalStrong, { borderTopColor: theme.border }]}>
-            <Text style={[styles.totalLabel, { color: theme.text }]}>Totali</Text>
-            <Text style={[styles.totalLabel, { color: theme.text }]}>
-              {formatEuro(order.total_cents)}
-            </Text>
+          <View style={styles.totalRow}>
+            <Text style={[styles.total, { color: theme.text }]}>Totali</Text>
+            <Text style={[styles.total, { color: theme.text }]}>{formatEuro(order.total_cents)}</Text>
           </View>
         </Card>
 
         {showCourierHint ? (
-          <Text style={[styles.hint, { color: theme.textSecondary }]}>
-            {order.courier_id ? 'Korrieri e ka marrë porosinë' : 'Pret korrierin'}
-          </Text>
-        ) : null}
-
-        {canRelease ? (
-          <Button
-            title="Liro nga korrieri"
-            variant="secondary"
-            loading={saving}
-            onPress={onRelease}
-          />
-        ) : null}
-
-        {actions.length > 0 ? (
-          <View style={styles.actions}>
-            {actions.map(action => (
-              <Button
-                key={`${action.type}-${action.status}`}
-                title={action.label}
-                variant={action.type === 'cancel' ? 'danger' : 'primary'}
-                loading={saving}
-                onPress={() => onAction(action.status, action.type === 'cancel')}
-              />
-            ))}
-          </View>
+          <Banner message={order.courier_id ? 'Korrieri e ka marrë porosinë' : 'Pret korrierin'} />
         ) : null}
       </ScrollView>
+
+      {canRelease || actions.length > 0 ? (
+        <View style={[styles.bottomBar, shadows.medium, { backgroundColor: theme.surface }]}>
+          {actions.map(action => (
+            <Button
+              key={`${action.type}-${action.status}`}
+              title={action.label}
+              variant={action.type === 'cancel' ? 'outlineDanger' : 'primary'}
+              loading={saving}
+              onPress={() => onAction(action.status, action.type === 'cancel')}
+            />
+          ))}
+          {canRelease ? (
+            <Button title="Liro nga korrieri" variant="secondary" loading={saving} onPress={onRelease} />
+          ) : null}
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { padding: spacing.md, paddingBottom: spacing.xl },
-  code: { fontSize: typography.size.small, fontWeight: typography.weight.bold, marginBottom: spacing.xxs },
-  statusBadge: { alignSelf: 'flex-start', marginBottom: spacing.sm },
-  meta: { fontSize: typography.size.small, marginTop: spacing.xxs, marginBottom: spacing.md },
-  sectionCard: { marginBottom: spacing.md, gap: spacing.sm },
-  section: { fontWeight: typography.weight.bold, fontSize: typography.size.body },
-  line: { fontSize: typography.size.small, marginTop: spacing.xxs },
-  phoneRow: {
-    flexDirection: 'row',
+  centered: { justifyContent: 'center' },
+  flex: { flex: 1 },
+  content: { padding: spacing.md, gap: spacing.md },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  meta: { flex: 1, fontSize: typography.size.small },
+  sectionCard: { gap: spacing.sm },
+  section: { fontWeight: typography.weight.extraBold, fontSize: typography.size.body },
+  line: { fontSize: typography.size.small },
+  client: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.round,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginTop: spacing.xxs,
+    justifyContent: 'center',
   },
-  phoneText: { flex: 1 },
-  phoneBtn: { minHeight: 40, paddingVertical: spacing.xs },
-  itemRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  itemMain: { flex: 1, paddingRight: spacing.sm },
+  callBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.round,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  itemRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
   itemName: { fontSize: typography.size.body },
-  itemNote: {
-    fontSize: typography.size.small,
-    marginTop: spacing.xxs,
-    fontStyle: 'italic',
-    fontWeight: typography.weight.medium,
+  itemNote: { fontSize: typography.size.small, fontWeight: typography.weight.bold, marginTop: spacing.xxs },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  totalStrong: { borderTopWidth: 1, paddingTop: spacing.sm },
+  total: { fontSize: typography.size.subtitle, fontWeight: typography.weight.extraBold },
+  bottomBar: {
+    padding: spacing.md,
+    gap: spacing.sm,
+    borderTopLeftRadius: radius.large,
+    borderTopRightRadius: radius.large,
   },
-  itemPrice: { fontWeight: typography.weight.bold },
-  totalRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs },
-  totalStrong: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  totalLabel: { fontWeight: typography.weight.bold, fontSize: typography.size.body },
-  hint: {
-    fontSize: typography.size.body,
-    fontWeight: typography.weight.bold,
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  actions: { gap: spacing.sm, marginTop: spacing.sm },
 });

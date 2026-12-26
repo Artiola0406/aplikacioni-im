@@ -4,8 +4,14 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
-import GjendjaGabim from '@/components/GjendjaGabim';
-import { Badge, Banner, Card, EmptyState, LoadingState, OfflineBanner } from '@/components/ui';
+import {
+  Badge,
+  Banner,
+  Card,
+  SegmentedControl,
+  Skeleton,
+  StateView,
+} from '@/components/ui';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { formatEuro } from '@/lib';
 import {
@@ -16,18 +22,18 @@ import {
   getStatusLabel,
 } from '@/lib/order-status';
 import { supabase } from '@/lib/supabase';
-import { spacing, typography, useTheme } from '@/theme';
+import { radius, spacing, typography, useTheme } from '@/theme';
 import type { OrderRow, OrderStatus } from '@/types';
 
 const POLL_MS = 20_000;
 
 type OrdersTab = 'pending' | 'active' | 'completed';
 
-const TAB_LABELS: Record<OrdersTab, string> = {
-  pending: 'Në pritje',
-  active: 'Aktive',
-  completed: 'Të përfunduara',
-};
+const TABS = [
+  { value: 'pending', label: 'Në pritje' },
+  { value: 'active', label: 'Aktive' },
+  { value: 'completed', label: 'Të përfunduara' },
+] as const;
 
 const ACTIVE_STATUSES: OrderStatus[] = ['preparing', 'ready_for_delivery', 'on_the_way'];
 const COMPLETED_STATUSES: OrderStatus[] = ['delivered', 'cancelled'];
@@ -64,7 +70,7 @@ export default function AdminOrdersScreen() {
   const requestIdRef = useRef(0);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const ishteOfflineRef = useRef(false);
-  const { isConnected } = useNetworkState();
+  const { isConnected, refresh: refreshNetwork } = useNetworkState();
 
   const stopPolling = useCallback(() => {
     if (pollTimerRef.current) {
@@ -167,45 +173,45 @@ export default function AdminOrdersScreen() {
     void loadOrders(false);
   }, [isConnected, loadOrders]);
 
+  const retry = () => {
+    void refreshNetwork();
+    void loadOrders(orders.length === 0);
+  };
+
   return (
     <View style={[styles.safe, { backgroundColor: theme.background }]}>
       <View style={styles.container}>
-        <View style={[styles.tabRow, { backgroundColor: theme.surfaceMuted }]}>
-          {(Object.keys(TAB_LABELS) as OrdersTab[]).map(key => {
-            const selected = tab === key;
-            return (
-              <Pressable
-                key={key}
-                onPress={() => setTab(key)}
-                style={[
-                  styles.tab,
-                  selected && { backgroundColor: theme.primary },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.tabText,
-                    { color: selected ? theme.onPrimary : theme.textSecondary },
-                  ]}
-                >
-                  {TAB_LABELS[key]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>Porositë</Text>
+        <SegmentedControl options={TABS} value={tab} onChange={setTab} />
 
         {loading && orders.length === 0 ? (
-          <LoadingState label="Po ngarkohen porositë..." />
+          <View style={styles.skeletons} accessibilityLabel="Po ngarkohen porositë…">
+            <Skeleton style={styles.skeleton} />
+            <Skeleton style={styles.skeleton} />
+            <Skeleton style={styles.skeleton} />
+          </View>
         ) : error && orders.length === 0 ? (
-          <>
-            <OfflineBanner />
-            <GjendjaGabim message={error} onRetry={() => void loadOrders(true)} />
-          </>
+          <View style={styles.center}>
+            <StateView
+              illustration={isConnected ? 'gabim' : 'offline'}
+              title={isConnected ? 'Porositë nuk u ngarkuan' : 'Nuk ka internet'}
+              description={error}
+              action={{ label: 'Provo përsëri', onPress: retry }}
+            />
+          </View>
         ) : (
           <>
-            <OfflineBanner />
-            {error && isConnected ? <Banner variant="error" message={error} /> : null}
+            {!isConnected ? (
+              <Banner
+                variant="warning"
+                title="Nuk ka internet"
+                message="Po shfaqen porositë e ngarkuara më parë."
+                actionLabel="Provo përsëri"
+                onAction={retry}
+              />
+            ) : error ? (
+              <Banner variant="error" message={error} actionLabel="Provo përsëri" onAction={retry} />
+            ) : null}
             <FlatList
               data={filteredOrders}
               keyExtractor={item => item.id}
@@ -213,16 +219,18 @@ export default function AdminOrdersScreen() {
               refreshing={refreshing}
               onRefresh={() => void loadOrders(false)}
               ListEmptyComponent={
-                <EmptyState
+                <StateView
                   icon="receipt-outline"
                   title={EMPTY_BY_TAB[tab].title}
                   description={EMPTY_BY_TAB[tab].description}
+                  action={{ label: 'Rifresko', onPress: () => void loadOrders(false) }}
                 />
               }
               renderItem={({ item }) => {
                 const fulfillmentType = item.fulfillment_type ?? 'delivery';
                 return (
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() =>
                       router.push({ pathname: '/(admin)/order/[id]', params: { id: item.id } })
                     }
@@ -230,7 +238,15 @@ export default function AdminOrdersScreen() {
                     <Card style={styles.orderCard}>
                       <View style={styles.row}>
                         <Text style={[styles.orderCode, { color: theme.text }]}>
-                          {formatOrderCode(item.id)}
+                          {formatOrderCode(item.id)} · {item.customer_name}
+                        </Text>
+                        <Text style={[styles.total, { color: theme.text }]}>
+                          {formatEuro(item.total_cents)}
+                        </Text>
+                      </View>
+                      <View style={styles.row}>
+                        <Text style={[styles.meta, { color: theme.textSecondary }]}>
+                          {getFulfillmentLabel(fulfillmentType)} · {formatOrderDate(item.created_at)}
                         </Text>
                         {tab !== 'pending' ? (
                           <Badge
@@ -239,15 +255,6 @@ export default function AdminOrdersScreen() {
                           />
                         ) : null}
                       </View>
-                      <Text style={[styles.meta, { color: theme.textSecondary }]}>
-                        {getFulfillmentLabel(fulfillmentType)} · {item.customer_name}
-                      </Text>
-                      <Text style={[styles.meta, { color: theme.textSecondary }]}>
-                        {formatOrderDate(item.created_at)}
-                      </Text>
-                      <Text style={[styles.total, { color: theme.text }]}>
-                        {formatEuro(item.total_cents)}
-                      </Text>
                     </Card>
                   </Pressable>
                 );
@@ -262,25 +269,15 @@ export default function AdminOrdersScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  container: { flex: 1, padding: spacing.md },
-  tabRow: {
-    flexDirection: 'row',
-    borderRadius: 12,
-    padding: spacing.xxs,
-    marginBottom: spacing.md,
-    gap: spacing.xxs,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: spacing.sm,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  tabText: { fontSize: typography.size.small, fontWeight: typography.weight.bold },
-  list: { paddingBottom: spacing.xl, gap: spacing.sm },
-  orderCard: { marginBottom: spacing.sm, gap: spacing.xxs },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  orderCode: { fontWeight: typography.weight.bold, fontSize: typography.size.body },
-  meta: { fontSize: typography.size.small },
-  total: { marginTop: spacing.xs, fontSize: typography.size.subtitle, fontWeight: typography.weight.bold },
+  container: { flex: 1, padding: spacing.md, gap: spacing.sm },
+  title: { fontSize: typography.size.title, fontWeight: typography.weight.extraBold },
+  center: { flex: 1, justifyContent: 'center' },
+  skeletons: { gap: spacing.sm },
+  skeleton: { height: 84, borderRadius: radius.large },
+  list: { flexGrow: 1, paddingBottom: spacing.xl, gap: spacing.sm },
+  orderCard: { gap: spacing.sm },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  orderCode: { flex: 1, fontWeight: typography.weight.extraBold, fontSize: typography.size.body },
+  meta: { flex: 1, fontSize: typography.size.small },
+  total: { fontSize: typography.size.body, fontWeight: typography.weight.extraBold },
 });

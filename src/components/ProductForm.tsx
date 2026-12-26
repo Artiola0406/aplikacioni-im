@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
@@ -271,6 +272,7 @@ export default function ProductForm({
             ? NEW_CATEGORY_OPTION
             : values.categorySelection}
         </Text>
+        <Ionicons name="chevron-down" size={20} color={theme.textSecondary} />
       </Pressable>
       {errors.categorySelection ? (
         <Text style={[styles.errorText, { color: theme.error }]}>{errors.categorySelection}</Text>
@@ -313,8 +315,9 @@ export default function ProductForm({
         <Switch
           value={values.isAvailable}
           onValueChange={isAvailable => setValues(v => ({ ...v, isAvailable }))}
-          trackColor={{ false: theme.surfaceMuted, true: theme.primarySurface }}
-          thumbColor={values.isAvailable ? theme.primary : theme.textSecondary}
+          trackColor={{ false: theme.border, true: theme.success }}
+          thumbColor={theme.onPrimary}
+          accessibilityLabel="I disponueshëm"
         />
       </View>
 
@@ -325,8 +328,9 @@ export default function ProductForm({
           onValueChange={isOffer =>
             setValues(v => ({ ...v, isOffer, offerPriceEuro: isOffer ? v.offerPriceEuro : '' }))
           }
-          trackColor={{ false: theme.surfaceMuted, true: theme.primarySurface }}
-          thumbColor={values.isOffer ? theme.primary : theme.textSecondary}
+          trackColor={{ false: theme.border, true: theme.success }}
+          thumbColor={theme.onPrimary}
+          accessibilityLabel="Ofertë"
         />
       </View>
 
@@ -398,8 +402,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
-    minHeight: 44,
-    justifyContent: 'center',
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   errorText: { fontSize: typography.size.caption, marginTop: spacing.xs },
   preview: { marginTop: spacing.sm },
