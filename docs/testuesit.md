@@ -96,7 +96,7 @@ Këto rezultate vlejnë vetëm për User 6. Sipas raportit, funksionuan:
 |---|---|---|---|
 | G1 | Disa butona kishin ngjyra që dukeshin si të çaktivizuar, edhe pse funksiononin | Rregulluar | nuk është shënuar |
 | G2 | Pasi shkruhej numri i telefonit në profil, nuk mund të ndryshohej më | Rregulluar | nuk është shënuar |
-| G3 | Adresa u plotësua dhe u shtyp konfirmo, por nuk u ruajt në profil | **E hapur** | — |
+| G3 | Adresa u plotësua dhe u shtyp konfirmo, por nuk u ruajt në profil | **Rregulluar në kod, e paverifikuar në telefon** | `fad3e30` |
 | G4 | Te «Hyrja» tastiera e mbulon fushën e fjalëkalimit (User 6) | **Rregulluar në kod, e paverifikuar në telefon** | `7452bdd` (PR #74) |
 
 Për rolin Korrier nuk u raportuan gabime.
@@ -121,7 +121,10 @@ Për rolin Korrier nuk u raportuan gabime.
 ### G3: Adresa nuk u ruajt në profil
 
 - **Përshkrimi:** testuesi e plotësoi adresën dhe shtypi «Konfirmo», por adresa nuk u ruajt në profil.
-- **Statusi:** e hapur.
+- **Statusi:** rregulluar në kod, e paverifikuar në telefon.
+- **Commit-i:** `fad3e30` (PR Refs #50).
+
+**Shkaku i vërtetuar (kod):** «Konfirmo» te harta vendos adresën vetëm për checkout-in (`vendosZgjedhjenCheckout`); ruajtja në databazë ndodh vetëm pas porosisë së suksesshme me kutinë «Ruaj si adresë të profilit» (`saved_address`, `saved_lat`, `saved_lng`). Fusha «Adresa e ruajtur» te Profili lexonte `default_address`, prandaj `saved_address` nuk shihej. **Rregullimi:** rresht vetëm për lexim «Adresa e dërgesës (nga harta)» te `profile.tsx`.
 
 **Hapat e riprodhimit** (të rindërtuar nga përshkrimi dhe nga kodi; hapat e saktë të testuesit nuk janë shënuar):
 
@@ -136,12 +139,7 @@ Për rolin Korrier nuk u raportuan gabime.
 
 **Sjellja e pritur:** adresa e konfirmuar ruhet dhe shihet te profili, ose aplikacioni e tregon qartë se si ruhet.
 
-**Shkaqet e mundshme (të paverifikuara në telefon).** Këto u gjetën duke lexuar kodin e tanishëm; asnjëra nuk është vërtetuar si shkak i këtij rasti:
-
-1. «Konfirmo» te harta e vendos adresën vetëm për porosinë aktuale dhe nuk e ruan në profil.
-2. «Ruaj si adresë të profilit» (te «Përfundo porosinë») e ruan adresën pas porosisë në fushat `saved_address`, `saved_lat` dhe `saved_lng`. Fusha «Adresa e ruajtur» te «Profili» lexon një fushë tjetër, `default_address`.
-3. Butoni «Ruaj ndryshimet» te «Profili» është i çaktivizuar kur emri ose numri i telefonit nuk janë të vlefshëm, edhe nëse ndryshohet vetëm adresa.
-4. Më 25 dhjetor, pas këtij testimi, u gjet dhe u rregullua në databazë një gabim që e bllokonte ruajtjen e profilit (migrimi 31). Nuk dihet nëse ky gabim ishte i pranishëm gjatë testimit.
+**Ritestimi në telefon (pas `fad3e30`):** nuk është bërë ende. Lista e provës: llogari pa adresë; porosi me kutinë e shënuar (adresa del menjëherë te «Adresa e dërgesës (nga harta)»); mbyll/hap aplikacionin; porosi pa kutinë (adresa e vjetër e hartës s’ndryshon); ruaj emrin te profili (adresa nga harta s’fshihet); modë e errët; adresë shumë e gjatë.
 
 ### G4: Tastiera e mbulon fushën e fjalëkalimit
 
@@ -175,7 +173,7 @@ Për rolin Korrier nuk u raportuan gabime.
 - **Gjithsej:** 4 gjetje dhe 1 sugjerim (S1).
 - **Të rregulluara:** 2 (G1, G2).
 - **Të rregulluara në kod, të paverifikuara në telefon:** 1 (G4).
-- **Të hapura:** 1 (G3).
+- **Të hapura:** 0 (G3 rregulluar në kod, pa verifikim në telefon).
 
 Rregullimet e G1 dhe G2 **nuk janë ritestuar nga përdoruesit**.
 
