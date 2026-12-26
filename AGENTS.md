@@ -64,7 +64,7 @@ A closed restaurant cannot receive orders
 Checkout keeps its idempotency_key
 Password reset uses an emailed code (OTP), no deep link; sign-up has no email confirmation
 8. Design and UI
-App name "Porosia"; primary #F2600C, error/accent #D92D20; logo assets/images/logo.png (AppLogo)
+App name "Porosia"; brand #F2600C (logo, icons, decoration), buttons and orange text primaryStrong #C2470A (dark: #FF8A45), error/accent #C6281C; logo assets/images/logo.png (AppLogo)
 Colors, spacing, radius and typography come from src/theme/. No hardcoded colors on screens; check light and dark
 Every data screen has loading, empty, error and offline states (reuse the components in src/components/ui)
 Respect safe areas and the keyboard (EkraniMeTastiere, EkraniListaMeTastiere)

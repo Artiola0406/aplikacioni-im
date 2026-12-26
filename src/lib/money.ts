@@ -7,3 +7,8 @@ export function formatEuro(cents: number): string {
 export function formatMoney(cents: number): string {
   return formatEuro(cents);
 }
+
+/** Dërgesa pa pagesë shkruhet "Falas", jo "0.00 €". */
+export function formatDeliveryFee(cents: number): string {
+  return cents === 0 ? 'Falas' : formatEuro(cents);
+}

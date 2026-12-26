@@ -7,7 +7,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import GjendjaGabim from '@/components/GjendjaGabim';
 import { Badge, Card, EmptyState, LoadingState } from '@/components/ui';
-import { formatMoney } from '@/config/restaurant';
+import { formatEuro } from '@/lib';
 import {
   formatOrderCode,
   formatOrderDate,
@@ -235,7 +235,7 @@ export default function AdminOrdersScreen() {
                       {formatOrderDate(item.created_at)}
                     </Text>
                     <Text style={[styles.total, { color: theme.text }]}>
-                      {formatMoney(item.total_cents)}
+                      {formatEuro(item.total_cents)}
                     </Text>
                   </Card>
                 </Pressable>

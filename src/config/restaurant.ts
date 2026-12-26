@@ -61,10 +61,6 @@ export const PRODUCT_CATEGORIES = [
 
 export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 
-export function formatMoney(cents: number): string {
-  return `€${(cents / 100).toFixed(2)}`;
-}
-
 export function eurosToCents(euros: number): number {
   return Math.round(euros * 100);
 }

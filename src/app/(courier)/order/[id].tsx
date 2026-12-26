@@ -17,7 +17,7 @@ import KartaLokacionitKlientit from '@/components/lokacioni/KartaLokacionitKlien
 import OrderStatusStepper from '@/components/OrderStatusStepper';
 import { Button, Card, LoadingState } from '@/components/ui';
 import { useSesioni } from '@/auth/sesioni';
-import { formatMoney } from '@/config/restaurant';
+import { formatEuro } from '@/lib';
 import {
   getCourierOrderDetail,
   POLL_MS,
@@ -325,14 +325,14 @@ export default function CourierOrderDetailScreen() {
                 ) : null}
               </View>
               <Text style={[styles.itemPrice, { color: theme.text }]}>
-                {formatMoney(item.line_total_cents)}
+                {formatEuro(item.line_total_cents)}
               </Text>
             </View>
           ))}
           <View style={[styles.totalRow, { borderTopColor: theme.border }]}>
             <Text style={[styles.totalLabel, { color: theme.text }]}>Totali i arkëtuar</Text>
             <Text style={[styles.totalLabel, { color: theme.text }]}>
-              {formatMoney(order.total_cents)}
+              {formatEuro(order.total_cents)}
             </Text>
           </View>
           <Text style={[styles.cashHint, { color: theme.textSecondary }]}>Para në dorë</Text>

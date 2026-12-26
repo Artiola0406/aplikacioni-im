@@ -354,7 +354,7 @@ export function OrderStatusToastProvider({ children }: { children: ReactNode }) 
                   ]}
                   accessibilityRole="button"
                 >
-                  <Text style={[styles.trackLinkText, { color: theme.primary }]}>
+                  <Text style={[styles.trackLinkText, { color: theme.primaryStrong }]}>
                     Gjurmo porosinë
                   </Text>
                 </Pressable>
@@ -381,6 +381,7 @@ const styles = StyleSheet.create({
     elevation: 9999,
   },
   toastWrap: {
+    position: 'absolute',
     left: spacing.md,
     right: spacing.md,
   },
@@ -402,8 +403,9 @@ const styles = StyleSheet.create({
     fontWeight: typography.weight.semibold,
   },
   trackLink: {
-    marginTop: spacing.sm,
-    paddingTop: spacing.xs,
+    marginTop: spacing.xs,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   trackLinkText: {
     fontSize: typography.size.body,

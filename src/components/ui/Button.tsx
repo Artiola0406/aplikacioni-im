@@ -5,7 +5,8 @@ import { radius, spacing, typography, useTheme } from '@/theme';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   title: string;
-  variant?: 'primary' | 'secondary' | 'danger' | 'outlineDanger';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'outlineDanger';
+  size?: 'md' | 'sm';
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
@@ -17,6 +18,7 @@ const PREKJA_E_DYFISHTE_MS = 500;
 export default function Button({
   title,
   variant = 'primary',
+  size = 'md',
   loading = false,
   disabled = false,
   style,
@@ -38,20 +40,27 @@ export default function Button({
   const isSolid = variant === 'primary' || variant === 'danger';
   const backgroundColor =
     variant === 'primary'
-      ? theme.primary
+      ? theme.primaryStrong
       : variant === 'danger'
         ? theme.accent
         : variant === 'outlineDanger'
           ? theme.surface
-          : theme.surfaceMuted;
+          : variant === 'ghost'
+            ? 'transparent'
+            : theme.primarySurface;
   const color =
-    variant === 'secondary'
-      ? theme.primary
-      : variant === 'outlineDanger'
-        ? theme.accent
-        : theme.onPrimary;
-  const borderWidth = variant === 'outlineDanger' ? StyleSheet.hairlineWidth * 2 : 0;
-  const borderColor = variant === 'outlineDanger' ? theme.accent : 'transparent';
+    variant === 'primary'
+      ? theme.onPrimaryStrong
+      : variant === 'danger'
+        ? theme.onPrimary
+        : variant === 'secondary'
+          ? theme.primaryStrong
+          : variant === 'ghost'
+            ? theme.text
+            : theme.error;
+  const borderWidth = variant === 'outlineDanger' || variant === 'ghost' ? 1 : 0;
+  const borderColor =
+    variant === 'outlineDanger' ? theme.error : variant === 'ghost' ? theme.border : 'transparent';
 
   const resolveOpacity = (pressed: boolean) => {
     if (disabled && !loading) return isSolid ? 0.45 : 0.55;
@@ -68,6 +77,7 @@ export default function Button({
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.button,
+        size === 'sm' ? styles.small : null,
         {
           backgroundColor,
           borderWidth,
@@ -89,7 +99,7 @@ export default function Button({
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 48,
+    minHeight: 54,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.medium,
@@ -98,7 +108,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
   },
+  small: { minHeight: 44 },
   label: {
+    textAlign: 'center',
+    flexShrink: 1,
     fontSize: typography.size.body,
     fontWeight: typography.weight.bold,
   },

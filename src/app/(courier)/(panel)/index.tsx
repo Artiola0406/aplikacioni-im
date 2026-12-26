@@ -19,7 +19,7 @@ import {
   ErrorState,
   LoadingState,
 } from '@/components/ui';
-import { formatMoney } from '@/config/restaurant';
+import { formatEuro } from '@/lib';
 import { useProfile } from '@/hooks/use-profile';
 import { formatOrderCode, formatOrderDate, getStatusLabel } from '@/lib/order-status';
 import {
@@ -249,7 +249,7 @@ export default function CourierPanelScreen() {
                 {formatOrderCode(item.id)}
               </Text>
               <Text style={[styles.total, { color: theme.primary }]}>
-                {formatMoney(item.total_cents)}
+                {formatEuro(item.total_cents)}
               </Text>
               <Text style={[styles.date, { color: theme.textSecondary }]}>
                 {formatOrderDate(item.created_at)}
@@ -302,7 +302,7 @@ export default function CourierPanelScreen() {
                 {formatOrderDate(item.created_at)}
               </Text>
               <Text style={[styles.total, { color: theme.text }]}>
-                {formatMoney(item.total_cents)}
+                {formatEuro(item.total_cents)}
               </Text>
             </Card>
           </Pressable>

@@ -4,7 +4,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 
 import GjendjaGabim from '@/components/GjendjaGabim';
 import { Badge, Button, Card, EmptyState } from '@/components/ui';
-import { formatMoney } from '@/config/restaurant';
+import { formatEuro } from '@/lib';
 import { useAuth } from '@/context/auth-context';
 import {
   formatOrderCode,
@@ -156,7 +156,7 @@ export default function MyOrdersScreen() {
                     {getFulfillmentLabel(item.fulfillment_type)}
                   </Text>
                   <Text style={[styles.total, { color: theme.text }]}>
-                    {formatMoney(item.total_cents)}
+                    {formatEuro(item.total_cents)}
                   </Text>
                   {mundTeGjurmojePorosine(item) ? (
                     <Button
