@@ -1,14 +1,21 @@
+import { router, type Href } from 'expo-router';
 import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import KosovaMap from '@/components/harta/KosovaMap';
-import { Card } from '@/components/ui';
+import { Badge, Banner, Button, ListRow, ProgressSteps } from '@/components/ui';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { useKlientiGjurmimKorrieri } from '@/hooks/useKlientiGjurmimKorrieri';
+import { formatEuro } from '@/lib';
 import { llogaritEtaTekstin } from '@/lib/lokacioni/eta-korrieri';
 import { getDeliveryCoords } from '@/lib/lokacioni/porosi-lokacioni';
-import { getStatusLabel } from '@/lib/order-status';
-import { spacing, typography, useTheme } from '@/theme';
+import {
+  formatOrderCode,
+  getStatusBadgeTone,
+  getStatusLabel,
+  getStatusSteps,
+} from '@/lib/order-status';
+import { radius, shadows, spacing, typography, useTheme } from '@/theme';
 import type { OrderRow } from '@/types';
 
 type Props = {
@@ -32,8 +39,6 @@ function GjurmimPerPorosi({ order }: Props) {
     deliveryLng: order.delivery_lng,
   });
 
-  const statusLabel = getStatusLabel(tracking.orderStatus, order.fulfillment_type);
-
   const etaText = useMemo(() => {
     if (tracking.trackingEnded || !tracking.courierPin || !clientPin) {
       return null;
@@ -46,39 +51,15 @@ function GjurmimPerPorosi({ order }: Props) {
     );
   }, [tracking.courierPin, tracking.trackingEnded, clientPin]);
 
-  const subtitle = tracking.trackingEnded
-    ? tracking.endMessage
-    : tracking.waitingCourier
-      ? 'Korrieri po niset…'
-      : etaText;
-
   const showCourierOnMap =
     tracking.orderStatus === 'on_the_way' && !tracking.trackingEnded && tracking.courierPin;
+  const steps = getStatusSteps(order.fulfillment_type);
+  const openDetails = () => router.push(`/(tabs)/orders/${order.id}` as Href);
 
   return (
     <View style={styles.wrap}>
-      <Card style={styles.headerCard}>
-        <Text style={[styles.statusTitle, { color: theme.text }]}>{statusLabel}</Text>
-        {subtitle ? (
-          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{subtitle}</Text>
-        ) : null}
-        {!isOnline ? (
-          <Text style={[styles.offline, { color: theme.accent }]}>
-            Pa lidhje interneti. Pozicioni përditësohet kur kthehet lidhja.
-          </Text>
-        ) : null}
-      </Card>
-
-      {tracking.trackingEnded ? (
-        <Card style={styles.endCard}>
-          <Text style={[styles.endTitle, { color: theme.text }]}>
-            {tracking.endMessage ?? 'Gjurmimi u mbyll'}
-          </Text>
-        </Card>
-      ) : null}
-
       {clientPin ? (
-        <View style={[styles.mapWrap, { borderColor: theme.border }]}>
+        <View style={styles.mapWrap}>
           <KosovaMap
             readOnly
             clientPin={clientPin}
@@ -90,11 +71,57 @@ function GjurmimPerPorosi({ order }: Props) {
         </View>
       ) : null}
 
-      {order.delivery_address?.trim() ? (
-        <Text style={[styles.address, { color: theme.textSecondary }]}>
-          {order.delivery_address.trim()}
-        </Text>
-      ) : null}
+      <View style={[styles.sheet, shadows.medium, { backgroundColor: theme.surface }]}>
+        <ScrollView contentContainerStyle={styles.sheetContent}>
+          {!isOnline ? (
+            <Banner variant="warning" message="Pa lidhje interneti. Pozicioni përditësohet kur kthehet lidhja." />
+          ) : null}
+
+          <View style={styles.head}>
+            <View style={styles.headText}>
+              {tracking.trackingEnded ? (
+                <Text style={[styles.big, { color: theme.text }]}>
+                  {tracking.endMessage ?? 'Gjurmimi u mbyll'}
+                </Text>
+              ) : tracking.waitingCourier ? (
+                <Text style={[styles.big, { color: theme.text }]}>Korrieri po niset…</Text>
+              ) : etaText ? (
+                <>
+                  <Text style={[styles.caption, { color: theme.textSecondary }]}>Koha e parashikuar</Text>
+                  <Text style={[styles.big, { color: theme.text }]}>{etaText}</Text>
+                </>
+              ) : null}
+            </View>
+            <Badge
+              label={getStatusLabel(tracking.orderStatus, order.fulfillment_type)}
+              tone={getStatusBadgeTone(tracking.orderStatus)}
+            />
+          </View>
+
+          {tracking.orderStatus === 'cancelled' ? null : (
+            <ProgressSteps
+              steps={steps.map(step => getStatusLabel(step, order.fulfillment_type))}
+              currentIndex={Math.max(0, steps.indexOf(tracking.orderStatus))}
+              showLabels
+            />
+          )}
+
+          <View>
+            {order.delivery_address?.trim() ? (
+              <ListRow icon="location-outline" title="Adresa e dërgesës" subtitle={order.delivery_address.trim()} />
+            ) : null}
+            <ListRow
+              divider
+              icon="cash-outline"
+              title={`${formatEuro(order.total_cents)} me para në dorë`}
+              subtitle={`Porosia ${formatOrderCode(order.id)} · shiko detajet`}
+              onPress={openDetails}
+            />
+          </View>
+
+          {tracking.trackingEnded ? <Button title="Shiko porosinë" onPress={openDetails} /> : null}
+        </ScrollView>
+      </View>
     </View>
   );
 }
@@ -104,37 +131,17 @@ export default function EkranGjurmimitKlientit({ order }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, gap: spacing.sm },
-  headerCard: { gap: spacing.xs },
-  statusTitle: {
-    fontSize: typography.size.subtitle,
-    fontWeight: typography.weight.bold,
+  wrap: { flex: 1, justifyContent: 'flex-end' },
+  mapWrap: { flex: 1, minHeight: 200 },
+  map: { flex: 1 },
+  sheet: {
+    maxHeight: '60%',
+    borderTopLeftRadius: radius.extraLarge,
+    borderTopRightRadius: radius.extraLarge,
   },
-  subtitle: {
-    fontSize: typography.size.body,
-    fontWeight: typography.weight.semibold,
-  },
-  offline: {
-    fontSize: typography.size.small,
-    marginTop: spacing.xxs,
-  },
-  endCard: { paddingVertical: spacing.md },
-  endTitle: {
-    fontSize: typography.size.body,
-    fontWeight: typography.weight.bold,
-    textAlign: 'center',
-  },
-  mapWrap: {
-    flex: 1,
-    minHeight: 280,
-    borderRadius: 8,
-    overflow: 'hidden',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  map: { flex: 1, minHeight: 280 },
-  address: {
-    fontSize: typography.size.small,
-    paddingHorizontal: spacing.xxs,
-    paddingBottom: spacing.sm,
-  },
+  sheetContent: { padding: spacing.md, gap: spacing.md },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  headText: { flex: 1 },
+  caption: { fontSize: typography.size.small },
+  big: { fontSize: typography.size.title, fontWeight: typography.weight.extraBold },
 });
