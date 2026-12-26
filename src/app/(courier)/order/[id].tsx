@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Linking,
@@ -15,8 +15,9 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import GjendjaGabim from '@/components/GjendjaGabim';
 import KartaLokacionitKlientit from '@/components/lokacioni/KartaLokacionitKlientit';
 import OrderStatusStepper from '@/components/OrderStatusStepper';
-import { Button, Card, LoadingState } from '@/components/ui';
+import { Banner, Button, Card, LoadingState, OfflineBanner } from '@/components/ui';
 import { useSesioni } from '@/auth/sesioni';
+import { useNetworkState } from '@/hooks/use-network-state';
 import { formatEuro } from '@/lib';
 import {
   getCourierOrderDetail,
@@ -50,7 +51,8 @@ export default function CourierOrderDetailScreen() {
   const focusedRef = useRef(false);
   const requestIdRef = useRef(0);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const realtimeSubscribedRef = useRef(false);
+  const ishteOfflineRef = useRef(false);
+  const { isConnected } = useNetworkState();
 
   const isAssignedToMe = Boolean(order && order.courier_id === user?.id);
   const courierTracking = useCourierTracking(order?.id, order?.status ?? ('pending' as OrderStatus), {
@@ -77,6 +79,12 @@ export default function CourierOrderDetailScreen() {
 
       if (!result.ok) {
         setError(result.error);
+        if (result.notFound) {
+          setOrder(null);
+          setItems([]);
+        }
+      } else if (result.order.id !== id) {
+        setError('Porosia nuk u gjet.');
         setOrder(null);
         setItems([]);
       } else {
@@ -89,20 +97,29 @@ export default function CourierOrderDetailScreen() {
     [id]
   );
 
+  useEffect(() => {
+    if (!isConnected) {
+      ishteOfflineRef.current = true;
+      return;
+    }
+    if (!ishteOfflineRef.current) return;
+    ishteOfflineRef.current = false;
+    void loadOrder(false);
+  }, [isConnected, loadOrder]);
+
   const startPolling = useCallback(() => {
-    stopPolling();
+    if (pollTimerRef.current) return;
     if (!focusedRef.current || !id) return;
     pollTimerRef.current = setInterval(() => {
       if (!focusedRef.current) return;
       void loadOrder(false);
     }, POLL_MS);
-  }, [id, loadOrder, stopPolling]);
+  }, [id, loadOrder]);
 
   useFocusEffect(
     useCallback(() => {
       if (!id) return;
       focusedRef.current = true;
-      realtimeSubscribedRef.current = false;
       void loadOrder(true);
 
       const channel: RealtimeChannel = supabase
@@ -121,10 +138,7 @@ export default function CourierOrderDetailScreen() {
         )
         .subscribe(status => {
           if (!focusedRef.current) return;
-          realtimeSubscribedRef.current = status === 'SUBSCRIBED';
-          if (status === 'SUBSCRIBED') {
-            stopPolling();
-          } else if (
+          if (
             status === 'CHANNEL_ERROR' ||
             status === 'TIMED_OUT' ||
             status === 'CLOSED'
@@ -138,7 +152,6 @@ export default function CourierOrderDetailScreen() {
       return () => {
         focusedRef.current = false;
         requestIdRef.current += 1;
-        realtimeSubscribedRef.current = false;
         stopPolling();
         void supabase.removeChannel(channel);
         setLoading(true);
@@ -194,7 +207,7 @@ export default function CourierOrderDetailScreen() {
     );
   }
 
-  if (loading) {
+  if (loading && !order) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
         <LoadingState label="Po ngarkohet porosia…" />
@@ -202,9 +215,10 @@ export default function CourierOrderDetailScreen() {
     );
   }
 
-  if (error || !order) {
+  if (!order) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+        <OfflineBanner />
         <GjendjaGabim
           message={error ?? 'Porosia nuk u gjet.'}
           onRetry={() => void loadOrder(true)}
@@ -222,6 +236,8 @@ export default function CourierOrderDetailScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
+        <OfflineBanner />
+        {error && isConnected ? <Banner variant="error" message={error} /> : null}
         <Text style={[styles.code, { color: theme.text }]}>{formatOrderCode(order.id)}</Text>
         <Text style={[styles.statusTitle, { color: theme.text }]}>
           {getStatusLabel(status, 'delivery')}

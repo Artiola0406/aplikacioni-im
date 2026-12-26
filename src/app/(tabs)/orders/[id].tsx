@@ -6,7 +6,8 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import GjendjaGabim from '@/components/GjendjaGabim';
 import OrderStatusStepper from '@/components/OrderStatusStepper';
-import { Button, Card, LoadingState } from '@/components/ui';
+import { Banner, Button, Card, LoadingState, OfflineBanner } from '@/components/ui';
+import { useNetworkState } from '@/hooks/use-network-state';
 import { formatDeliveryFee, formatEuro } from '@/lib';
 import {
   formatOrderCode,
@@ -38,6 +39,8 @@ export default function CustomerOrderDetailScreen() {
   const [cancelling, setCancelling] = useState(false);
   const mountedRef = useRef(true);
   const requestGenRef = useRef(0);
+  const ishteOfflineRef = useRef(false);
+  const { isConnected } = useNetworkState();
 
   const loadOrder = useCallback(async () => {
     if (!id) return;
@@ -48,6 +51,15 @@ export default function CustomerOrderDetailScreen() {
 
     if (!result.ok) {
       setError(result.error);
+      if (result.notFound) {
+        setOrder(null);
+        setItems([]);
+      }
+      return;
+    }
+
+    if (result.order.id !== id) {
+      setError('Porosia nuk u gjet.');
       setOrder(null);
       setItems([]);
       return;
@@ -57,6 +69,16 @@ export default function CustomerOrderDetailScreen() {
     setOrder(result.order);
     setItems(result.items);
   }, [id]);
+
+  useEffect(() => {
+    if (!isConnected) {
+      ishteOfflineRef.current = true;
+      return;
+    }
+    if (!ishteOfflineRef.current) return;
+    ishteOfflineRef.current = false;
+    void loadOrder();
+  }, [isConnected, loadOrder]);
 
   useFocusEffect(
     useCallback(() => {
@@ -143,7 +165,7 @@ export default function CustomerOrderDetailScreen() {
     );
   }
 
-  if (loading) {
+  if (loading && !order) {
     return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <LoadingState label="Po ngarkohet porosia..." />
@@ -151,9 +173,10 @@ export default function CustomerOrderDetailScreen() {
     );
   }
 
-  if (error || !order) {
+  if (!order) {
     return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+        <OfflineBanner />
         <GjendjaGabim message={error ?? 'Porosia nuk u gjet.'} onRetry={() => void loadOrder()} />
       </SafeAreaView>
     );
@@ -171,6 +194,8 @@ export default function CustomerOrderDetailScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
+        <OfflineBanner />
+        {error && isConnected ? <Banner variant="error" message={error} /> : null}
         <Text style={[styles.code, { color: theme.text }]}>{formatOrderCode(order.id)}</Text>
         <Text style={[styles.statusTitle, { color: theme.text }]}>
           {getStatusLabel(order.status, fulfillmentType)}

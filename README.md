@@ -27,6 +27,8 @@ Qëllimi është të eliminojë nevojën për porosi përmes telefonit apo mesaz
 
 Aplikacioni përfshin tri role kryesore: klientin, administratorin e restorantit dhe korrierin.
 
+**Gjendja e publikimit:** aplikacioni është në zhvillim aktiv. APK-ja beta shkarkohet nga GitHub Releases (më poshtë). **Google Play** ende **nuk** është publikuar (listing dhe testim në dyqan janë në progres).
+
 ## 🚀 Veçoritë kryesore
 
 ### 👤 Klienti
@@ -41,8 +43,8 @@ Aplikacioni përfshin tri role kryesore: klientin, administratorin e restorantit
 
 ### 🛠️ Administratori
 - Menaxhimi i porosive dhe statuseve.
-- Shtimi, ndryshimi dhe fshirja e produkteve.
-- Menaxhimi i kategorive dhe ofertave.
+- Shtimi, ndryshimi dhe fshirja e produkteve (kategori, oferta, foto).
+- Filtrimi i produkteve sipas kategorisë.
 - Hapja dhe mbyllja e restorantit.
 - Menaxhimi i llogarive të korrierëve.
 
@@ -50,7 +52,8 @@ Aplikacioni përfshin tri role kryesore: klientin, administratorin e restorantit
 - Shikimi i porosive të gatshme për dërgesë.
 - Pranimi i porosive për transport.
 - Përditësimi i statusit të dërgesës.
-- Dërgimi i lokacionit GPS gjatë transportit.
+- Gjatë statusit «Në rrugë», me leje lokacioni në përplan, aplikacioni dërgon pozicionin me `expo-location` (`watchPositionAsync`) ndërsa ekrani është aktiv (pa GPS në sfond).
+- Në modalitetin e zhvillimit (`__DEV__`) mund të përdoret simulimi i lëvizjes për prova, në vend të GPS.
 
 ---
 
@@ -106,11 +109,49 @@ Siguria mbështetet në autentifikim, role të përdoruesve, politika RLS dhe fu
 
 ---
 
+## ✅ Kontrolli i cilësisë
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+```
+
+CI (GitHub Actions, `.github/workflows/ci.yml`) ekzekuton të njëjtat hapa në çdo push dhe pull request drejt `master`.
+
+---
+
+## 📁 Struktura e projektit
+
+| Dosja / zona | Përmbajtja |
+|---|---|
+| `src/app/` | Ekranet dhe rutat (Expo Router): klient, admin, korrier, auth, checkout |
+| `src/components/`, `src/hooks/`, `src/context/`, `src/auth/` | UI, hooks, kontekste, hyrja |
+| `src/lib/` | Logjika e domenit dhe thirrjet Supabase |
+| `src/config/`, `src/theme/`, `src/types/` | Konfigurim, tema, tipet |
+| `supabase/` | Migrime SQL, seed, Edge Functions |
+| `assets/` | Imazhe dhe materiale |
+| `docs/` | Dokumentacion (plan, privatësia, udhëzues testimi) |
+
+Import alias: `@/*` → `src/*`.
+
+---
+
+## 📋 Detyrat e përfunduara (sipas `docs/PLANI.md`)
+
+Kodet më poshtë kanë kutinë **[x] E kryer** në plan (pjesa 4 dhe 5). Përshkrimi, përgjegjësia dhe PR: vetëm në `docs/PLANI.md`.
+
+**A1, A2, A3, A4, A5, A6, A7, A10, A11, A16, E1, E2, E4, E5, E8**
+
+Detyra të tjera (p.sh. E3, E6, E7, A8, A9) janë ende të hapura në plan.
+
+---
+
 ## 📲 Shkarko aplikacionin (Android)
 
 - **APK:** [Porosia v1.0.0-beta.1](https://github.com/Artiola0406/aplikacioni-im/releases/download/v1.0.0-beta.1/porosia-v1.0.0-beta.1.apk)
 - **Politika e privatësisë:** [hape në shfletues](https://artiola0406.github.io/aplikacioni-im/privatesia.html)
-- **Provat në telefon:** [docs/testuesit.md](docs/testuesit.md)
+- **Udhëzuesi dhe ditar i testimit:** [docs/testuesit.md](docs/testuesit.md) · [docs/udhezuesi-i-testuesve.md](docs/udhezuesi-i-testuesve.md)
 
 Hape linkun e APK-së në një telefon Android dhe lejo instalimin nga burime të panjohura.
 

@@ -450,6 +450,17 @@ function ProfileEditCard({
         placeholder="044123456"
       />
 
+      <ProfileInfoRow
+        label="Adresa e dërgesës (nga harta)"
+        value={
+          profile.saved_address?.trim()
+            ? profile.saved_address.trim()
+            : 'Ruhet kur porosit me «Ruaj si adresë të profilit».'
+        }
+        muted={!profile.saved_address?.trim()}
+        multiline
+      />
+
       <Input
         label="Adresa e ruajtur"
         value={draft.defaultAddress}
@@ -471,12 +482,28 @@ function ProfileEditCard({
   );
 }
 
-function ProfileInfoRow({ label, value }: { label: string; value: string }) {
+type ProfileInfoRowProps = {
+  label: string;
+  value: string;
+  muted?: boolean;
+  multiline?: boolean;
+};
+
+function ProfileInfoRow({ label, value, muted = false, multiline = false }: ProfileInfoRowProps) {
   const theme = useTheme();
   return (
     <View style={styles.infoRow}>
       <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>{label}</Text>
-      <Text style={[styles.infoValue, { color: theme.text }]}>{value}</Text>
+      <Text
+        style={[
+          styles.infoValue,
+          multiline ? styles.infoValueMultiline : null,
+          { color: muted ? theme.textSecondary : theme.text },
+        ]}
+        numberOfLines={multiline ? 5 : undefined}
+      >
+        {value}
+      </Text>
     </View>
   );
 }
@@ -709,6 +736,11 @@ const styles = StyleSheet.create({
   infoRow: { gap: spacing.xxs },
   infoLabel: { fontSize: typography.size.small, fontWeight: typography.weight.semibold },
   infoValue: { fontSize: typography.size.body, fontWeight: typography.weight.bold },
+  infoValueMultiline: {
+    flexShrink: 1,
+    fontWeight: typography.weight.semibold,
+    lineHeight: 22,
+  },
   action: { borderRadius: radius.large, padding: spacing.md, marginBottom: spacing.sm },
   actionText: { fontSize: typography.size.body, fontWeight: '700' },
   link: { fontWeight: '700', marginBottom: spacing.lg },
