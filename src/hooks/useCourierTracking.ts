@@ -4,7 +4,7 @@ import {
 } from 'expo-keep-awake';
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 
 import { useSesioni } from '@/auth/sesioni';
 import {
@@ -361,6 +361,26 @@ export function useCourierTracking(
       clearWatcher();
     };
   }, [shouldTrack, simulationActive, showPermissionExplainer, clearWatcher]);
+
+  /** Korrieri mund ta japë lejen te Cilësimet; kur kthehet, gjurmimi nis pa e pyetur sërish. */
+  useEffect(() => {
+    if (!shouldTrack || !permissionBlocked || simulationActive) return;
+
+    const subscription = AppState.addEventListener('change', async appState => {
+      if (appState !== 'active') return;
+      const servicesEnabled = await Location.hasServicesEnabledAsync();
+      const { status: permStatus } = await Location.getForegroundPermissionsAsync();
+      if (!servicesEnabled || permStatus !== Location.PermissionStatus.GRANTED) return;
+      if (!mountedRef.current || stoppedRef.current) return;
+
+      setPermissionBlocked(false);
+      setPermissionMessage(null);
+      setCanOpenSettings(false);
+      await startGpsWatch();
+    });
+
+    return () => subscription.remove();
+  }, [shouldTrack, permissionBlocked, simulationActive, startGpsWatch]);
 
   const state: CourierTrackingState = {
     trackingActive: shouldTrack && trackingActive,
