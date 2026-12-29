@@ -9,6 +9,11 @@ import type { CartItem, FulfillmentType, OrderItemRow, OrderRow, OrderStatus } f
 /** Të njëjtët kufij i zbaton serveri (`porosite_kufijte.sql`). */
 export const MAX_CUSTOMER_NAME_LENGTH = 100;
 export const MAX_INSTRUCTIONS_LENGTH = 300;
+export const ORDERS_PAGE_SIZE = 30;
+
+export type OrdersPageResult =
+  | { ok: true; orders: OrderRow[]; hasMore: boolean }
+  | { ok: false; error: string };
 
 export type CreateOrderInput = {
   customer: string;
@@ -229,17 +234,51 @@ export async function adminReleaseOrder(id: string): Promise<OrderActionResult> 
 }
 
 /** Filtri duhet edhe me RLS: admini ka të drejtë t'i lexojë të gjitha porositë. */
-export async function getMyOrders(userId: string): Promise<OrdersResult> {
+export async function getMyOrders(
+  userId: string,
+  limit: number = ORDERS_PAGE_SIZE
+): Promise<OrdersPageResult> {
+  // Një rresht më shumë tregon nëse ka edhe porosi të tjera.
   const { data, error } = await supabase
     .from('orders')
     .select('*')
     .eq('user_id', userId)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .limit(limit + 1);
   if (error) {
     regjistroGabiminSupabaseDev('getMyOrders', error);
     return { ok: false, error: formatoGabiminSupabase(error) };
   }
-  return { ok: true, orders: (data ?? []) as OrderRow[] };
+  const rows = (data ?? []) as OrderRow[];
+  return { ok: true, orders: rows.slice(0, limit), hasMore: rows.length > limit };
+}
+
+/** Porositë për panelin e adminit: të hapurat të gjitha, të përfunduarat deri në `completedLimit`. */
+export async function getAdminOrders(completedLimit: number): Promise<OrdersPageResult> {
+  const [open, completed] = await Promise.all([
+    supabase
+      .from('orders')
+      .select('*')
+      .in('status', ['pending', 'preparing', 'ready_for_delivery', 'on_the_way'])
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('orders')
+      .select('*')
+      .in('status', ['delivered', 'cancelled'])
+      .order('created_at', { ascending: false })
+      .limit(completedLimit + 1),
+  ]);
+  const error = open.error ?? completed.error;
+  if (error) {
+    regjistroGabiminSupabaseDev('getAdminOrders', error);
+    return { ok: false, error: formatoGabiminSupabase(error) };
+  }
+  const done = (completed.data ?? []) as OrderRow[];
+  return {
+    ok: true,
+    orders: [...((open.data ?? []) as OrderRow[]), ...done.slice(0, completedLimit)],
+    hasMore: done.length > completedLimit,
+  };
 }
 
 /** Porositë «Në pritje» për panelin e adminit, më e vjetra e para; `total` i numëron të gjitha. */

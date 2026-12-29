@@ -46,7 +46,9 @@ export default function RegisterScreen() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       nextErrors.email = 'Shkruaj një adresë emaili të vlefshme.';
     }
-    if (phone.length > 0 && !validoNumrinEKosovesNgaTekst(phone)) {
+    if (phone.trim().length === 0) {
+      nextErrors.phone = 'Shkruaj numrin e telefonit.';
+    } else if (!validoNumrinEKosovesNgaTekst(phone)) {
       nextErrors.phone = MESAZH_TELEFON_I_PAVLEFSHEM;
     }
     if (password.length < 6) {
@@ -105,7 +107,7 @@ export default function RegisterScreen() {
         error={fieldErrors.email}
       />
       <PhoneInput
-        label="Telefoni (opsional)"
+        label="Telefoni"
         icon="call-outline"
         value={phone}
         onChangeText={value => {

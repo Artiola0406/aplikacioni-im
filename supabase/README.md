@@ -57,6 +57,7 @@ Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifik
 29. `privatesia_korrieri_dhe_fshirja.sql` — korrieri lexon porosinë vetëm gjatë dërgesës dhe 24 orë pas; kufizime për `delete_my_account`.
 30. `gjurmimi_lejet_e_korrierit.sql` — rikthen lejet dhe politikat e `courier_locations`.
 31. `profilet_politika_e_perditesimit.sql` — heq politikën rekursive që bllokonte ruajtjen e profilit.
+32. `njoftimet_kufiri.sql` — çdo përdorues mban më së shumti 50 njoftime. **Ende pa u ekzekutuar në projektin live.**
 
 ### Pas migrimit 24 (`porosite_pa_shkrim_direkt.sql`)
 
@@ -120,6 +121,7 @@ Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifik
 | 29 | `migrations/privatesia_korrieri_dhe_fshirja.sql` | Afati 24-orësh i korrierit; fshirja e llogarisë refuzohet me porosi të hapur ose për adminin e fundit | — |
 | 30 | `migrations/gjurmimi_lejet_e_korrierit.sql` | Lejet, politikat, triggeri dhe Realtime për pozicionin e korrierit | — |
 | 31 | `migrations/profilet_politika_e_perditesimit.sql` | Ruajtja e profilit pa rekursion; roli mbrohet nga lejet e kolonave | — |
+| 32 | `migrations/njoftimet_kufiri.sql` | Trigger: më së shumti 50 njoftime për përdorues (**ende pa u ekzekutuar**) | — |
 
 Repo-ja **nuk** mbajnë gjendje se cili skedar është ekzekutuar në cloud — kontrollo në Dashboard përpara riekzekutimit.
 

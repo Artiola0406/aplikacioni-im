@@ -4,16 +4,17 @@
     "slug": "aplikacioni-im",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/logo.png",
+    "icon": "./assets/images/ikona.png",
     "scheme": "aplikacioniim",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/images/logo.png"
+      "icon": "./assets/images/ikona.png"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFF3E3",
-        "foregroundImage": "./assets/images/logo.png"
+        "backgroundColor": "#F2600C",
+        "foregroundImage": "./assets/images/ikona-android.png",
+        "monochromeImage": "./assets/images/ikona-android.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.artiola.porosia",
@@ -30,7 +31,11 @@
         {
           "backgroundColor": "#FFF3E3",
           "image": "./assets/images/logo.png",
-          "imageWidth": 220
+          "imageWidth": 220,
+          "dark": {
+            "backgroundColor": "#15110E",
+            "image": "./assets/images/logo-dark.png"
+          }
         }
       ],
       "expo-font",

@@ -38,7 +38,7 @@ export default function EkraniHyrjes({ title, subtitle, showLogo = false, childr
         </Pressable>
 
         <View style={styles.hero}>
-          {showLogo ? <AppLogo size={80} /> : null}
+          {showLogo ? <AppLogo size={80} style={styles.logo} /> : null}
           <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{title}</Text>
           {subtitle ? <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{subtitle}</Text> : null}
         </View>
@@ -61,6 +61,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   hero: { gap: spacing.sm, marginVertical: spacing.sm },
+  logo: { alignSelf: 'center' },
   title: { fontSize: typography.size.title, fontWeight: typography.weight.extraBold },
   subtitle: { fontSize: typography.size.body },
 });
