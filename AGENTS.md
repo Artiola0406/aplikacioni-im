@@ -59,7 +59,7 @@ Money is handled in cents; prices and totals are always recomputed by create_ord
 Offers: is_offer + offer_price_cents
 Quantity 1–20 per line; item note max 200 characters
 Phone: Kosovo only, 9 digits, prefix 043/044/045/048/049 (src/lib/telefoni-kosoves.ts)
-Delivery requires map coordinates inside Kosovo
+Delivery requires a map point inside Kosovo or a written address (at least 5 characters)
 A closed restaurant cannot receive orders
 Checkout keeps its idempotency_key
 Password reset uses an emailed code (OTP), no deep link; sign-up has no email confirmation
