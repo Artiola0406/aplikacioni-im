@@ -25,6 +25,7 @@ import { useKerkohetHyrja } from '@/hooks/useKerkohetHyrja';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { effectivePriceCents, formatEuro } from '@/lib';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
+import { CELESI_MENUSE, lexoLokalisht } from '@/lib/ruajtja-lokale';
 import { supabase } from '@/lib/supabase';
 import { MESAZH_PA_INTERNET } from '@/lib/supabase-errors';
 import { useStackScreenOptions } from '@/navigation/useStackScreenOptions';
@@ -77,6 +78,10 @@ export default function DetajetProduktit() {
       if (!aktiv) return;
 
       if (error) {
+        const teRuajtura = await lexoLokalisht<ProductRow[]>(CELESI_MENUSE);
+        if (!aktiv) return;
+        const rreshti = teRuajtura?.find(row => row.id === id);
+        if (rreshti) setProdukt(productRowToMenuItem(rreshti));
         setGabimi(shpjegoGabiminSupabase(error.message));
       } else if (!data) {
         setGabimi(PRODUKTI_NUK_U_GJET);

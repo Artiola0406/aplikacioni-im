@@ -10,6 +10,7 @@ import {
 import type { Session, User } from '@supabase/supabase-js';
 
 import { lexoSesioni } from './hyrja';
+import { CELESI_PROFILIT, fshijLokalisht } from '@/lib/ruajtja-lokale';
 import { supabase } from '@/lib/supabase';
 
 type SesioniState = {
@@ -33,8 +34,9 @@ export function SesioniProvider({ children }: { children: ReactNode }) {
     let authEventReceived = false;
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
       authEventReceived = true;
+      if (event === 'SIGNED_OUT') void fshijLokalisht(CELESI_PROFILIT);
       if (!active) return;
       setSession(nextSession);
       setError(null);

@@ -17,6 +17,7 @@ import {
   validoNumrinEKosovesNgaTekst,
 } from '@/lib/telefoni-kosoves';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
+import { CELESI_PROFILIT, lexoLokalisht, ruajLokalisht } from '@/lib/ruajtja-lokale';
 import { supabase } from '@/lib/supabase';
 import type { Profile, UserRole } from '@/types';
 
@@ -197,6 +198,17 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
 
+    // Pa internet përdoret profili i fundit i të njëjtës llogari.
+    async function perdorProfilinERuajtur(userId: string): Promise<boolean> {
+      const iRuajtur = await lexoLokalisht<UserProfile>(CELESI_PROFILIT);
+      if (!active || iRuajtur?.id !== userId) return false;
+      loadedUserIdRef.current = userId;
+      setProfile(iRuajtur);
+      setError(null);
+      setLoading(false);
+      return true;
+    }
+
     async function load() {
       if (sessionLoading) {
         return;
@@ -230,6 +242,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
       if (dbError) {
         if (isRefresh) return;
+        if (await perdorProfilinERuajtur(user.id)) return;
+        if (!active) return;
         setProfile(null);
         setError(shpjegoGabiminSupabase(dbError.message));
         setLoading(false);
@@ -267,7 +281,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       }
 
       loadedUserIdRef.current = user.id;
-      setProfile({
+      const iRi: UserProfile = {
         id: row.id,
         role,
         full_name: row.full_name,
@@ -277,7 +291,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         saved_lng: row.saved_lng,
         saved_address: row.saved_address,
         notifications_enabled: row.notifications_enabled !== false,
-      });
+      };
+      setProfile(iRi);
+      void ruajLokalisht(CELESI_PROFILIT, iRi);
       setError(null);
       setLoading(false);
     }
@@ -285,9 +301,12 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     void meMbrojtje(load, {
       onGabim: message => {
         // Kur rifreskimi dështon, mbetet profili i fundit.
-        if (!active || loadedUserIdRef.current !== null) return;
-        setProfile(null);
-        setError(message);
+        if (!active || loadedUserIdRef.current !== null || !user) return;
+        void perdorProfilinERuajtur(user.id).then(uGjet => {
+          if (uGjet || !active) return;
+          setProfile(null);
+          setError(message);
+        });
       },
       onFund: () => {
         if (active && !sessionLoading) setLoading(false);
