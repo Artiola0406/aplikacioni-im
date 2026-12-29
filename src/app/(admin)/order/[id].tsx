@@ -24,6 +24,7 @@ import {
   OfflineBanner,
   StateView,
 } from '@/components/ui';
+import { useNetworkState } from '@/hooks/use-network-state';
 import { formatDeliveryFee, formatEuro } from '@/lib';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
 import {
@@ -56,6 +57,7 @@ export default function AdminOrderDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const { isConnected } = useNetworkState();
   const focusedRef = useRef(false);
   const requestIdRef = useRef(0);
   const realtimeSubscribedRef = useRef(false);
@@ -392,11 +394,12 @@ export default function AdminOrderDetailScreen() {
               title={action.label}
               variant={action.type === 'cancel' ? 'outlineDanger' : 'primary'}
               loading={saving}
+              disabled={!isConnected}
               onPress={() => onAction(action.status, action.type === 'cancel')}
             />
           ))}
           {canRelease ? (
-            <Button title="Liro nga korrieri" variant="secondary" loading={saving} onPress={onRelease} />
+            <Button title="Liro nga korrieri" variant="secondary" loading={saving} disabled={!isConnected} onPress={onRelease} />
           ) : null}
         </View>
       ) : null}

@@ -375,6 +375,7 @@ export default function CourierOrderDetailScreen() {
               title="Nis dërgesën"
               icon="bicycle"
               loading={busy}
+              disabled={!isConnected}
               onPress={() => void handleStartDelivery()}
             />
           ) : (
@@ -382,6 +383,7 @@ export default function CourierOrderDetailScreen() {
               title="Shëno si të dorëzuar"
               icon="checkmark-circle"
               loading={busy}
+              disabled={!isConnected}
               onPress={() => void handleMarkDelivered()}
             />
           )}

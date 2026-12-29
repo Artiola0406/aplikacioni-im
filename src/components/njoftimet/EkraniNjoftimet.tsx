@@ -107,7 +107,7 @@ export default function EkraniNjoftimet() {
             size="sm"
             onPress={() => void handleMarkAll()}
             loading={markingAll}
-            disabled={markingAll}
+            disabled={markingAll || !isConnected}
           />
         </View>
       ) : null}

@@ -6,12 +6,15 @@ import { kyçu } from './hyrja';
 import Banner from '@/components/ui/Banner';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import OfflineBanner from '@/components/ui/OfflineBanner';
+import { useNetworkState } from '@/hooks/use-network-state';
 import { spacing, typography, useTheme } from '@/theme';
 
 const emailValide = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function HyrjaForm() {
   const theme = useTheme();
+  const { isConnected } = useNetworkState();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -48,6 +51,7 @@ export default function HyrjaForm() {
 
   return (
     <View style={styles.form}>
+      <OfflineBanner />
       {error ? <Banner title="Nuk mundëm të hyjmë" message={error} variant="error" /> : null}
       <Input
         label="Email"
@@ -91,7 +95,7 @@ export default function HyrjaForm() {
       <Link href="/harrova-fjalekalimin" style={[styles.link, { color: theme.primaryStrong }]}>
         Harrova fjalëkalimin
       </Link>
-      <Button title="Hyr" onPress={handleLogin} loading={submitting} />
+      <Button title="Hyr" onPress={handleLogin} loading={submitting} disabled={!isConnected} />
     </View>
   );
 }

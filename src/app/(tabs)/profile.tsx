@@ -28,6 +28,7 @@ import {
   useProfile,
   validateProfileSave,
 } from '@/hooks/use-profile';
+import { useNetworkState } from '@/hooks/use-network-state';
 import { useRestorantin } from '@/hooks/use-restorantin';
 import {
   validateRestaurantSettingsSave,
@@ -309,6 +310,7 @@ function ProfileEditCard({
   onSaveSuccess,
   onClearSuccess,
 }: ProfileEditCardProps) {
+  const { isConnected } = useNetworkState();
   const initialDraft = draftFromProfile(profile.full_name, profile.phone, profile.default_address);
   const [draft, setDraft] = useState<DraftFields>(initialDraft);
   const [baseline, setBaseline] = useState<DraftFields>(initialDraft);
@@ -433,7 +435,7 @@ function ProfileEditCard({
       <Button
         title="Ruaj ndryshimet"
         onPress={() => void handleSave()}
-        disabled={!canSave}
+        disabled={!canSave || !isConnected}
         loading={saving}
       />
     </Card>
@@ -514,6 +516,7 @@ function RestaurantSettingsEditCard({
   onSaveSuccess,
   onClearSuccess,
 }: RestaurantSettingsEditCardProps) {
+  const { isConnected } = useNetworkState();
   const initialDraft = restaurantDraftFromSettings(settings);
   const [draft, setDraft] = useState<RestaurantDraftFields>(initialDraft);
   const [baseline, setBaseline] = useState<RestaurantDraftFields>(initialDraft);
@@ -641,7 +644,7 @@ function RestaurantSettingsEditCard({
       <Button
         title="Ruaj"
         onPress={() => void handleSave()}
-        disabled={!canSave}
+        disabled={!canSave || !isConnected}
         loading={saving}
       />
     </Card>

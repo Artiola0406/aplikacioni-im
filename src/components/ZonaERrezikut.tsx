@@ -4,6 +4,7 @@ import { Alert, StyleSheet } from 'react-native';
 
 import { fshiLlogarine } from '@/auth/hyrja';
 import Button from '@/components/ui/Button';
+import { useNetworkState } from '@/hooks/use-network-state';
 import { useTheme } from '@/theme';
 
 type Props = {
@@ -20,6 +21,7 @@ export default function ZonaERrezikut({
 }: Props) {
   const theme = useTheme();
   const [deleting, setDeleting] = useState(false);
+  const { isConnected } = useNetworkState();
 
   async function handleDeleteAccount() {
     setDeleting(true);
@@ -59,7 +61,7 @@ export default function ZonaERrezikut({
       size="sm"
       onPress={handlePress}
       loading={deleting}
-      disabled={disabled || deleting}
+      disabled={disabled || deleting || !isConnected}
       style={styles.delete}
       textStyle={{ color: theme.error }}
     />

@@ -273,7 +273,7 @@ export default function CustomerOrderDetailScreen() {
             variant="outlineDanger"
             onPress={() => setPyetAnulimin(true)}
             loading={cancelling}
-            disabled={cancelling}
+            disabled={cancelling || !isConnected}
             style={styles.cancelBtn}
           />
         ) : null}

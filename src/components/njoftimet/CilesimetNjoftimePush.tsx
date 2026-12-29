@@ -5,6 +5,7 @@ import { Alert, AppState, Linking, StyleSheet, Switch, View } from 'react-native
 import { shpjegoGabiminSupabase } from '@/auth/hyrja';
 import Button from '@/components/ui/Button';
 import ListRow from '@/components/ui/ListRow';
+import { useNetworkState } from '@/hooks/use-network-state';
 import { useProfileContext } from '@/context/profile-context';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
 import { dergoNjoftimProveLokal } from '@/lib/njoftimet/lokal-foreground';
@@ -40,6 +41,7 @@ export default function CilesimetNjoftimePush({ divider = false }: Props) {
     return () => sub.remove();
   }, [lexoLejen]);
 
+  const { isConnected } = useNetworkState();
   const pushAktivNePajisje = pushILargetMbeshtetet();
   const notificationsEnabled = profile?.notifications_enabled !== false;
 
@@ -106,7 +108,7 @@ export default function CilesimetNjoftimePush({ divider = false }: Props) {
           <Switch
             value={notificationsEnabled}
             onValueChange={v => void ndryshoAktivizimin(v)}
-            disabled={dukeNdryshuar || !profile}
+            disabled={dukeNdryshuar || !profile || !isConnected}
             trackColor={{ false: theme.border, true: theme.success }}
             thumbColor={theme.onPrimary}
             accessibilityLabel="Njoftimet push"
