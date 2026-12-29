@@ -27,6 +27,7 @@ import { useKerkohetHyrja } from '@/hooks/useKerkohetHyrja';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { formatEuro } from '@/lib';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
+import { CELESI_MENUSE, lexoLokalisht } from '@/lib/ruajtja-lokale';
 import { supabase } from '@/lib/supabase';
 import { MESAZH_PA_INTERNET } from '@/lib/supabase-errors';
 import { radius, spacing, typography, useTheme } from '@/theme';
@@ -150,18 +151,26 @@ export default function OffersScreen() {
       if (!aktiv) return;
 
       // Kur rifreskimi dështon, ofertat e ngarkuara mbeten në ekran.
-      if (dbError) {
-        setError(shpjegoGabiminSupabase(dbError.message));
-      } else {
-        const items = (data as ProductRow[])
+      const vetemOfertat = (rows: ProductRow[]) =>
+        rows
           .map(productRowToMenuItem)
           .filter(
             item =>
+              item.isAvailable &&
               item.isOffer &&
               item.offerPriceCents !== null &&
               item.offerPriceCents < item.priceCents
           );
-        setOffers(items);
+
+      if (dbError) {
+        const teRuajtura = await lexoLokalisht<ProductRow[]>(CELESI_MENUSE);
+        if (!aktiv) return;
+        if (teRuajtura) {
+          setOffers(current => (current.length > 0 ? current : vetemOfertat(teRuajtura)));
+        }
+        setError(shpjegoGabiminSupabase(dbError.message));
+      } else {
+        setOffers(vetemOfertat(data as ProductRow[]));
       }
       setLoading(false);
       setRefreshing(false);

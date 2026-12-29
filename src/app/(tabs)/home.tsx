@@ -25,6 +25,7 @@ import { useKerkohetHyrja } from '@/hooks/useKerkohetHyrja';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { formatEuro } from '@/lib';
 import { meMbrojtje } from '@/lib/me-mbrojtje';
+import { CELESI_MENUSE, lexoLokalisht, ruajLokalisht } from '@/lib/ruajtja-lokale';
 import { supabase } from '@/lib/supabase';
 import { MESAZH_PA_INTERNET } from '@/lib/supabase-errors';
 import { useRestorantin } from '@/hooks/use-restorantin';
@@ -90,9 +91,17 @@ export default function HomeScreen() {
 
       // Kur rifreskimi dështon, produktet e ngarkuara mbeten në ekran.
       if (dbError) {
+        const teRuajtura = await lexoLokalisht<ProductRow[]>(CELESI_MENUSE);
+        if (!aktiv) return;
+        if (teRuajtura) {
+          setProducts(current =>
+            current.length > 0 ? current : teRuajtura.map(productRowToMenuItem)
+          );
+        }
         setError(shpjegoGabiminSupabase(dbError.message));
       } else {
         setProducts((data as ProductRow[]).map(productRowToMenuItem));
+        void ruajLokalisht(CELESI_MENUSE, data);
       }
       setLoading(false);
       setRefreshing(false);

@@ -18,6 +18,7 @@ import {
   type RestaurantSettings,
   type RestaurantSettingsSaveInput,
 } from '@/lib/restaurant';
+import { CELESI_RESTORANTIT, lexoLokalisht, ruajLokalisht } from '@/lib/ruajtja-lokale';
 
 const POLL_MS = 60_000;
 
@@ -56,9 +57,12 @@ export function RestaurantSettingsProvider({ children }: { children: ReactNode }
         if (requestId !== requestIdRef.current) return;
         if (result.ok) {
           setSettings(result.settings);
+          void ruajLokalisht(CELESI_RESTORANTIT, result.settings);
         } else {
-          setSettings(null);
-          setError(result.message);
+          const teRuajtura = await lexoLokalisht<RestaurantSettings>(CELESI_RESTORANTIT);
+          if (requestId !== requestIdRef.current) return;
+          setSettings(teRuajtura);
+          setError(teRuajtura ? null : result.message);
         }
       },
       { onGabim: setError, onFund: () => setLoading(false) }
@@ -77,6 +81,7 @@ export function RestaurantSettingsProvider({ children }: { children: ReactNode }
       if (!result.ok || requestId !== requestIdRef.current) return;
       setSettings(result.settings);
       setError(null);
+      void ruajLokalisht(CELESI_RESTORANTIT, result.settings);
     })();
   }, []);
 
