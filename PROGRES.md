@@ -219,7 +219,7 @@ Nuk ka matje të performancës para dhe pas.
 
 ### Build dhe publikim
 - EAS për Android (APK/AAB) dhe variablat e mjedisit (19 dhj.); `google-services.json` (22 dhj.); Expo 58.1.5 (24 dhj.).
-- Release `v1.0.0-beta.1` (24 dhj.) dhe `v1.0.0-beta.2` (26 dhj.).
+- Release `v1.0.0-beta.1` (24 dhj.), `v1.0.0-beta.2` (26 dhj.) dhe `v1.0.0-beta.3` (29 dhj., nga `b4ba41a`).
 - Politika e privatësisë shqip dhe anglisht në GitHub Pages (19–26 dhj.).
 - Materialet për Google Play: tekstet, ikona 512×512 dhe grafika 1024×500 (25 dhj.).
 
@@ -232,7 +232,7 @@ Nuk ka matje të performancës para dhe pas.
 ## 10. Çfarë mbetet
 
 ### Para APK-së së ardhshme
-1. APK e re (planifikuar për më vonë): APK-ja te README (`beta.2`) nuk i ka ndryshimet e 29 dhjetorit, dhe APK-ja e provuar më 29 nuk i ka porosinë vetëm me adresë dhe hapjen pa internet.
+1. APK-ja `v1.0.0-beta.3` është publikuar (29 dhj.); provat e saj në telefon janë në pritje (`docs/testuesit.md`).
 2. Prova në telefon e gjithçkaje me 🧪, sidomos porosia vetëm me adresë dhe hapja pa internet.
 
 ### Probleme dhe kufizime të hapura (⚠️)

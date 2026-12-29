@@ -313,11 +313,28 @@ Sipas ekipit, gjithçka që u provua me këtë APK punoi. Provat e tjera nuk jan
 - Provoi: Artiola, telefon Android
 - **Rezultati:** kaloi. Njoftimet vijnë mirë me aplikacionin jashtë ekranit dhe shfaqen me logon e Porosia.
 
+### 29 dhjetor 2026 — APK `v1.0.0-beta.3`, telefon Samsung
+
+- APK: `v1.0.0-beta.3` (commit `b4ba41a`), [Release](https://github.com/Artiola0406/aplikacioni-im/releases/tag/v1.0.0-beta.3)
+- SHA-256: `ae5ef5cfbdc5c5386793ab602fc79255f1dab15e8485a679ca6c643857def53d`
+
+| # | Prova | Rezultati |
+|---|---|---|
+| 1 | Logoja e re (ikona, splash, hyrja, menyja; tema e errët) | në pritje |
+| 2 | Hapja pa internet pas mbylljes së aplikacionit | në pritje |
+| 3 | Dërgesë vetëm me adresë të shkruar, pa pikë në hartë | në pritje |
+| 4 | Korrieri pa leje lokacioni: paralajmërimi | në pritje |
+| 5 | Leja e dhënë më vonë te Cilësimet: gjurmimi rifillon | në pritje |
+| 6 | Regjistrimi me telefon bosh ose të gabuar | në pritje |
+| 7 | Porosia e plotë: klienti, admini, korrieri | në pritje |
+| 8 | Njoftimi me aplikacion të mbyllur | në pritje |
+| 9 | Ofertat që ndërrohen dhe «Shfaq më shumë» | në pritje |
+
 ### Për t'u rregulluar më vonë
 
 - [ ] Sjellja pa internet: të rishikohet përvoja e përshkruar më sipër (mesazhet dhe butonat e çaktivizuar).
 
 ### Ende pa u provuar
 
-- [ ] Hapja pa internet me APK-në e re (pas PR #94)
+- [ ] Hapja pa internet me `v1.0.0-beta.3` (pas PR #94)
 - [ ] Instalimi në telefonin e një ekipi tjetër
