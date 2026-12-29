@@ -114,7 +114,7 @@ export default function CartScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {!isConnected ? (
           <Banner
-            variant="warning"
+            variant="offline"
             title="Nuk ka internet"
             message="Artikujt mbeten në shportë."
             actionLabel="Provo përsëri"

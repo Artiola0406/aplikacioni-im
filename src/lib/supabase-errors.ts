@@ -30,9 +30,9 @@ function mesazhRrjeti(message: string): boolean {
   );
 }
 
-/** Kërkesa e ndërprerë nga afati i `fetchMeTimeout`. */
+/** Kërkesa e ndërprerë nga afati i `fetchMeTimeout`. `fetch` i Expo-s e quan «canceled», jo «abort». */
 export function eshteNderprerje(message: string): boolean {
-  return /abort/i.test(message);
+  return /abort|cancell?ed/i.test(message);
 }
 
 function mesazhPaLeje(message: string): boolean {

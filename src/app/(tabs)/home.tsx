@@ -280,7 +280,7 @@ export default function HomeScreen() {
     <View style={styles.header}>
       {offline ? (
         <Banner
-          variant="warning"
+          variant="offline"
           title="Nuk ka internet"
           message="Po shohim menynë e fundit të ngarkuar. Ajo mund të mos jetë e freskët."
           actionLabel="Provo përsëri"

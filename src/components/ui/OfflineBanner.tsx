@@ -18,9 +18,9 @@ export default function OfflineBanner({ forceShow = false }: Props) {
 
   return (
     <Banner
-      variant="warning"
-      title="Pa lidhje interneti"
-      message="Disa funksione mund të mos punojnë pa internet."
+      variant="offline"
+      title="Nuk ka internet"
+      message="Kontrollo Wi-Fi ose të dhënat mobile."
     />
   );
 }

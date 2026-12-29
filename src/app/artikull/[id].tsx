@@ -253,7 +253,7 @@ export default function DetajetProduktit() {
         <View style={[styles.sheet, styles.sheetContent, { backgroundColor: theme.background }]}>
           {offline ? (
             <Banner
-              variant="warning"
+              variant="offline"
               title="Nuk ka internet"
               message="Produkti mund të mos jetë i freskët."
               actionLabel="Provo përsëri"

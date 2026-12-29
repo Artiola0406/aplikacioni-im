@@ -20,6 +20,7 @@ export const colors = {
     success: '#177241',
     error: '#C6281C',
     warning: '#8F5000',
+    scrim: 'rgba(31, 23, 18, 0.55)',
   },
   dark: {
     primary: '#F2600C',
@@ -42,6 +43,7 @@ export const colors = {
     success: '#6FD394',
     error: '#FF766B',
     warning: '#F2BC57',
+    scrim: 'rgba(0, 0, 0, 0.7)',
   },
 } as const;
 

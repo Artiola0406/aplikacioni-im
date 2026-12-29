@@ -1,4 +1,6 @@
 const AFIAT_MS_STANDARD = 9_000;
+/** Dy përpjekje leximi: gabimi del më së voni pas 12 sekondash. */
+const AFIAT_MS_LEXIM = 6_000;
 const STATUSET_PA_TRUP = [204, 205, 304];
 
 /**
@@ -29,5 +31,18 @@ export async function fetchMeTimeout(
     });
   } finally {
     clearTimeout(id);
+  }
+}
+
+/** Leximet provohen edhe një herë: kërkesa e parë pas hapjes mund të dështojë edhe kur ka rrjet. */
+export async function fetchMeRiprovim(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const metoda = (init?.method ?? 'GET').toUpperCase();
+  if (metoda !== 'GET' && metoda !== 'HEAD') return fetchMeTimeout(input, init);
+
+  try {
+    return await fetchMeTimeout(input, init, AFIAT_MS_LEXIM);
+  } catch (error) {
+    if (init?.signal?.aborted) throw error;
+    return fetchMeTimeout(input, init, AFIAT_MS_LEXIM);
   }
 }

@@ -171,7 +171,7 @@ export default function MyOrdersScreen() {
           <>
             {!isConnected ? (
               <Banner
-                variant="warning"
+                variant="offline"
                 title="Nuk ka internet"
                 message="Po shfaqen porositë e ngarkuara më parë."
                 actionLabel="Provo përsëri"
