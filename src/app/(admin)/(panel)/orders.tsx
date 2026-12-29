@@ -8,6 +8,7 @@ import KartaPorosisePritje from '@/components/KartaPorosisePritje';
 import {
   Badge,
   Banner,
+  Button,
   Card,
   SegmentedControl,
   Skeleton,
@@ -23,6 +24,7 @@ import {
   getStatusBadgeTone,
   getStatusLabel,
 } from '@/lib/order-status';
+import { getAdminOrders, ORDERS_PAGE_SIZE } from '@/lib/orders';
 import { supabase } from '@/lib/supabase';
 import { radius, spacing, typography, useTheme } from '@/theme';
 import type { OrderRow, OrderStatus } from '@/types';
@@ -72,6 +74,8 @@ export default function AdminOrdersScreen() {
   const requestIdRef = useRef(0);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const ishteOfflineRef = useRef(false);
+  const completedLimitRef = useRef(ORDERS_PAGE_SIZE);
+  const [hasMore, setHasMore] = useState(false);
   const { isConnected, refresh: refreshNetwork } = useNetworkState();
 
   const stopPolling = useCallback(() => {
@@ -88,17 +92,15 @@ export default function AdminOrdersScreen() {
     else setRefreshing(true);
 
     try {
-      const { data, error: dbError } = await supabase
-        .from('orders')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const result = await getAdminOrders(completedLimitRef.current);
 
       if (!focusedRef.current || requestId !== requestIdRef.current) return;
-      if (dbError) {
-        setError(shpjegoGabiminSupabase(dbError.message));
+      if (!result.ok) {
+        setError(result.error);
       } else {
         setError(null);
-        setOrders((data ?? []) as OrderRow[]);
+        setOrders(result.orders);
+        setHasMore(result.hasMore);
       }
     } catch (loadError) {
       if (!focusedRef.current || requestId !== requestIdRef.current) return;
@@ -188,6 +190,11 @@ export default function AdminOrdersScreen() {
     void loadOrders(false);
   }, [isConnected, loadOrders]);
 
+  const showMore = () => {
+    completedLimitRef.current += ORDERS_PAGE_SIZE;
+    void loadOrders(false);
+  };
+
   const retry = () => {
     void refreshNetwork();
     void loadOrders(orders.length === 0);
@@ -233,6 +240,11 @@ export default function AdminOrdersScreen() {
               contentContainerStyle={styles.list}
               refreshing={refreshing}
               onRefresh={() => void loadOrders(false)}
+              ListFooterComponent={
+                tab === 'completed' && hasMore ? (
+                  <Button title="Shfaq më shumë" variant="ghost" loading={refreshing} onPress={showMore} />
+                ) : undefined
+              }
               ListEmptyComponent={
                 <StateView
                   icon="receipt-outline"

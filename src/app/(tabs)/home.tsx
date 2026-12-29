@@ -154,15 +154,15 @@ export default function HomeScreen() {
     });
   }, [products, search, selectedCategory]);
 
-  const offer = useMemo(
+  const offers = useMemo(
     () =>
-      products.find(
+      products.filter(
         item =>
           item.isAvailable &&
           item.isOffer &&
           item.offerPriceCents !== null &&
           item.offerPriceCents < item.priceCents
-      ) ?? null,
+      ),
     [products]
   );
 
@@ -311,7 +311,7 @@ export default function HomeScreen() {
 
       {!searching ? (
         <>
-          {offer ? <BaneriOfertes item={offer} onPress={() => openProduct(offer)} /> : null}
+          {offers.length > 0 ? <BaneriOfertes items={offers} onPress={openProduct} /> : null}
           <View style={styles.rules}>
             <Rule icon="bicycle-outline" label="Dërgesa falas" />
             <Rule icon="bag-outline" label={`Min. ${formatEuro(MINIMUM_ORDER_CENTS)}`} />

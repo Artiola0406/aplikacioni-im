@@ -23,6 +23,8 @@ import { krahasoShporten } from '@/lib/krahasimi-shportes';
 import { isInKosovo } from '@/lib/lokacioni/kosova';
 import {
   lexoZgjedhjenCheckout,
+  MAX_ADDRESS_DETAIL_LENGTH,
+  ndertoAdresenEPlote,
   pastroZgjedhjenCheckout,
   zgjedhjaNgaProfili,
   type ZgjedhjaEDorezimit,
@@ -149,12 +151,14 @@ export default function CheckoutScreen() {
   const prevProfileUserId = useRef(profileUserId);
   const [deliveryTouched, setDeliveryTouched] = useState(false);
   const [confirmedDelivery, setConfirmedDelivery] = useState<ZgjedhjaEDorezimit | null>(null);
+  const [addressDetail, setAddressDetail] = useState('');
 
   useEffect(() => {
     if (prevProfileUserId.current === profileUserId) return;
     prevProfileUserId.current = profileUserId;
     setFieldOverrides({});
     setConfirmedDelivery(null);
+    setAddressDetail('');
     pastroZgjedhjenCheckout();
   }, [profileUserId]);
 
@@ -352,7 +356,10 @@ export default function CheckoutScreen() {
         items,
         customerName: name.trim(),
         customerPhone: phoneDigits,
-        deliveryAddress: fulfillmentType === 'delivery' ? (deliverySelection?.address.trim() ?? '') : '',
+        deliveryAddress:
+          fulfillmentType === 'delivery'
+            ? ndertoAdresenEPlote(addressDetail, deliverySelection?.address ?? '')
+            : '',
         deliveryLat: fulfillmentType === 'delivery' ? deliverySelection?.lat : null,
         deliveryLng: fulfillmentType === 'delivery' ? deliverySelection?.lng : null,
         deliveryInstructions: instructions.trim() || undefined,
@@ -589,6 +596,16 @@ export default function CheckoutScreen() {
                 {deliveryError ? (
                   <Text style={[styles.fieldError, { color: theme.error }]}>{deliveryError}</Text>
                 ) : null}
+
+                <Input
+                  label="Adresa me shkrim (opsionale)"
+                  icon="home-outline"
+                  value={addressDetail}
+                  onChangeText={setAddressDetail}
+                  placeholder="Rruga, numri, kati, pranë…"
+                  maxLength={MAX_ADDRESS_DETAIL_LENGTH}
+                  multiline
+                />
 
                 <Pressable
                   accessibilityRole="checkbox"

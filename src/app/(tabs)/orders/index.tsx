@@ -25,7 +25,7 @@ import {
   isActiveStatus,
 } from '@/lib/order-status';
 import { mundTeGjurmojePorosine } from '@/lib/lokacioni/porosi-lokacioni';
-import { getMyOrders } from '@/lib/orders';
+import { getMyOrders, ORDERS_PAGE_SIZE } from '@/lib/orders';
 import { radius, spacing, typography, useTheme } from '@/theme';
 import type { OrderRow } from '@/types';
 
@@ -41,6 +41,8 @@ export default function MyOrdersScreen() {
   const requestIdRef = useRef(0);
   const ordersCountRef = useRef(0);
   const ishteOfflineRef = useRef(false);
+  const limitRef = useRef(ORDERS_PAGE_SIZE);
+  const [hasMore, setHasMore] = useState(false);
   const { isConnected, refresh: refreshNetwork } = useNetworkState();
 
   useEffect(() => {
@@ -54,7 +56,7 @@ export default function MyOrdersScreen() {
     if (showLoading) setLoading(true);
     else setRefreshing(true);
 
-    const result = await getMyOrders(userId);
+    const result = await getMyOrders(userId, limitRef.current);
 
     if (!focusedRef.current || requestId !== requestIdRef.current) return;
 
@@ -63,6 +65,7 @@ export default function MyOrdersScreen() {
     } else {
       setError(null);
       setOrders(result.orders);
+      setHasMore(result.hasMore);
     }
 
     if (focusedRef.current && requestId === requestIdRef.current) {
@@ -99,6 +102,11 @@ export default function MyOrdersScreen() {
     ishteOfflineRef.current = false;
     void loadOrders(false);
   }, [isConnected, loadOrders]);
+
+  const showMore = () => {
+    limitRef.current += ORDERS_PAGE_SIZE;
+    void loadOrders(false);
+  };
 
   const openOrder = useCallback((orderId: string) => {
     router.push(`/(tabs)/orders/${orderId}` as Href);
@@ -180,6 +188,11 @@ export default function MyOrdersScreen() {
               stickySectionHeadersEnabled={false}
               refreshing={refreshing}
               onRefresh={() => void loadOrders(false)}
+              ListFooterComponent={
+                hasMore ? (
+                  <Button title="Shfaq më shumë" variant="ghost" loading={refreshing} onPress={showMore} />
+                ) : undefined
+              }
               ListEmptyComponent={
                 <StateView
                   icon="receipt-outline"

@@ -5,6 +5,9 @@ import ZileNjoftimet from '@/components/njoftimet/ZileNjoftimet';
 import AppHeaderTitle, { COMPACT_HEADER_LOGO_SIZE } from '@/components/ui/AppHeaderTitle';
 import { spacing, useTheme } from '@/theme';
 
+/** Vendi i ziles, i lënë në të dy anët që logoja të mbetet saktë në mes. */
+const ZILE_WIDTH = 48;
+
 export default function AppCompactHeader() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -20,10 +23,10 @@ export default function AppCompactHeader() {
       ]}
     >
       <View style={styles.rresht}>
-        <View style={styles.logo}>
-          <AppHeaderTitle logoSize={COMPACT_HEADER_LOGO_SIZE} />
+        <AppHeaderTitle logoSize={COMPACT_HEADER_LOGO_SIZE} />
+        <View style={styles.zile}>
+          <ZileNjoftimet />
         </View>
-        <ZileNjoftimet />
       </View>
     </View>
   );
@@ -37,8 +40,9 @@ const styles = StyleSheet.create({
   rresht: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
+    justifyContent: 'center',
+    minHeight: 44,
+    paddingHorizontal: ZILE_WIDTH,
   },
-  logo: { flex: 1 },
+  zile: { position: 'absolute', right: 0 },
 });

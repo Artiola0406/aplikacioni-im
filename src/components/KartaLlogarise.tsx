@@ -26,7 +26,13 @@ export default function KartaLlogarise({ name, email, roleLabel, actionLabel, on
       </View>
       <View style={styles.text}>
         <Text style={[styles.name, { color: theme.text }]}>{name.trim() || 'Llogaria ime'}</Text>
-        <Text style={[styles.email, { color: theme.textSecondary }]}>{email ?? '—'}</Text>
+        <Text
+          numberOfLines={1}
+          ellipsizeMode="middle"
+          style={[styles.email, { color: theme.textSecondary }]}
+        >
+          {email ?? '—'}
+        </Text>
         {roleLabel ? <Badge label={roleLabel} tone="primary" /> : null}
       </View>
       {actionLabel && onAction ? (
