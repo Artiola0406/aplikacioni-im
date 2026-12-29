@@ -20,10 +20,12 @@ import {
   Card,
   Input,
   LoadingState,
+  OFFLINE_ACTION_HINT,
   OfflineBanner,
   StateView,
 } from '@/components/ui';
 import PhoneInput from '@/components/ui/PhoneInput';
+import { useNetworkState } from '@/hooks/use-network-state';
 import {
   findProfileIdByEmail,
   listCouriers,
@@ -132,6 +134,7 @@ function AddCourierForm({
 
 type CourierCardProps = {
   item: CourierRow;
+  offline: boolean;
   adding: boolean;
   removingId: string | null;
   savingId: string | null;
@@ -141,6 +144,7 @@ type CourierCardProps = {
 
 function CourierCard({
   item,
+  offline,
   adding,
   removingId,
   savingId,
@@ -287,7 +291,7 @@ function CourierCard({
             title="Ruaj"
             onPress={onSavePress}
             loading={isSaving}
-            disabled={busyElsewhere || isRemoving}
+            disabled={offline || busyElsewhere || isRemoving}
             style={styles.saveButton}
           />
         </View>
@@ -313,6 +317,7 @@ export default function AdminCouriersScreen() {
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const { isConnected } = useNetworkState();
 
   const loadCouriers = useCallback(async (showLoading: boolean) => {
     if (showLoading) setLoading(true);
@@ -475,6 +480,10 @@ export default function AdminCouriersScreen() {
   const onRemoveCourier = useCallback(
     (courier: CourierRow) => {
       if (removingId !== null || savingId !== null) return;
+      if (!isConnected) {
+        Alert.alert('Pa internet', OFFLINE_ACTION_HINT);
+        return;
+      }
 
       const displayName = getCourierDisplayName(courier);
       Alert.alert(
@@ -490,7 +499,7 @@ export default function AdminCouriersScreen() {
         ]
       );
     },
-    [performRemove, removingId, savingId]
+    [isConnected, performRemove, removingId, savingId]
   );
 
   const formBusy = adding || removingId !== null || savingId !== null;
@@ -516,7 +525,7 @@ export default function AdminCouriersScreen() {
       }}
       newPhoneError={newPhoneError}
       adding={adding}
-      formDisabled={formBusy}
+      formDisabled={formBusy || !isConnected}
       onSubmit={() => void onMakeCourier()}
     />
   );
@@ -586,6 +595,7 @@ export default function AdminCouriersScreen() {
             <CourierCard
               key={`${item.id}:${item.full_name ?? ''}:${item.phone ?? ''}`}
               item={item}
+              offline={!isConnected}
               adding={adding}
               removingId={removingId}
               savingId={savingId}

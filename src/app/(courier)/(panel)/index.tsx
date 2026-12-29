@@ -298,7 +298,7 @@ export default function CourierPanelScreen() {
               <Button
                 title={claimingId === item.id ? 'Duke marrë…' : 'Merre porosinë'}
                 loading={claimingId === item.id}
-                disabled={claimingId !== null && claimingId !== item.id}
+                disabled={!isConnected || (claimingId !== null && claimingId !== item.id)}
                 onPress={() => void handleClaim(item.id)}
               />
             </Card>

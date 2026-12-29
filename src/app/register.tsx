@@ -10,7 +10,9 @@ import PostLoginRedirect from '@/components/PostLoginRedirect';
 import Banner from '@/components/ui/Banner';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import OfflineBanner from '@/components/ui/OfflineBanner';
 import PhoneInput from '@/components/ui/PhoneInput';
+import { useNetworkState } from '@/hooks/use-network-state';
 import {
   MESAZH_TELEFON_I_PAVLEFSHEM,
   validoNumrinEKosovesNgaTekst,
@@ -21,6 +23,7 @@ export default function RegisterScreen() {
   const { session } = useSesioni();
   const { redirect } = useLocalSearchParams<{ redirect?: string | string[] }>();
   const theme = useTheme();
+  const { isConnected } = useNetworkState();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -163,7 +166,8 @@ export default function RegisterScreen() {
         returnKeyType="done"
       />
       {error ? <Banner message={error} variant="error" /> : null}
-      <Button title="Krijo llogari" onPress={handleRegister} loading={submitting} />
+      <OfflineBanner />
+      <Button title="Krijo llogari" onPress={handleRegister} loading={submitting} disabled={!isConnected} />
       <Text style={[styles.signupText, { color: theme.textSecondary }]}>
         Ke llogari tashmë?{' '}
         <Link

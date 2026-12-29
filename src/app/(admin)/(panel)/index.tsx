@@ -169,7 +169,7 @@ export default function AdminDashboardScreen() {
               <Switch
                 value={Boolean(isOpen)}
                 onValueChange={onToggleRestaurant}
-                disabled={toggling}
+                disabled={toggling || !isConnected}
                 trackColor={{ false: theme.border, true: theme.success }}
                 thumbColor={theme.onPrimary}
                 accessibilityLabel={isOpen ? 'Mbyll restorantin' : 'Hap restorantin'}

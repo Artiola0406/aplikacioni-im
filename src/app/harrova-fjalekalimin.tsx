@@ -13,6 +13,8 @@ import Banner from '@/components/ui/Banner';
 import Button from '@/components/ui/Button';
 import EkraniHyrjes from '@/components/EkraniHyrjes';
 import Input from '@/components/ui/Input';
+import OfflineBanner from '@/components/ui/OfflineBanner';
+import { useNetworkState } from '@/hooks/use-network-state';
 import { spacing, typography, useTheme } from '@/theme';
 
 type Step = 1 | 2 | 3;
@@ -24,6 +26,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function ForgotPasswordScreen() {
   const { session } = useSesioni();
   const theme = useTheme();
+  const { isConnected } = useNetworkState();
   const [step, setStep] = useState<Step>(1);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -143,7 +146,7 @@ export default function ForgotPasswordScreen() {
             onSubmitEditing={sendCode}
             returnKeyType="send"
           />
-          <Button title="Dërgo kodin" onPress={sendCode} loading={loading} />
+          <Button title="Dërgo kodin" onPress={sendCode} loading={loading} disabled={!isConnected} />
         </>
       ) : null}
       {!finished && step === 2 ? (
@@ -168,12 +171,12 @@ export default function ForgotPasswordScreen() {
             onSubmitEditing={verifyCode}
             returnKeyType="done"
           />
-          <Button title="Verifiko kodin" onPress={verifyCode} loading={loading} />
+          <Button title="Verifiko kodin" onPress={verifyCode} loading={loading} disabled={!isConnected} />
           <Button
             title={countdown > 0 ? `Ridërgo kodin (${countdown} s)` : 'Ridërgo kodin'}
             onPress={sendCode}
             loading={loading}
-            disabled={countdown > 0}
+            disabled={countdown > 0 || !isConnected}
             variant="secondary"
           />
           <Button
@@ -221,9 +224,10 @@ export default function ForgotPasswordScreen() {
             onSubmitEditing={updatePassword}
             returnKeyType="done"
           />
-          <Button title="Ruaj fjalëkalimin" onPress={updatePassword} loading={loading} />
+          <Button title="Ruaj fjalëkalimin" onPress={updatePassword} loading={loading} disabled={!isConnected} />
         </>
       ) : null}
+      {!finished ? <OfflineBanner /> : null}
       {!finished ? (
         <Link href="/login" style={[styles.backLink, { color: theme.primaryStrong }]}>
           Kthehu te hyrja
