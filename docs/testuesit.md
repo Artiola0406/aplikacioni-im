@@ -320,21 +320,23 @@ Sipas ekipit, gjithçka që u provua me këtë APK punoi. Provat e tjera nuk jan
 
 | # | Prova | Rezultati |
 |---|---|---|
-| 1 | Logoja e re (ikona, splash, hyrja, menyja; tema e errët) | në pritje |
-| 2 | Hapja pa internet pas mbylljes së aplikacionit | në pritje |
-| 3 | Dërgesë vetëm me adresë të shkruar, pa pikë në hartë | në pritje |
-| 4 | Korrieri pa leje lokacioni: paralajmërimi | në pritje |
-| 5 | Leja e dhënë më vonë te Cilësimet: gjurmimi rifillon | në pritje |
-| 6 | Regjistrimi me telefon bosh ose të gabuar | në pritje |
-| 7 | Porosia e plotë: klienti, admini, korrieri | në pritje |
-| 8 | Njoftimi me aplikacion të mbyllur | në pritje |
-| 9 | Ofertat që ndërrohen dhe «Shfaq më shumë» | në pritje |
+| 1 | Logoja e re (ikona, splash, hyrja, menyja; tema e errët) | Kaloi: logoja e re del kudo |
+| 2 | Hapja pa internet pas mbylljes së aplikacionit | Kaloi me vërejtje: njoftimet për internetin dalin të gjitha, por ikona (trekëndësh me «!») mund të mos kuptohet |
+| 3 | Dërgesë vetëm me adresë të shkruar, pa pikë në hartë | Kaloi: porosia shkon vetëm me adresë të shkruar |
+| 4 | Korrieri pa leje lokacioni: paralajmërimi | **Me gabim:** paralajmërimi shfaqet, por harta tregon «Harta nuk u ngarkua» edhe pse telefoni ka rrjet |
+| 5 | Leja e dhënë më vonë te Cilësimet: gjurmimi rifillon | Kaloi |
+| 6 | Regjistrimi me telefon bosh ose të gabuar | Kaloi |
+| 7 | Porosia e plotë: klienti, admini, korrieri | Kaloi |
+| 8 | Njoftimi me aplikacion të mbyllur | Kaloi |
+| 9 | Ofertat që ndërrohen dhe «Shfaq më shumë» | Kaloi |
 
 ### Për t'u rregulluar më vonë
 
 - [ ] Sjellja pa internet: të rishikohet përvoja e përshkruar më sipër (mesazhet dhe butonat e çaktivizuar).
+- [ ] Ikona dhe mesazhi i gjendjes pa internet (prova 2, beta.3)
+- [ ] Harta e korrierit kur refuzohet leja e lokacionit (prova 4, beta.3)
 
 ### Ende pa u provuar
 
-- [ ] Hapja pa internet me `v1.0.0-beta.3` (pas PR #94)
+- [x] Hapja pa internet me `v1.0.0-beta.3` (pas PR #94)
 - [ ] Instalimi në telefonin e një ekipi tjetër
