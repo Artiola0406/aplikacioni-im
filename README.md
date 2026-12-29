@@ -141,7 +141,7 @@ Import alias: `@/*` → `src/*`.
 
 Kodet më poshtë kanë kutinë **[x] E kryer** në plan (pjesa 4 dhe 5). Përshkrimi, përgjegjësia dhe PR: vetëm në `docs/PLANI.md`.
 
-**A1, A2, A3, A4, A5, A6, A7, A10, A11, A16, E1, E2, E4, E5, E8**
+**A1, A2, A3, A4, A5, A6, A7, A10, A11, A15, A16, E1, E2, E4, E5, E8**
 
 Detyra të tjera (p.sh. E3, E6, E7, A8, A9) janë ende të hapura në plan.
 

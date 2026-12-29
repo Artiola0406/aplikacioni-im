@@ -8,9 +8,9 @@ Burimet: [faqja e profesorit](https://p.agonbajgora.com/s/mob23/#ekipet) (gjendj
 
 | | Gjithsej | Kryer | Mbeten |
 |---|---|---|---|
-| Artiola | 17 | 10 | 7 |
+| Artiola | 17 | 11 | 6 |
 | Enisi | 10 | 4 | 6 |
-| **Gjithsej** | **27** | **14** | **13** |
+| **Gjithsej** | **27** | **15** | **12** |
 
 Një detyrë shënohet e kryer vetëm kur plotësohen kriteret e pranimit, është testuar, dhe janë plotësuar «Commit/PR» dhe «Si u testua». Atëherë përditësohet edhe kjo tabelë.
 
@@ -230,15 +230,15 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Si u testua:** —
 
 ### A15: Njoftimet jashtë aplikacionit
-- [ ] **E kryer**
+- [x] **E kryer**
 - **Përshkrimi:** push-i nuk vjen në APK, sepse `push_tokens` është bosh. Webhook-u, Edge Function dhe Firebase në APK u verifikuan. Mbetet të lexohet gabimi nga telefoni me `adb`. Dy defekte të gjetura në kod: në Android 13+ statusi «refuzuar» para kërkesës së parë merret si refuzim, dhe token-i nuk kërkohet përsëri kur leja jepet te Cilësimet.
 - **Përgjegjësi:** Artiola
 - **Profesori:** K1, R2 · **Madhësia:** M (2) · **Varësitë:** telefoni i lidhur me USB
 - **Skedarët:** `src/lib/njoftimet/regjistrimi.ts`, `src/lib/njoftimet/token-pajisje.ts`, `supabase/functions/send-push/index.ts`
 - **Pranimi:** pas hyrjes ka një rresht në `push_tokens`; njoftimi vjen me aplikacionin të mbyllur; logjet tregojnë shkakun e gabimit pa të dhëna personale.
 - **Testimi:** APK në instalim të ri, me leje të dhënë menjëherë dhe më vonë.
-- **Commit/PR:** —
-- **Si u testua:** —
+- **Commit/PR:** `6dc8f9f` (PR #69)
+- **Si u testua:** Artiola e provoi në telefon Android (29 dhjetor): njoftimet vijnë jashtë aplikacionit, me logon e Porosia
 
 ### A16: Rikuperimi i fjalëkalimit
 - [x] **E kryer**
@@ -317,7 +317,7 @@ Detyrat kryhen sipas kësaj radhe, sa më herët. Brenda një grupi, e para ka p
 - **Pranimi:** 5 njerëz jashtë ekipit; data, telefoni, detyra, gjetja, rëndësia dhe commit-i. Vetëm inicialet, pa numra telefoni.
 - **Testimi:** secili testues e kryen listën e seksionit 7 pa ndihmë.
 - **Commit/PR:** PR #73, #75, #76
-- **Si u testua:** 7 testues jashtë ekipit (5 klientë, 2 korrierë), të gjetur nga Artiola dhe Enisi; secili testoi pa ndihmë (User 1–5 nga 16 dhjetori, User 6 dhe 7 më 26 dhjetor).
+- **Si u testua:** 7 testues jashtë ekipit (5 klientë, 2 korrierë), të gjetur nga Artiola dhe Enisi; secili testoi pa ndihmë (User 1–5 nga 16 dhjetori, User 6 dhe 7 më 26 dhjetor). Gjithsej tani 14 testues, shih `testuesit.md`.
 
 ### E6: Materialet e dyqanit
 - [ ] **E kryer**
@@ -437,7 +437,7 @@ Për çdo RC dhe për secilin nga 5 përdoruesit:
 | T2 | A9 | **Kryer** nga ekipi; përsëritet me restorantin |
 | T3 | A12, E5, E8 | Pjesërisht: E5 u krye |
 | R1 | A2, A3, A4, E3 | Rrjedha u provua; mbeten rregullimet |
-| R2 | A15, E1, E2 | Push-i nuk vjen jashtë aplikacionit; mbeten edhe harta dhe kujtesat |
+| R2 | A15, E1, E2 | Push-i vjen edhe jashtë aplikacionit; mbeten harta dhe kujtesat |
 | R3 | A2, A5, A7, A10, E7 | Pjesërisht |
 | R4 | A12 | Mungon |
 | R5 | A6, A11, E4 | Mungon |

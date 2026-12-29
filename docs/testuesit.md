@@ -10,15 +10,15 @@ Të shihet nëse njerëz që nuk kanë punuar në aplikacion mund ta instalojnë
 
 | Fusha | Vlera |
 |---|---|
-| Periudha e testimit | User 1–5: 16–23 dhjetor 2026; User 6 dhe 7: 26 dhjetor 2026 |
-| Versioni i APK-së | User 1–5: versioni i parë, i papublikuar në GitHub (numri: nuk është shënuar); User 6 dhe 7: nuk është shënuar |
-| Shpërndarja | User 1–5: APK-ja iu dërgua 5 personave të njohur; User 6 dhe 7: nuk është shënuar |
-| Pajisjet | Telefona Samsung (Android) |
-| Modeli i telefonave | User 6: Samsung A53; User 7: Samsung Galaxy A06; User 1–5: nuk është shënuar |
+| Periudha e testimit | User 1–5: 16–23 dhjetor 2026; User 6 dhe 7: 26 dhjetor 2026; User 8–14: data nuk është shënuar |
+| Versioni i APK-së | User 1–5: versioni i parë, i papublikuar në GitHub (numri: nuk është shënuar); User 6–14: nuk është shënuar. Të 14 testuesit e testuan përmes APK-së |
+| Shpërndarja | User 1–5: APK-ja iu dërgua 5 personave të njohur; User 6–14: nuk është shënuar |
+| Pajisjet | Të 14 testuesit: telefona Samsung (Android), me APK |
+| Modeli i telefonave | User 6: Samsung A53; User 7: Samsung Galaxy A06; User 1–5 dhe 8–14: nuk është shënuar |
 | Versioni i Android-it | nuk është shënuar |
 | Gjetja e testuesve | Testuesit i gjetëm bashkë Artiola dhe Enisi |
-| Ndihma gjatë testimit | Secili testues i kreu testimet pa ndihmë nga ne |
-| Llogaritë | User 1–5 krijuan llogari me email personal; User 6 u regjistrua (lloji i email-it nuk është shënuar) |
+| Ndihma gjatë testimit | User 1–7 i kryen testimet pa ndihmë nga ne; User 8–14: nuk është shënuar |
+| Llogaritë | User 1–5 krijuan llogari me email personal; User 6 u regjistrua (lloji i email-it nuk është shënuar); User 7–14: nuk është shënuar |
 
 ## Testuesit
 
@@ -31,8 +31,15 @@ Të shihet nëse njerëz që nuk kanë punuar në aplikacion mund ta instalojnë
 | User 5 | Samsung Android | Korrier |
 | User 6 | Samsung A53 (Android) | Klient |
 | User 7 | Samsung Galaxy A06 (Android) | Korrier |
+| User 8 | Samsung Android | Klient |
+| User 9 | Samsung Android | Klient |
+| User 10 | Samsung Android | Klient |
+| User 11 | Samsung Android | Klient |
+| User 12 | Samsung Android | Klient |
+| User 13 | Samsung Android | Klient |
+| User 14 | Samsung Android | Korrier |
 
-**Përmbledhje:** 7 testues, prej tyre 5 klientë dhe 2 korrierë.
+**Përmbledhje:** 14 testues, të gjithë me APK në telefona Samsung: 11 klientë (User 1–4, 6, 8–13) dhe 3 korrierë (User 5, 7, 14). User 8–13 u regjistruan me rolin `customer`, User 14 me rolin `driver`.
 
 ## Funksionalitetet e testuara
 
@@ -89,6 +96,46 @@ Këto rezultate vlejnë vetëm për User 6. Sipas raportit, funksionuan:
 | ID | Nga | Sugjerimi | Statusi |
 |---|---|---|---|
 | S1 | User 7 | Të ndahet paneli i korrierit: «Porositë» (lista dhe menaxhimi) dhe «Profili» (të dhënat dhe cilësimet) | Bërë në kod, e paverifikuar në telefon |
+| S2 | User 8 | Të punohet më shumë në UI/UX | Bërë në kod; ridizajni i 26 dhjetorit u provua pjesërisht (`beta.2`), ndryshimet e 29 dhjetorit nuk janë shënuar si të provuara |
+| S3 | User 9 | Të ndryshohet logoja e aplikacionit | Bërë |
+| S4 | User 10 | Porosia të konfirmohet edhe pa qasje në lokacion; adresa të mund të shkruhet me dorë | Bërë në kod, e paritestuar në telefon |
+
+## Sugjerimet e User 8–10 dhe commit-at
+
+Lidhja është bërë duke kontrolluar ndryshimet e secilit commit. Data kur u dhanë këto sugjerime nuk është shënuar.
+
+### S2 (User 8): përmirësimi i UI/UX
+
+| Commit | Data | PR | Ndryshimi |
+|---|---|---|---|
+| `7d42749` | 26 dhj. | #80 | Ngjyrat dhe kontrasti, butonat, fushat, gjendjet, formati i çmimit |
+| `19e330a` | 26 dhj. | #81 | Menyja, ofertat, detaji i produktit, ilustrimet |
+| `6010517` | 26 dhj. | #82 | Shporta dhe checkout-i |
+| `df6c60d` | 26 dhj. | #83 | Hyrja, regjistrimi, rikuperimi dhe profilet |
+| `fe8c924` | 26 dhj. | #84 | Porositë, gjurmimi, lokacioni dhe njoftimet |
+| `f602a9e` | 26 dhj. | #85 | Ekranet e korrierit |
+| `19e9317` | 26 dhj. | #86 | Ekranet e adminit |
+| `672a822` | 26 dhj. | #87 | Gjendjet e hapjes dhe aksesueshmëria |
+| `1bdfa8d` | 26 dhj. | #88 | Nisja e përgatitjes nga lista dhe numrat te skedat |
+| `2fe5d50` | 29 dhj. | #92 | Baneri i ofertave që ndërrohet, «Shfaq më shumë», shiriti i statusit, rregullime te hyrja dhe profili |
+| `500efd1` | 29 dhj. | #93 | Logoja majtas në kokë dhe logoja te regjistrimi |
+
+### S3 (User 9): logoja e re
+
+| Commit | Data | PR | Ndryshimi |
+|---|---|---|---|
+| `1ef0706` | 29 dhj. | #92 | Logo e re: ikona e aplikacionit dhe e Android-it, splash, tema e errët, njoftimet |
+
+Më 29 dhjetor logoja e re u vendos edhe te ikona dhe grafika e Google Play (`assets/store/`) dhe te faqja e privatësisë; këto ndryshime nuk kanë ende commit.
+
+### S4 (User 10): porosia pa lokacion dhe adresa me shkrim
+
+| Commit | Data | PR | Ndryshimi |
+|---|---|---|---|
+| `2fe5d50` | 29 dhj. | #92 | Fusha «Adresa me shkrim» te checkout-i, krahas pikës në hartë |
+| `500efd1` | 29 dhj. | #93 | Porosia konfirmohet vetëm me adresë të shkruar (së paku 5 karaktere), pa pikë në hartë dhe pa leje lokacioni (migrimi 33) |
+
+Migrimi 33 është ekzekutuar në Supabase. APK-ja me `500efd1` do të ndërtohet më vonë, prandaj ky ndryshim nuk është ritestuar. Për porositë pa pikë në hartë nuk ka gjurmim të korrierit.
 
 ## Gjetjet
 
@@ -120,6 +167,7 @@ Për rolin Korrier nuk u raportuan gabime.
 
 ### G3: Adresa nuk u ruajt në profil
 
+- **Testuesi:** User 11.
 - **Përshkrimi:** testuesi e plotësoi adresën dhe shtypi «Konfirmo», por adresa nuk u ruajt në profil.
 - **Statusi:** rregulluar në kod, e paverifikuar në telefon.
 - **Commit-i:** `fad3e30` (PR Refs #50).
@@ -168,9 +216,23 @@ Për rolin Korrier nuk u raportuan gabime.
 
 **Rregullimi (PR #74, i bashkuar në `master`):** te `src/app/login.tsx` lartësia e header-it i jepet `EkraniMeTastiere`. I njëjti ndryshim u bë si masë parandaluese te `register.tsx` dhe `harrova-fjalekalimin.tsx` (atje problemi nuk është raportuar). **Statusi:** rregulluar në kod, e paverifikuar në telefon; duhet testuar me APK të re.
 
+## Commit-at sipas kërkesave të testuesve
+
+Nga sugjerimet dhe gjetjet e testuesve janë bërë **15 commit-a**.
+
+| Kërkesa | Testuesi | Commit-at | Numri |
+|---|---|---|---|
+| S1: ndarja e panelit të korrierit | User 7 | `2093c61` | 1 |
+| S2: përmirësimi i UI/UX | User 8 | `7d42749`, `19e330a`, `6010517`, `df6c60d`, `fe8c924`, `f602a9e`, `19e9317`, `672a822`, `1bdfa8d`, `2fe5d50`, `500efd1` | 11 |
+| S3: logoja e re | User 9 | `1ef0706` | 1 |
+| S4: adresa me shkrim | User 10 | `2fe5d50`, `500efd1` (të numëruara te S2) | 0 |
+| G3: adresa në profil | User 11 | `fad3e30` | 1 |
+| G4: tastiera te hyrja | User 6 | `7452bdd` | 1 |
+
 ## Përfundimi
 
-- **Gjithsej:** 4 gjetje dhe 1 sugjerim (S1).
+- **Testues:** 14, të gjithë me APK në telefona Samsung.
+- **Gjithsej:** 4 gjetje (G1–G4) dhe 4 sugjerime (S1–S4).
 - **Të rregulluara:** 2 (G1, G2).
 - **Të rregulluara në kod, të paverifikuara në telefon:** 1 (G4).
 - **Të hapura:** 0 (G3 rregulluar në kod, pa verifikim në telefon).
@@ -183,6 +245,8 @@ Rregullimet e G1 dhe G2 **nuk janë ritestuar nga përdoruesit**.
 - Rezultati i çdo funksionaliteti për secilin nga User 1–5 veç e veç.
 - Data e saktë brenda periudhës 16–23 dhjetor për secilin nga User 1–5.
 - Numri i versionit dhe commit-i i APK-së.
+- Data, modeli i telefonit dhe funksionalitetet e testuara nga User 8–14.
+- Gjetje ose sugjerime nga User 12–14.
 - Modeli i telefonave të User 1–5 dhe versioni i Android-it për të gjithë.
 - Komentet dhe vlerësimet e testuesve.
 - Testimi në iPhone nga persona jashtë ekipit.
@@ -243,6 +307,11 @@ Sipas ekipit, gjithçka që u provua me këtë APK punoi. Provat e tjera nuk jan
 - **Çka punon pa internet:** hapja e aplikacionit, menyja, ofertat, faqja e produktit, shporta dhe profili (vetëm lexim).
 - **Çka kërkon internet:** konfirmimi i porosisë, ruajtja e ndryshimeve dhe historiku i porosive pas rihapjes.
 - **Ritestimi në telefon:** nuk është bërë ende.
+
+### 29 dhjetor 2026 — njoftimet push jashtë aplikacionit
+
+- Provoi: Artiola, telefon Android
+- **Rezultati:** kaloi. Njoftimet vijnë mirë me aplikacionin jashtë ekranit dhe shfaqen me logon e Porosia.
 
 ### Për t'u rregulluar më vonë
 
