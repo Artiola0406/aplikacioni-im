@@ -38,7 +38,15 @@ Emri, adresa, telefoni dhe orari i restorantit në konfigurim janë të përkohs
 
 ## 📸 Rrjedha kryesore dhe pamjet
 
-Pamje ekrani të versionit aktual **ende nuk ka në repository**. Maketat e ridizajnit nuk paraqiten këtu, sepse nuk janë pamje të aplikacionit.
+> **Këto janë ilustrime, jo pamje ekrani.** Janë vizatuar sipas stilit të aplikacionit, me të dhëna shembull, dhe mund të ndryshojnë nga aplikacioni i vërtetë.
+
+| Menyja | Produkti | Shporta |
+|:---:|:---:|:---:|
+| <img src="docs/ilustrime/1-menyja.png" width="250" alt="Ilustrim: Menyja" /> | <img src="docs/ilustrime/2-produkti.png" width="250" alt="Ilustrim: Produkti" /> | <img src="docs/ilustrime/3-shporta.png" width="250" alt="Ilustrim: Shporta" /> |
+
+| Checkout | Ndjekja e porosisë | Porositë e adminit |
+|:---:|:---:|:---:|
+| <img src="docs/ilustrime/4-checkout.png" width="250" alt="Ilustrim: Checkout" /> | <img src="docs/ilustrime/5-ndjekja.png" width="250" alt="Ilustrim: Ndjekja e porosisë" /> | <img src="docs/ilustrime/6-admini.png" width="250" alt="Ilustrim: Porositë e adminit" /> |
 
 | Hapi | Çfarë sheh përdoruesi |
 |---|---|
