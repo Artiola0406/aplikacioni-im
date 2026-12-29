@@ -210,13 +210,14 @@ export default function CheckoutScreen() {
   const deliverySelection: ZgjedhjaEDorezimit | null =
     confirmedDelivery ?? savedDeliveryFromProfile;
 
-  const deliveryLocationValid =
-    deliverySelection != null &&
-    Array.from(deliverySelection.address.trim()).length >= 5 &&
-    isInKosovo(deliverySelection.lat, deliverySelection.lng);
+  // Mjafton pika në hartë ose adresa e shkruar; pika e zgjedhur duhet të jetë brenda Kosovës.
+  const deliveryLocationValid = deliverySelection
+    ? Array.from(deliverySelection.address.trim()).length >= 5 &&
+      isInKosovo(deliverySelection.lat, deliverySelection.lng)
+    : Array.from(addressDetail.trim()).length >= 5;
   const deliveryError =
     fulfillmentType === 'delivery' && deliveryTouched && !deliveryLocationValid
-      ? 'Zgjidh dhe konfirmo adresën e dërgesës në hartë.'
+      ? 'Zgjidh adresën në hartë ose shkruaje (së paku 5 karaktere).'
       : null;
   const formIsValid =
     Array.from(name.trim()).length >= 2 &&
@@ -358,7 +359,9 @@ export default function CheckoutScreen() {
         customerPhone: phoneDigits,
         deliveryAddress:
           fulfillmentType === 'delivery'
-            ? ndertoAdresenEPlote(addressDetail, deliverySelection?.address ?? '')
+            ? deliverySelection
+              ? ndertoAdresenEPlote(addressDetail, deliverySelection.address)
+              : addressDetail.trim()
             : '',
         deliveryLat: fulfillmentType === 'delivery' ? deliverySelection?.lat : null,
         deliveryLng: fulfillmentType === 'delivery' ? deliverySelection?.lng : null,
@@ -598,7 +601,7 @@ export default function CheckoutScreen() {
                 ) : null}
 
                 <Input
-                  label="Adresa me shkrim (opsionale)"
+                  label="Adresa me shkrim"
                   icon="home-outline"
                   value={addressDetail}
                   onChangeText={setAddressDetail}

@@ -75,7 +75,7 @@ export default function RegisterScreen() {
   }
 
   return (
-    <EkraniHyrjes title="Krijo llogari" subtitle="Vetëm disa të dhëna dhe je gati.">
+    <EkraniHyrjes showLogo title="Krijo llogari" subtitle="Vetëm disa të dhëna dhe je gati.">
       <Input
         label="Emri dhe mbiemri"
         icon="person-outline"
