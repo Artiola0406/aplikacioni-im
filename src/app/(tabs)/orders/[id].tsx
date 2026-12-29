@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import OrderStatusStepper from '@/components/OrderStatusStepper';
-import { Banner, Button, Card, LoadingState, OfflineBanner, StateView } from '@/components/ui';
+import { Banner, Button, Card, DialogKonfirmimi, LoadingState, OfflineBanner, StateView } from '@/components/ui';
 import { useNetworkState } from '@/hooks/use-network-state';
 import { formatDeliveryFee, formatEuro } from '@/lib';
 import {
@@ -36,6 +36,7 @@ export default function CustomerOrderDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [pyetAnulimin, setPyetAnulimin] = useState(false);
   const mountedRef = useRef(true);
   const requestGenRef = useRef(0);
   const ishteOfflineRef = useRef(false);
@@ -126,35 +127,20 @@ export default function CustomerOrderDetailScreen() {
     };
   }, [id, loadOrder]);
 
-  const confirmCancel = useCallback(() => {
-    if (!id || !order) return;
-
-    Alert.alert(
-      'Anulo porosinë',
-      'Je i sigurt që dëshiron ta anulosh këtë porosi?',
-      [
-        { text: 'Jo', style: 'cancel' },
-        {
-          text: 'Po, anuloje',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              setCancelling(true);
-              const result = await cancelMyOrder(id);
-              if (!mountedRef.current) return;
-              setCancelling(false);
-              if (result.ok) {
-                await loadOrder();
-                return;
-              }
-              Alert.alert('Nuk u anulua', result.error);
-              await loadOrder();
-            })();
-          },
-        },
-      ]
-    );
-  }, [id, loadOrder, order]);
+  const anulo = useCallback(async () => {
+    if (!id) return;
+    setPyetAnulimin(false);
+    setCancelling(true);
+    const result = await cancelMyOrder(id);
+    if (!mountedRef.current) return;
+    setCancelling(false);
+    if (result.ok) {
+      await loadOrder();
+      return;
+    }
+    Alert.alert('Nuk u anulua', result.error);
+    await loadOrder();
+  }, [id, loadOrder]);
 
   const backToOrders = () => router.navigate('/(tabs)/orders');
 
@@ -285,13 +271,23 @@ export default function CustomerOrderDetailScreen() {
           <Button
             title="Anulo porosinë"
             variant="outlineDanger"
-            onPress={confirmCancel}
+            onPress={() => setPyetAnulimin(true)}
             loading={cancelling}
             disabled={cancelling}
             style={styles.cancelBtn}
           />
         ) : null}
       </ScrollView>
+      <DialogKonfirmimi
+        visible={pyetAnulimin && order.status === 'pending'}
+        icon="close-circle-outline"
+        title="Anulo porosinë?"
+        message="Porosia nuk do të përgatitet. Ky veprim nuk mund të zhbëhet."
+        confirmLabel="Po, anuloje"
+        cancelLabel="Jo, mbaje porosinë"
+        onConfirm={() => void anulo()}
+        onCancel={() => setPyetAnulimin(false)}
+      />
     </SafeAreaView>
   );
 }

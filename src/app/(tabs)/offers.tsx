@@ -232,7 +232,7 @@ export default function OffersScreen() {
       </Text>
       {offers.length > 0 && offline ? (
         <Banner
-          variant="warning"
+          variant="offline"
           title="Nuk ka internet"
           message="Po shohim ofertat e fundit të ngarkuara. Ato mund të mos jenë të freskëta."
           actionLabel="Provo përsëri"

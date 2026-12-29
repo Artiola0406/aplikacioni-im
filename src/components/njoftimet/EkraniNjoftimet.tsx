@@ -89,8 +89,9 @@ export default function EkraniNjoftimet() {
       {!isConnected || error ? (
         <View style={styles.bannerWrap}>
           <Banner
-            variant={isConnected ? 'error' : 'warning'}
-            message={isConnected && error ? error : 'Nuk ka internet. Po shfaqen njoftimet e ngarkuara më parë.'}
+            variant={isConnected ? 'error' : 'offline'}
+            title={isConnected ? undefined : 'Nuk ka internet'}
+            message={isConnected && error ? error : 'Po shfaqen njoftimet e ngarkuara më parë.'}
             actionLabel="Provo përsëri"
             onAction={retry}
           />

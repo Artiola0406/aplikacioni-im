@@ -6,7 +6,7 @@ import { radius, spacing, typography, useTheme } from '@/theme';
 type Props = {
   message: string;
   title?: string;
-  variant?: 'info' | 'warning' | 'error';
+  variant?: 'info' | 'warning' | 'error' | 'offline';
   actionLabel?: string;
   onAction?: () => void;
 };
@@ -17,6 +17,7 @@ export default function Banner({ message, title, variant = 'info', actionLabel, 
     info: { color: theme.primaryStrong, background: theme.surfaceMuted, icon: 'information-circle-outline' },
     warning: { color: theme.warning, background: theme.warningSurface, icon: 'warning-outline' },
     error: { color: theme.error, background: theme.errorSurface, icon: 'alert-circle-outline' },
+    offline: { color: theme.warning, background: theme.warningSurface, icon: 'cloud-offline-outline' },
   } as const;
   const selected = tone[variant];
 

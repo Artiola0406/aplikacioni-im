@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 import 'react-native-url-polyfill/auto';
 
-import { fetchMeTimeout } from '@/lib/fetch-me-timeout';
+import { fetchMeRiprovim } from '@/lib/fetch-me-timeout';
 
 const webAuthStorage = {
   getItem: async (key: string) =>
@@ -35,7 +35,7 @@ export const supabase = createClient(
     // Pa internet, 3 riprovimet e librarisë e vonojnë mesazhin rreth 7 sekonda; ekranet kanë «Provo përsëri».
     db: { retry: false },
     global: {
-      fetch: fetchMeTimeout,
+      fetch: fetchMeRiprovim,
     },
   }
 );

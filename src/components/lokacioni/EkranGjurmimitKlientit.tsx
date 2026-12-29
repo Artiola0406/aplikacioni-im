@@ -74,7 +74,7 @@ function GjurmimPerPorosi({ order }: Props) {
       <View style={[styles.sheet, shadows.medium, { backgroundColor: theme.surface }]}>
         <ScrollView contentContainerStyle={styles.sheetContent}>
           {!isOnline ? (
-            <Banner variant="warning" message="Pa lidhje interneti. Pozicioni përditësohet kur kthehet lidhja." />
+            <Banner variant="offline" title="Nuk ka internet" message="Pozicioni përditësohet kur kthehet lidhja." />
           ) : null}
 
           <View style={styles.head}>

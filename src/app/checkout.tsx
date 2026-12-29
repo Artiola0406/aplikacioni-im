@@ -503,7 +503,7 @@ export default function CheckoutScreen() {
       >
         {!isConnected ? (
           <Banner
-            variant="warning"
+            variant="offline"
             title="Nuk ka internet"
             message="Lidhu me internetin për të bërë porosinë."
             actionLabel="Provo përsëri"
