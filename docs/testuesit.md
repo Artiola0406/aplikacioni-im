@@ -224,12 +224,31 @@ Aplikacioni nuk u rrëzua. U vërejt:
 
 Sipas ekipit, gjithçka që u provua me këtë APK punoi. Provat e tjera nuk janë shënuar një nga një.
 
+### 29 dhjetor 2026 — tri provat «nuk rrëzohet», telefon Android (Samsung)
+
+- APK: ndërtuar nga commit `3b4e6c5`
+- Provoi: ekipi
+
+| # | Prova | Hapat | Rezultati |
+|---|---|---|---|
+| 1 | Pa internet, aplikacioni i hapur | Modaliteti i aeroplanit; shfletohen menyja, shporta dhe porosia | Kaloi: dalin njoftimet për internetin, menyja e fundit mbetet dhe porosia nuk mund të vazhdohet |
+| 2 | Pa internet, pas mbylljes dhe rihapjes | Aplikacioni mbyllet dhe hapet përsëri pa internet | **Nuk kaloi:** doli vetëm «Profili nuk u lexua» dhe nuk lejohej asgjë tjetër (nuk u rrëzua) |
+| 3 | Leja e lokacionit e refuzuar | Refuzohet leja gjatë përdorimit | Kaloi; paralajmërimi u shfaq vetëm në krye të faqes |
+| 4 | Fusha bosh ose të gabuara | Hyrja, regjistrimi dhe checkout-i | Kaloi |
+
+#### Rregullimi i hapjes pa internet (PR #94)
+
+- **Shkaku:** profili, menyja dhe orari lexoheshin vetëm nga serveri, prandaj pas rihapjes pa internet nuk kishte çka të shfaqej.
+- **Rregullimi:** pas çdo leximi të suksesshëm, ato ruhen në telefon (`src/lib/ruajtja-lokale.ts`) dhe përdoren kur serveri nuk arrihet. Kopja e profilit fshihet në dalje nga llogaria.
+- **Çka punon pa internet:** hapja e aplikacionit, menyja, ofertat, faqja e produktit, shporta dhe profili (vetëm lexim).
+- **Çka kërkon internet:** konfirmimi i porosisë, ruajtja e ndryshimeve dhe historiku i porosive pas rihapjes.
+- **Ritestimi në telefon:** nuk është bërë ende.
+
 ### Për t'u rregulluar më vonë
 
 - [ ] Sjellja pa internet: të rishikohet përvoja e përshkruar më sipër (mesazhet dhe butonat e çaktivizuar).
 
 ### Ende pa u provuar
 
-- [ ] Leja e lokacionit e refuzuar
-- [ ] Fusha bosh ose të gabuara në checkout
+- [ ] Hapja pa internet me APK-në e re (pas PR #94)
 - [ ] Instalimi në telefonin e një ekipi tjetër
