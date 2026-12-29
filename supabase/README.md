@@ -125,6 +125,8 @@ Ekzekuto skedarët në `migrations/` **në këtë rend** (një nga një, verifik
 | 32 | `migrations/njoftimet_kufiri.sql` | Trigger: më së shumti 50 njoftime për përdorues | — |
 | 33 | `migrations/porosite_adresa_me_shkrim.sql` | Dërgesa me adresë të shkruar, pa koordinata të detyrueshme | — |
 
+**Gjendja në live:** migrimet 32 dhe 33 u ekzekutuan nga pronari (konfirmuar më 29 dhjetor 2026).
+
 Repo-ja **nuk** mbajnë gjendje se cili skedar është ekzekutuar në cloud — kontrollo në Dashboard përpara riekzekutimit.
 
 ## Seed (`seed/`)

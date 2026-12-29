@@ -86,7 +86,7 @@ Porosia minimale është 5.00 €. Lokacioni nuk përdoret kur aplikacioni ësht
 | `assets/store/ikona-512.png` | 512 × 512 | Ikona e aplikacionit |
 | `assets/store/grafika-1024x500.png` | 1024 × 500 | Grafika e veçorisë (Feature graphic) |
 
-Sfondi i grafikës përdor ngjyrën e cepit të logos (`rgb(252, 240, 220)`), afër `#FFF3E3`.
+Sfondi i grafikës është `#FFF3E3`, me logon nga `assets/images/logo.png`.
 
 ---
 
