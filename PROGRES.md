@@ -232,7 +232,7 @@ Nuk ka matje të performancës para dhe pas.
 ## 10. Çfarë mbetet
 
 ### Pas APK-së `v1.0.0-beta.4`
-1. APK-ja `v1.0.0-beta.4` është publikuar (30 dhj.); provat e saj në telefon janë në pritje (`docs/testuesit.md`).
+1. APK-ja `v1.0.0-beta.4` është publikuar (30 dhj.); ekipi e provoi në telefon dhe të gjitha funksionojnë (`docs/testuesit.md`).
 2. Prova në telefon e gjithçkaje me 🧪, sidomos porosia vetëm me adresë dhe hapja pa internet.
 
 ### Probleme dhe kufizime të hapura (⚠️)
