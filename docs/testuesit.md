@@ -335,16 +335,17 @@ Sipas ekipit, gjithçka që u provua me këtë APK punoi. Provat e tjera nuk jan
 - APK: `v1.0.0-beta.4` (commit `2a2b778`), [Release](https://github.com/Artiola0406/aplikacioni-im/releases/tag/v1.0.0-beta.4)
 - SHA-256: `3f59cd528e436e8b2a3d81c7e2cc9f83a7f7a07f90815208a56c39ba08e16199`
 - Ndryshimet: butonat bllokohen pa internet (PR #100); ikona pa internet, leximi i parë dhe dritarja e anulimit (PR #98).
-- **Rezultatet:** ende nuk janë shënuar.
+- Provoi: ekipi, në telefon
+- **Rezultati:** kaloi. Sipas ekipit, të gjitha funksionojnë, përfshirë butonat pa internet dhe hartën e korrierit kur refuzohet leja e lokacionit.
 
 ### Për t'u rregulluar më vonë
 
-- [ ] Sjellja pa internet: të rishikohet përvoja e përshkruar më sipër (mesazhet dhe butonat e çaktivizuar).
-- [ ] Ikona dhe mesazhi i gjendjes pa internet (prova 2, beta.3)
-- [ ] Harta e korrierit kur refuzohet leja e lokacionit (prova 4, beta.3)
+- [x] Sjellja pa internet: të rishikohet përvoja e përshkruar më sipër (mesazhet dhe butonat e çaktivizuar).
+- [x] Ikona dhe mesazhi i gjendjes pa internet (prova 2, beta.3)
+- [x] Harta e korrierit kur refuzohet leja e lokacionit (prova 4, beta.3; e konfirmuar me `beta.4`)
 
 ### Ende pa u provuar
 
 - [x] Hapja pa internet me `v1.0.0-beta.3` (pas PR #94)
 - [ ] Instalimi në telefonin e një ekipi tjetër
-- [ ] `v1.0.0-beta.4` pa internet në tri rolet: butonat bllokohen dhe aktivizohen kur kthehet rrjeti
+- [x] `v1.0.0-beta.4` pa internet në tri rolet: butonat bllokohen dhe aktivizohen kur kthehet rrjeti

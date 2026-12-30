@@ -20,7 +20,7 @@
   <a href="https://github.com/Artiola0406/aplikacioni-im/actions/workflows/ci.yml"><img src="https://github.com/Artiola0406/aplikacioni-im/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
 </p>
 
-> **Gjendja më 30 dhjetor 2026.** APK-ja `beta.4` është ndërtuar nga commit `2a2b778` dhe ende po provohet në telefon (shih [E re në beta.4](#-e-re-në-beta4)). Aplikacioni nuk është publikuar në Google Play.
+> **Gjendja më 30 dhjetor 2026.** APK-ja `beta.4` është ndërtuar nga commit `2a2b778` dhe është provuar në telefon nga ekipi (shih [E re në beta.4](#-e-re-në-beta4)). Aplikacioni nuk është publikuar në Google Play.
 
 ## 📑 Përmbajtja
 
@@ -167,6 +167,7 @@ flowchart LR
 | 26 dhj. | `beta.2` | Porosia e plotë dhe lokacioni kaluan |
 | 29 dhj. | APK nga `3b4e6c5` | Pa internet (aplikacioni hapur), leja e refuzuar dhe fushat e gabuara kaluan; **rihapja pa internet dështoi** dhe u rregullua më pas |
 | 29 dhj. | `beta.3` | 9 prova: 7 kaluan, 1 kaloi me vërejtje (ikona pa internet), 1 me gabim (harta e korrierit) |
+| 30 dhj. | `beta.4` | Sipas ekipit, të gjitha funksionojnë, përfshirë butonat pa internet dhe hartën e korrierit pa leje lokacioni |
 
 ### Testet automatike
 
@@ -188,7 +189,7 @@ npm test
 - Leximet provohen edhe një herë (2 × 6 sekonda), që hapja e parë të mos japë gabim të rremë.
 - Dritare me stilin e aplikacionit për anulimin e porosisë nga klienti.
 
-Këto ndryshime ende nuk kanë rezultate të shënuara nga telefoni.
+Ekipi i provoi në telefon më 30 dhjetor dhe të gjitha funksionojnë.
 
 ---
 
