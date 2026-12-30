@@ -4,11 +4,11 @@
   <img src="assets/images/logo.png" width="125" alt="Logo e Porosia" />
 </p>
 
-<h3 align="center">📲 <a href="https://github.com/Artiola0406/aplikacioni-im/releases/download/v1.0.0-beta.3/porosia-v1.0.0-beta.3.apk">Shkarko APK-në për Android (v1.0.0-beta.3)</a></h3>
+<h3 align="center">📲 <a href="https://github.com/Artiola0406/aplikacioni-im/releases/download/v1.0.0-beta.4/porosia-v1.0.0-beta.4.apk">Shkarko APK-në për Android (v1.0.0-beta.4)</a></h3>
 
 <p align="center">
   Hape linkun në një telefon Android, shkarko skedarin dhe lejo instalimin nga burime të panjohura.<br/>
-  <a href="https://github.com/Artiola0406/aplikacioni-im/releases/tag/v1.0.0-beta.3">Shënimet e versionit</a> ·
+  <a href="https://github.com/Artiola0406/aplikacioni-im/releases/tag/v1.0.0-beta.4">Shënimet e versionit</a> ·
   <a href="https://artiola0406.github.io/aplikacioni-im/privatesia.html">Politika e privatësisë</a>
 </p>
 
@@ -20,7 +20,7 @@
   <a href="https://github.com/Artiola0406/aplikacioni-im/actions/workflows/ci.yml"><img src="https://github.com/Artiola0406/aplikacioni-im/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
 </p>
 
-> **Gjendja më 29 dhjetor 2026.** APK-ja `beta.3` është ndërtuar nga commit `b4ba41a`. Disa ndryshime të mëvonshme janë në `master`, por **jo** në këtë APK dhe ende pa u provuar në telefon (shih [Ndryshimet pas beta.3](#-ndryshimet-pas-beta3)). Aplikacioni nuk është publikuar në Google Play.
+> **Gjendja më 30 dhjetor 2026.** APK-ja `beta.4` është ndërtuar nga commit `2a2b778` dhe ende po provohet në telefon (shih [E re në beta.4](#-e-re-në-beta4)). Aplikacioni nuk është publikuar në Google Play.
 
 ## 📑 Përmbajtja
 
@@ -180,15 +180,15 @@ npm test
 
 ---
 
-## 🆕 Ndryshimet pas beta.3
+## 🆕 E re në beta.4
 
-Në `master` (PR #98), ende **jo** në APK dhe pa provë në telefon:
-
-- Ikona e resë së prerë dhe titulli «Nuk ka internet».
-- Leximet provohen edhe një herë (2 × 6 sekonda), që hapja e parë të mos japë gabim të rremë; vonesa nuk quhet më «pa internet».
+- Butonat që kërkojnë rrjet bllokohen pa internet, te klienti, administratori dhe korrieri.
+- Hyrja, regjistrimi dhe rikuperimi tregojnë «Nuk ka internet».
+- Ikonë më e qartë dhe titulli «Nuk ka internet».
+- Leximet provohen edhe një herë (2 × 6 sekonda), që hapja e parë të mos japë gabim të rremë.
 - Dritare me stilin e aplikacionit për anulimin e porosisë nga klienti.
 
-Në `beta.3`, nëse në hapjen e parë del «Nuk ka internet» edhe pse ka rrjet, shtyp «Provo përsëri».
+Këto ndryshime ende nuk kanë rezultate të shënuara nga telefoni.
 
 ---
 
