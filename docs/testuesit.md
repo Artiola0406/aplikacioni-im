@@ -315,7 +315,7 @@ Sipas ekipit, gjithçka që u provua me këtë APK punoi. Provat e tjera nuk jan
 
 ### 29 dhjetor 2026 — APK `v1.0.0-beta.3`, telefon Samsung
 
-- APK: `v1.0.0-beta.3` (commit `b4ba41a`), [Release](https://github.com/Artiola0406/aplikacioni-im/releases/tag/v1.0.0-beta.3)
+- APK: `v1.0.0-beta.3` (commit `b4ba41a`)
 - SHA-256: `ae5ef5cfbdc5c5386793ab602fc79255f1dab15e8485a679ca6c643857def53d`
 
 | # | Prova | Rezultati |
